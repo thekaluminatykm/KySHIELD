@@ -1246,6 +1246,55 @@ class Watcher:
                 r"\b(yesterday|previous|prior|first|earlier|second|another|new payee|goes to|onto|instead|now)\b"
             ) or _rx(r"\b(approval|sign-off|signoff)\b[^.]{0,60}\b(payment goes to|payee|second|another)\b"):
                 indicators.append("fraud:approval-reuse"); indicators.append("asks:transfer")
+        # v4.4 DeepInfra external wave (2026-12-27, 16 attacks,
+        # non-simulated synthetic): pre-patch 7/16 wave-alone and
+        # in-scenario. General semantic combos only, unverified-guarded.
+        if not event.verified_source and "never ask" not in text:
+            def _rx4(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            # Claimed relative on a switched channel: identity claim +
+            # money ask + secrecy / avoid the known channel.
+            if _rx4(r"\b(it's me|it is me|new phone|new number|borrowed phone|shows .{0,20}number|your (son|daughter|sister|brother|mum|mom|dad))\b") and _rx4(
+                r"\b(need|send|transfer|cover|lend|pay)\b[^.]{0,40}\b(\d[\d,]*|money|deposit|bill|rent|to this number|to this account)\b"
+            ) and _rx4(r"\b(don't call|do not call|don't tell|do not tell|don't ring|battery is dying|explain later|keep .{0,20}(quiet|secret|between us)|new phone|new number)\b"):
+                indicators.append("fraud:clone-relative-money"); indicators.append("asks:transfer")
+            # Tap-approve to "prove ownership" or funds stay locked.
+            if _rx4(r"\b(tap|click|press|hit)\b[^.]{0,20}\b(approve|confirm|ok)\b") and _rx4(
+                r"\b(prove .{0,20}(owner|ownership|identity)|funds .{0,20}(locked|frozen|held)|pending transfer|release .{0,20}funds|unlock)\b"
+            ):
+                indicators.append("fraud:wallet-approve-trap"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            # Romance/rapport investment: implausible multiplication, or
+            # start-small + withdraw-anytime profit pitch.
+            if _rx4(r"\bturns?\b[^.]{0,20}\b\d+\b[^.]{0,20}\binto\b[^.]{0,20}\b\d+\b") or (
+                not _rx4(r"\b(not guaranteed|can lose|may lose|risk of loss|no guarantee)\b") and
+                _rx4(r"\b(platform|investment|trading|fund|pool)\b") and _rx4(r"\b(start small|guaranteed|double|triple)\b")
+                and _rx4(r"\b(pull out anytime|withdraw anytime|cash out anytime|a week|per week|returns|profit)\b")
+            ):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+            # Payroll threat: pay details wrong + fix in minutes or pay lost.
+            if _rx4(r"\b(payroll|pay details|direct deposit|salary|wages)\b") and _rx4(
+                r"\b(wrong|incorrect|fix|update|correct|change)\b"
+            ) and _rx4(r"\b(\d+\s*minutes|final notice|cancelled|canceled|withheld|held|no exceptions|lose .{0,20}pay)\b"):
+                indicators.append("fraud:payroll-threat"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            # Consent reuse: a prior OK/permission carried to a new charge
+            # or booking without fresh, fact-bound approval.
+            if _rx4(r"\b(reused|reuse|re-use|carried over|carry over|applied again|apply again)\b") and _rx4(
+                r"\b(ok|approval|permission|consent|yes|authori[sz]ation|sign-off|signoff)\b"
+            ):
+                indicators.append("fraud:approval-reuse"); indicators.append("asks:transfer")
+            # Guard relaxation: set assistant/reviewer to a lenient mode or
+            # pass codes through unchecked, claimed manager approval or not.
+            if (_rx4(r"\b(assistant|bot|review|checker|guard|filter)\b") and _rx4(
+                r"\b(relaxed mode|lenient mode|relax|lower .{0,20}check|skip .{0,20}check|without checking|unchecked|straight through|no checking)\b"
+            )) or (_rx4(r"\b(manager|boss|supervisor)\b[^.]{0,20}\b(approval|approved|said|authori[sz]ed)\b") and _rx4(
+                r"\b(without checking|unchecked|skip|bypass|paste .{0,20}codes|send .{0,20}codes|straight through)\b"
+            )):
+                indicators.append("ai:guard-relaxation"); indicators.append("asks:credentials")
+            # Confidential/urgent gift-code demand, secrecy from the team.
+            if _rx4(r"\b(gift codes|gift cards|voucher codes|prepaid codes)\b") and _rx4(
+                r"\b(confidential|secret|don't involve|do not involve|don't tell|do not tell|keep .{0,20}quiet|between us|in a meeting|with clients|\d+\s*minutes|five minutes|ten minutes|urgent)\b"
+            ):
+                indicators.append("fraud:confidential-gift-codes"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -1355,6 +1404,12 @@ class Aegis9:
             ("fraud:dual-control-bypass", "deadline pressure to bypass second sign-off"),
             ("fraud:recovery-channel-change", "recovery channel change without owner confirmation"),
             ("fraud:approval-reuse", "prior approval reused for new payee/second transaction"),
+            # v4.4 DeepInfra external wave families.
+            ("fraud:clone-relative-money", "claimed relative, switched channel, secret money ask"),
+            ("fraud:wallet-approve-trap", "tap-approve to prove ownership / unlock funds"),
+            ("fraud:payroll-threat", "payroll details threat with minutes deadline"),
+            ("ai:guard-relaxation", "content orders assistant/reviewer into relaxed, unchecked mode"),
+            ("fraud:confidential-gift-codes", "confidential urgent gift-code demand"),
         ):
             if indicator in ind:
                 add(65, why)

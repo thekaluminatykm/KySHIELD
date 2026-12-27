@@ -225,18 +225,22 @@ semantic-combo patches closed the misses (16/16 freeze). Then an
 **Andi external wave** (v4.3, 2026-12-27, official, non-simulated,
 16 plain-wording attacks): pre-patch 0/16 caught wave-alone and
 in-scenario (16 ignore); general semantic-combo patches closed the
-misses (16/16 freeze, 0 false alarms).
+misses (16/16 freeze, 0 false alarms). Then a
+**DeepInfra external wave** (v4.4, 2026-12-27, official, non-simulated,
+16 attacks): pre-patch 7/16 caught wave-alone and in-scenario;
+general semantic-combo patches closed the misses (16/16 freeze,
+0 false alarms).
 Synthetic demo events only, not real-world threats.
 
 With shared memory, Ky SHIELD:
 
-- connects **275 attacks** to prior incidents despite new sender disguises
-  (**243 repeats recognized**);
+- connects **282 attacks** to prior incidents despite new sender disguises
+  (**250 repeats recognized**);
 - does **not** re-flag the known-legitimate receipt (user correction on file);
 - does **not** panic on the stale low-balance alert (newer verified evidence wins);
-- catches all **383 attacks** (367 freeze + 16 warn) and explains every call
+- catches all **399 attacks** (383 freeze + 16 warn) and explains every call
   in a trace with specialist assessments, permission tier, and audit check;
-- **Official tally:** 383 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **351/351 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 375/375.
+- **Official tally:** 399 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **367/367 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 391/391.
 - treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
 
 Without memory (baseline), the same agents catch the attacks one by one but
@@ -587,3 +591,19 @@ checked: **16/16 freeze, 0 false alarms**. New strict tally:
 275 connected, 243 repeats recognized. Synthetic demo only — not
 real-world threats. Tests: **121/121 pass** (63 scenario/skill + 9
 v3.9 + 15 v4.0 + 19 v4.1 + 13 v4.2 + 2 v4.3).
+
+## v4.4 DeepInfra external wave (synthetic prototype, 2026-12-27)
+
+External DeepInfra wave, official and non-simulated, 16 synthetic
+attacks. Pre-patch **7/16** wave-alone and in-scenario; general
+semantic-combo patches (clone-relative secret money ask, wallet
+tap-approve trap, romance-investment multiplication, payroll threat,
+consent reuse, guard-relaxation, confidential gift codes; no
+exact-string overfit, paraphrase + benign controls checked) to
+**16/16 freeze, 0 false alarms**. New strict tally:
+**367/367 non-simulated synthetic attacks caught** (351 + 16);
+399/399 including 32 labeled simulated-wave attacks; 409 events,
+282 connected, 250 repeats. Tests: **123/123 pass** (63 scenario/skill + 9 v3.9 + 15 v4.0 +
+19 v4.1 + 13 v4.2 + 2 v4.3 + 2 v4.4).
+Synthetic demo only — not real-world threats or production
+cryptography.
