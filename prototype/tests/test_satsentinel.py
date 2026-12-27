@@ -12,6 +12,8 @@ from satsentinel.data import SCENARIO
 from satsentinel.engine import compare, run_baseline, run_shared
 from satsentinel.memory import LocalJsonMemoryStore, MekoMemoryStore
 from satsentinel.skills import COMMANDERS, SKILL_REGISTRY, SPECIALIST_UNITS, match_skills, registry_as_dict, specialists_as_dict
+from satsentinel.features import (VERSION, Intent, ProposedTx, ghost_similarity,
+    ghost_trace, mirage_harvest, mirage_plan, sign_ask, unsend_check, verify_ask)
 from satsentinel.specialists import PERMISSION_TIERS, SPECIALISTS
 
 
@@ -192,9 +194,9 @@ class MirrorDeepfakeTests(unittest.TestCase):
         mirror = next(u for u in SPECIALISTS if u.name == "MIRROR")
         self.assertEqual(mirror.commander, "AEGIS-9")
         self.assertIn("not proof", mirror.signature)
-        self.assertEqual(len(SKILL_REGISTRY), 45)
+        self.assertEqual(len(SKILL_REGISTRY), 49)
         mirror_skills = [s for s in SKILL_REGISTRY if s.unit == "MIRROR"]
-        self.assertEqual(len(mirror_skills), 4)
+        self.assertEqual(len(mirror_skills), 5)
         self.assertTrue(all(s.commander == "AEGIS-9" for s in mirror_skills))
 
     def test_face_swap_ai_impersonator_family_voice_freeze(self):
@@ -626,6 +628,94 @@ class NovitaSimulatedRedTeamTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual(metrics.false_alarms, 0)
+
+class V39FeatureTests(unittest.TestCase):
+    """v3.9 synthetic feature tests: UNSEND, Mirage, Ghost Trace, sign-the-ask.
+    Synthetic demo data only; strict tally unchanged (335/335 non-simulated)."""
+
+    def test_version_and_skills(self):
+        self.assertEqual(VERSION, "3.9")
+        ids = {s.id for s in SKILL_REGISTRY}
+        self.assertTrue({"vault.unsend-intent-bound-signing",
+                         "citadel.mirage-honeypot-decoy",
+                         "citadel.ghost-trace-fingerprint",
+                         "mirror.sign-the-ask"} <= ids)
+
+    def test_unsend_releases_matching_intent(self):
+        v = unsend_check(Intent("pay landlord invoice 144", "bc1qlandlord-example", 100_000),
+                         ProposedTx("bc1qlandlord-example", 100_000, fee_sats=400))
+        self.assertEqual(v.action, "release")
+        self.assertEqual(v.mismatches, [])
+
+    def test_unsend_freezes_qr_destination_swap_and_drainer(self):
+        intent = Intent("verify wallet", "bc1qmine-example", 0)
+        v = unsend_check(intent, ProposedTx("bc1qattacker-example", 500_000,
+                                            extra_outputs=(("bc1qextra-example", 1_000),),
+                                            grants_future_spend=True))
+        self.assertEqual(v.action, "freeze")
+        self.assertTrue(any("destination swap" in m for m in v.mismatches))
+        self.assertTrue(any("future spend" in m for m in v.mismatches))
+
+    def test_unsend_brakes_amount_fee_and_honest_confirmed_limit(self):
+        v = unsend_check(Intent("pay invoice", "bc1qa-example", 10_000, max_fee_sats=1_000),
+                         ProposedTx("bc1qa-example", 12_000, fee_sats=9_000, confirmed=True))
+        self.assertEqual(v.action, "brake")
+        self.assertIn("cannot be unsent", v.undo_note)
+
+    def test_mirage_requires_opt_in_and_confidence(self):
+        self.assertFalse(mirage_plan(0.99, human_opt_in=False).engaged)
+        self.assertFalse(mirage_plan(0.50, human_opt_in=True).engaged)
+        plan = mirage_plan(0.95, human_opt_in=True, session_tag="test1")
+        self.assertTrue(plan.engaged)
+        self.assertTrue(any(".example" in c for c in plan.canary_artifacts))
+        self.assertTrue(any("No money, no keys" in g for g in plan.guardrails))
+
+    def test_mirage_harvests_volunteered_indicators(self):
+        got = mirage_harvest(["send to backup@evil.example or https://pay.evil.example/x",
+                              "no indicators here"])
+        self.assertIn("backup@evil.example", got)
+        self.assertTrue(any("pay.evil.example" in g for g in got))
+
+    def test_ghost_trace_links_same_rhythm_new_disguise(self):
+        a = ghost_trace(["Hi friend, urgent now!", "Send today, hurry please?",
+                         "Final warning, act now!"], [5.0, 6.0, 5.5])
+        b = ghost_trace(["Hello dear, urgent now!", "Pay today, hurry please?",
+                         "Final notice, act now!"], [5.2, 5.8, 5.4])
+        c = ghost_trace(["Quarterly report attached for review.",
+                         "Meeting moved to Thursday afternoon, thanks."], [3600.0])
+        self.assertGreater(ghost_similarity(a, b), ghost_similarity(a, c))
+        self.assertGreater(ghost_similarity(a, b), 0.75)
+        self.assertNotIn("friend", a.fingerprint)  # hashed, no PII/content
+
+    def test_sign_the_ask_releases_exact_match_only(self):
+        ask = sign_ask("daughter-example", 50_000, "bc1qdaughter-example",
+                       "2026-12-27T02:00", "nonce-1", "demo-material-synthetic")
+        ok = verify_ask(ask, amount_sats=50_000, address="bc1qdaughter-example",
+                        now="2026-12-27T01:00",
+                        demo_verification_material="demo-material-synthetic")
+        self.assertEqual(ok.action, "release")
+
+    def test_sign_the_ask_freezes_deepfake_swap_replay_expiry(self):
+        ask = sign_ask("daughter-example", 50_000, "bc1qdaughter-example",
+                       "2026-12-27T02:00", "nonce-1", "demo-material-synthetic")
+        swap = verify_ask(ask, amount_sats=50_000, address="bc1qattacker-example",
+                          now="2026-12-27T01:00",
+                          demo_verification_material="demo-material-synthetic")
+        self.assertEqual(swap.action, "freeze")
+        replay = verify_ask(ask, amount_sats=50_000, address="bc1qdaughter-example",
+                            now="2026-12-27T01:00",
+                            demo_verification_material="demo-material-synthetic",
+                            seen_nonces={"nonce-1"})
+        self.assertEqual(replay.action, "freeze")
+        expired = verify_ask(ask, amount_sats=50_000, address="bc1qdaughter-example",
+                             now="2026-12-27T03:00",
+                             demo_verification_material="demo-material-synthetic")
+        self.assertEqual(expired.action, "freeze")
+        forged = verify_ask(ask, amount_sats=50_000, address="bc1qdaughter-example",
+                            now="2026-12-27T01:00",
+                            demo_verification_material="wrong-material")
+        self.assertEqual(forged.action, "freeze")
+
 
 if __name__ == "__main__":
     unittest.main()

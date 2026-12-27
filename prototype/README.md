@@ -332,7 +332,7 @@ class MemoryStore(Protocol):
   `search(datapack, indicators, limit)`, matching Meko's MCP/REST shape.
 
 **Live (verified 2026-12-26):** the `Ky SHIELD` datapack exists
-(ID withheld from public repo) and `satsentinel/meko_client.py`
+(`<set MEKO_DATAPACK_ID env var>`) and `satsentinel/meko_client.py`
 wires it through Meko's MCP server (`memory_add` / `memory_search`; memory
 operations are MCP-only, not REST). The credential reaches requests only
 as a surrogate via the registered `custom.meko` connector helper; no raw
@@ -430,3 +430,32 @@ quantum breakthrough does not find the keys inside the shield.
 3. Token-efficiency measurement: shared-memory retrieval vs full-history prompt stuffing.
 4. Public GitHub repo with this README, logo, and setup instructions.
 5. Demo video under 5 minutes: attack -> disguise -> memory connects -> stale alert ignored -> metrics.
+
+## v3.9 feature layer (synthetic prototype, 2026-12-27)
+
+Four keyless additions in `satsentinel/features.py`, each with synthetic tests.
+The red-team tally is unchanged: **335/335 non-simulated synthetic attacks
+caught, 0 false alarms** (367/367 including 32 labeled simulated-wave attacks).
+These are synthetic demo features, not real-world protection claims.
+
+- **UNSEND brake + intent-bound signing check** (VAULT-7): compares what the
+  user meant to approve against what a proposed transaction would actually do
+  (destination, amount, fee, hidden extra outputs, future-spend approvals) and
+  releases / brakes / freezes before signing. Honest limit: confirmed Bitcoin
+  cannot be unsent; an RBF conflict-cancel only works pre-confirmation on
+  RBF-signaled inputs — the brake exists so the rescue is never needed.
+- **Mirage honeypot decoy** (CITADEL): human-opt-in only, high-confidence
+  scammers only. A sandboxed decoy victim burns attacker time and harvests
+  volunteered indicators + canary-artifact reuse. No money, no keys, no
+  hacking back, corroborate before blacklisting.
+- **Ghost Trace** (CITADEL): salted behavioral fingerprint from timing and
+  message structure (no PII, no content) linking repeat attackers across new
+  wallets, handles, and cloned voices.
+- **Sign-the-ask** (MIRROR): a protected contact pays only against a one-time
+  signed ask binding amount + exact address + expiry + nonce, so a deepfake
+  voice alone gets no vote. Production design: identity key enrolled in
+  person, shield verifies with the public key only. The prototype models the
+  binding with a synthetic HMAC stand-in and demo-only material — not
+  production cryptography, and no real keys are held anywhere.
+
+Tests: **72/72 pass** (63 scenario/skill tests + 9 v3.9 feature tests).

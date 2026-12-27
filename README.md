@@ -21,7 +21,20 @@ Human team **KY SENTINEL**: Ky (leader) + Meagan (vice president). Bot commander
 | Repeats recognized | **241** | 0 |
 | False alarms | **0** | 1 |
 
-Tests: **63/63 pass**. Official tally: 367 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **335/335**; excluding only Novita, 359/359. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
+Tests: **72/72 pass** (v3.9). Official tally: 367 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **335/335**; excluding only Novita, 359/359. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
+
+## v3.9 feature layer (synthetic prototype, 2026-12-27)
+
+Keyless additions in `prototype/satsentinel/features.py`, synthetic tests each,
+tally unchanged (**335/335 non-simulated synthetic, 0 false alarms**):
+**UNSEND brake + intent-bound signing check** (intent vs actual transaction;
+confirmed Bitcoin cannot be unsent, RBF cancel only pre-confirmation),
+**Mirage honeypot decoy** (human-opt-in, high-confidence only, no money/keys),
+**Ghost Trace** (salted timing/structure behavioral fingerprint, no PII), and
+**sign-the-ask** (one-time signed ask binds amount + exact address + expiry so
+a deepfake voice alone cannot move money; synthetic HMAC stand-in in the
+prototype, production verifies with an enrolled public key). Synthetic demo
+only — not real-world protection or production cryptography.
 
 ## Setup
 

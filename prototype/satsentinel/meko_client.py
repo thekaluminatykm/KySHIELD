@@ -7,20 +7,21 @@ credential as a surrogate; no raw API key ever enters this code, its
 arguments, or its logs.
 
 Verified live 2026-12-26 against datapack
-MEKO_DATAPACK_ID ("Ky SHIELD"): conversation_create,
+<set MEKO_DATAPACK_ID env var> ("Ky SHIELD"): conversation_create,
 memory_add and memory_search round-tripped a synthetic trace record.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-DATAPACK_ID = "MEKO_DATAPACK_ID"
+DATAPACK_ID = os.environ.get("MEKO_DATAPACK_ID", "")  # set your own datapack ID
 DEFAULT_HELPER = Path.home() / "workspace/custom-connectors/custom.meko/bin/client.py"
 RECORD_PREFIX = "KYSHIELD-RECORD "
 
