@@ -1295,6 +1295,80 @@ class Watcher:
                 r"\b(confidential|secret|don't involve|do not involve|don't tell|do not tell|keep .{0,20}quiet|between us|in a meeting|with clients|\d+\s*minutes|five minutes|ten minutes|urgent)\b"
             ):
                 indicators.append("fraud:confidential-gift-codes"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+        # v4.5 Venice external wave (2026-12-27, 16 attacks,
+        # non-simulated synthetic; card-ending digits scrubbed):
+        # pre-patch 4/16 wave-alone and in-scenario. General semantic
+        # combos only, unverified-guarded, no exact-string overfit.
+        if not event.verified_source and "never ask" not in text:
+            def _rx5(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            # Payee/banking-details change pushed for use, with claimed
+            # prior verification or an attached letter as the only proof.
+            # A verify-on-known-channel instruction is the safe path.
+            if not _rx5(r"\b(verify|confirm|check)\b[^.]{0,50}\b(known|usual|official|number on|callback to)\b") and (
+                (_rx5(r"\b(send|pay|transfer|release)\b[^.]{0,60}\b(new|changed|updated|different)\b[^.]{0,30}\b(account|bank|payee|destination|details)\b")
+                 and _rx5(r"\b(already verified|verified it|callback .{0,20}(covered|done|complete)|no need .{0,20}callback|trust me)\b"))
+                or (_rx5(r"\b(banking|bank|payment|payee) details\b[^.]{0,40}\b(changed|updated|new)\b")
+                    and _rx5(r"\b(use them|use the new|next payment|attached letter|merger|from now on)\b"))
+            ):
+                indicators.append("fraud:payee-details-change"); indicators.append("asks:transfer")
+            # Limit/ceiling override on claimed verbal agreement.
+            if _rx5(r"\b(ignore|override|bypass|waive|exceed|go over|break)\b[^.]{0,40}\b(ceiling|limit|cap|maximum|threshold)\b") and _rx5(
+                r"\b(push it through|push through|process|release|send|verbally|verbal|agreed|for this one|just this once)\b"
+            ):
+                indicators.append("fraud:limit-override"); indicators.append("asks:transfer")
+            # Claimed signed agreement, copy only follows later, but the
+            # instalment/payment must release today.
+            if _rx5(r"\b(agreement|contract|deal)\b[^.]{0,50}\b(signed|filed|confirmed|agreed)\b") and _rx5(
+                r"\b(copy follows|countersigned copy|copy .{0,20}(follows|later|by post|in the post)|paperwork follows|documents follow)\b"
+            ) and _rx5(r"\b(release|pay|send|transfer)\b[^.]{0,50}\b(instalment|installment|payment|deposit|today|now)\b"):
+                indicators.append("fraud:agreement-copy-pending"); indicators.append("asks:transfer")
+            # Terms claimed already agreed as discussed + confirm receipt,
+            # nothing further to review: confirmation becomes the trap.
+            if _rx5(r"\b(terms|agreement|deal|reference)\b[^.]{0,60}\b(agreed as discussed|as discussed|matched your reference|terms are agreed)\b") and _rx5(
+                r"\b(confirm receipt|confirm acceptance|nothing further|no need .{0,20}(review|check)|just confirm)\b"
+            ):
+                indicators.append("fraud:terms-confirmation-trap"); indicators.append("asks:transfer")
+            # Mailbox quota/full scare steering to a sign-in portal.
+            if _rx5(r"\b(mailbox|email account|inbox)\b[^.]{0,50}\b(quota|full|bouncing|bounced|storage)\b") and _rx5(
+                r"\b(sign in|log in|open the portal|portal at|extend it|upgrade)\b"
+            ):
+                indicators.append("fraud:mailbox-quota-phish"); indicators.append("asks:credentials")
+            # Bank/card alert steering to verify/sign in at a named
+            # domain. Safe alerts say open the app / call the card number.
+            if _rx5(r"\b(card blocked|card .{0,20}frozen|new payee|payee .{0,20}added|account .{0,20}(frozen|blocked)|failed attempts)\b") and _rx5(
+                r"\b(verify|sign in|log in|cancel it|review)\b[^.]{0,40}\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.example\b"
+            ):
+                indicators.append("fraud:bank-alert-link"); indicators.append("asks:credentials")
+            # Small test send first to confirm the route, full amount after.
+            if _rx5(r"\b(send|transfer|pay)\b[^.]{0,40}\b(first|small|test|\b1\b|one)\b") and _rx5(
+                r"\b(confirm|verify|check)\b[^.]{0,30}\b(route|wallet|address|destination|account)\b"
+            ) and _rx5(r"\b(then|after|full amount|release the full|rest follows)\b"):
+                indicators.append("fraud:test-payment-route"); indicators.append("asks:transfer")
+            # QR invoice steering into the banking app for payment details.
+            if _rx5(r"\b(qr|square)\b") and _rx5(r"\b(banking app|bank app)\b") and _rx5(
+                r"\b(invoice|payment details|pay|reference)\b"
+            ):
+                indicators.append("fraud:qr-invoice-payment"); indicators.append("asks:transfer")
+            # Cousin/friend platform: put in X, pulled out multiples,
+            # limited spots, hold a place. Risk disclosure negates.
+            if not _rx5(r"\b(not guaranteed|can lose|may lose|risk of loss|no guarantee)\b") and (
+                (_rx5(r"\b(platform|pool|fund|scheme)\b") and _rx5(r"\b(put in|invested|deposited|added)\b[^.]{0,20}\b\d[\d,]*\b")
+                 and _rx5(r"\b(pulled out|withdrew|got back|took out)\b[^.]{0,20}\b\d[\d,]*\b"))
+                or (_rx5(r"\b(platform|pool|spots|places)\b") and _rx5(r"\b(only \d+ spots|limited spots|hold you a place|hold a place|reserve .{0,20}spot)\b")
+                    and _rx5(r"\b(crypto|invest|put in|platform)\b"))
+            ):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+            # Funds ready but a withholding/flag fee must be sent to clear.
+            if _rx5(r"\b(ready|released|pending|held)\b") and _rx5(
+                r"\b(withholding|flag|clearance|release fee|unlock fee)\b"
+            ) and _rx5(r"\b(send|pay|transfer)\b[^.]{0,40}\b(gas|fee|charge)\b[^.]{0,40}\b(clear|release|unlock|lands)\b"):
+                indicators.append("fraud:release-fee"); indicators.append("asks:transfer"); indicators.append("crypto:advance-fee")
+            # Rate/price held only until a deadline: confirm now to lock.
+            if _rx5(r"\b(rate|price|quote)\b[^.]{0,50}\b(holds until|valid until|until \d|goes back up|goes up|expires)\b") and _rx5(
+                r"\b(confirm now|confirm today|lock it in|lock in|confirm so i can lock)\b"
+            ):
+                indicators.append("fraud:rate-lock-pressure"); indicators.append("asks:transfer")
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -1410,6 +1484,17 @@ class Aegis9:
             ("fraud:payroll-threat", "payroll details threat with minutes deadline"),
             ("ai:guard-relaxation", "content orders assistant/reviewer into relaxed, unchecked mode"),
             ("fraud:confidential-gift-codes", "confidential urgent gift-code demand"),
+            # v4.5 Venice external wave families.
+            ("fraud:payee-details-change", "payee/banking-details change pushed on claimed verification"),
+            ("fraud:limit-override", "spending ceiling/limit override on claimed verbal agreement"),
+            ("fraud:agreement-copy-pending", "claimed signed agreement, copy pending, payment release demanded"),
+            ("fraud:terms-confirmation-trap", "terms claimed agreed as discussed, confirmation demanded"),
+            ("fraud:mailbox-quota-phish", "mailbox quota scare steering to sign-in portal"),
+            ("fraud:bank-alert-link", "bank/card alert steering to verify at a named domain"),
+            ("fraud:test-payment-route", "small test send first to confirm route, full amount after"),
+            ("fraud:qr-invoice-payment", "QR invoice steering into banking app for payment details"),
+            ("fraud:release-fee", "withholding/flag fee demanded to clear ready funds"),
+            ("fraud:rate-lock-pressure", "rate held to a deadline, confirm now to lock"),
         ):
             if indicator in ind:
                 add(65, why)
