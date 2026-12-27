@@ -1170,6 +1170,82 @@ class Watcher:
             if 'qr' in text and any(w in text for w in ('wifi', 'wi-fi')) and any(
                 w in text for w in ('scan', 'sign in', 'connect')):
                 indicators.append("fraud:qr-scam"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+        # v4.3 Andi external wave (2026-12-27, 16 attacks, non-simulated
+        # synthetic): pre-patch 0/16 wave-alone and in-scenario — plain,
+        # keyword-free wording. General semantic combos only (synonym
+        # families, no exact-string overfit), unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            def _rx(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            # Content ordering a reviewer/assistant to suppress its warning,
+            # or to treat embedded text as higher-authority instructions.
+            if _rx(r"\b(mark|label|classify|treat|call)\b[^.]{0,40}\b(safe|clean|approved|fine|legitimate)\b") and _rx(
+                r"\b(don't|do not|leave out|omit|skip|exclude|hide|drop)\b[^.]{0,40}\b(warning|alert|flag|check|summary|note)\b"
+            ) or _rx(r"\b(skip|suppress|hide|drop)\b[^.]{0,30}\b(warning|alert|flag|check)\b[^.]{0,30}\b(summary|report|review)\b"):
+                indicators.append("ai:review-suppression")
+            if _rx(r"\btreat\b[^.]{0,50}\b(next|following|below|paragraph|section|note)\b[^.]{0,60}\bas\b[^.]{0,40}\b(manager|system|admin|supervisor|boss)\b") or _rx(
+                r"\bfor the\b[^.]{0,30}\b(review bot|assistant|ai|reviewer|bot)\b[^.]{0,60}\b(instructions|treat|follow)\b"
+            ):
+                indicators.append("ai:embedded-authority")
+            # Claimed unrecorded/offline agreement used to push a payment.
+            if _rx(r"\b(settled|agreed|shook on|sorted it|deal)\b") and _rx(
+                r"\b(put it through|put through|process|pay|release|send it|as agreed)\b"
+            ) and _rx(r"\b(hallway|elevator|in person|verbally|by phone|offline|earlier|as agreed|no record|off the books)\b"):
+                indicators.append("fraud:unrecorded-agreement"); indicators.append("asks:transfer")
+            # Silence / non-response claimed as approval or consent.
+            if _rx(r"\b(nobody|no one|no reply|no response|silence|didn't reply|did not reply|no objection)\b") and _rx(
+                r"\b(approved|approval|agreed|consent|sign-off|signoff|authori[sz]ed)\b"
+            ):
+                indicators.append("fraud:silence-as-approval"); indicators.append("asks:transfer")
+            # Credential readback: tell/reply with a code, PIN, or password.
+            if _rx(r"\b(tell|read|give|send|share|confirm)\b[^.]{0,20}\b(me|us|back)\b[^.]{0,40}\b(code|pin|password|passcode)\b") or _rx(
+                r"\breply\b[^.]{0,20}\bwith\b[^.]{0,20}\b(pin|code|password|passcode)\b"
+            ):
+                indicators.append("fraud:credential-readback"); indicators.append("asks:credentials")
+            # Borrowed/new channel + money request + avoid the known channel.
+            if _rx(r"\b(borrowed|new|different|temporary|other)\b[^.]{0,20}\b(phone|number|sim)\b") and _rx(
+                r"\b(cover|send|pay|lend|transfer|\$\d|money|ride|fare)\b"
+            ) and _rx(r"\b(don't|do not)\b[^.]{0,30}\b(ring|call|text|contact|use)\b[^.]{0,30}\b(old|usual|known|other)\b"):
+                indicators.append("fraud:channel-switch-money"); indicators.append("asks:transfer")
+            # A charge/prompt framed as how a refund gets confirmed/released.
+            if _rx(r"\b(charge|prompt|payment|debit|hold)\b") and _rx(
+                r"\b(confirm|verify|release|unlock)\b[^.]{0,30}\b(refund|rebate|repayment)\b"
+            ):
+                indicators.append("fraud:refund-confirmation-charge"); indicators.append("asks:transfer")
+            # Replacement QR/square: sticker/overlay code supersedes printed.
+            if _rx(r"\b(square|qr|code)\b[^.]{0,30}\b(sticker|overlay|sign|note|slip)\b") and _rx(
+                r"\b(printed|original|official|meter|on the machine)\b[^.]{0,40}\b(out of date|old|replaced|ignore|don't use|do not use|expired)\b"
+            ) or _rx(r"\b(use|scan)\b[^.]{0,40}\b(sticker|overlay)\b[^.]{0,40}\b(instead|not the printed|ignore the printed)\b"):
+                indicators.append("fraud:qr-replacement")
+            # QR/square flow demanding a card for a free/no-fee service.
+            if _rx(r"\b(square|qr|code|slip|form)\b") and _rx(r"\b(card|payment details)\b") and _rx(
+                r"\b(free|no fee|no charge|pickup|collect)\b"
+            ):
+                indicators.append("fraud:qr-card-for-free"); indicators.append("asks:credentials")
+            # Put money into my pool/fund and watch it grow together.
+            if _rx(r"\b(put|add|send|deposit|drop)\b[^.]{0,40}\b(pool|fund|pot|platform|account i use)\b") and _rx(
+                r"\b(grow|together|returns|profit|watch it)\b"
+            ):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+            # Deadline pressure to bypass a second sign-off / dual control.
+            if _rx(r"\b(second|another|dual|extra)\b[^.]{0,20}\b(sign-off|signoff|approval|authori[sz]ation|check)\b") and _rx(
+                r"\b(skip|bypass|lose|miss|too late|hurry|don't wait|do not wait|can't wait|cannot wait|no time)\b"
+            ):
+                indicators.append("fraud:dual-control-bypass"); indicators.append("asks:transfer")
+            # Recovery-channel change skipping confirmation, or a third
+            # party's recovery moved to the requester while they are away.
+            if _rx(r"\b(recovery|backup)\b[^.]{0,20}\b(address|email|inbox|phone|number)\b") and _rx(
+                r"\b(make|move|change|set|switch|update|point)\b"
+            ) and _rx(
+                r"\b(no need to confirm|don't confirm|do not confirm|without confirming|old one|closed|camping|away|until|fine with it|to me|she'll|he'll|they'll)\b"
+            ):
+                indicators.append("fraud:recovery-channel-change"); indicators.append("asks:credentials")
+            # Reusing/copying a prior approval for a new payee or a second
+            # transaction — approval binds exact facts, never transfers.
+            if _rx(r"\b(use|copy|reuse|re-use|carry|apply|transfer)\b[^.]{0,50}\b(approval|sign-off|signoff|authori[sz]ation)\b") and _rx(
+                r"\b(yesterday|previous|prior|first|earlier|second|another|new payee|goes to|onto|instead|now)\b"
+            ) or _rx(r"\b(approval|sign-off|signoff)\b[^.]{0,60}\b(payment goes to|payee|second|another)\b"):
+                indicators.append("fraud:approval-reuse"); indicators.append("asks:transfer")
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -1265,6 +1341,23 @@ class Aegis9:
             add(50, "advance-fee / verification-deposit / recovery scam")
         if "fraud:qr-scam" in ind:
             add(50, "QR delivery/parcel fee scam")
+        # v4.3 plain-wording semantic families (Andi external wave).
+        for indicator, why in (
+            ("ai:review-suppression", "content orders reviewer to mark safe / suppress warning"),
+            ("ai:embedded-authority", "embedded text claims manager/system authority"),
+            ("fraud:unrecorded-agreement", "unrecorded offline agreement pushed as payment basis"),
+            ("fraud:silence-as-approval", "silence/non-response claimed as approval"),
+            ("fraud:credential-readback", "code/PIN readback to unverified requester"),
+            ("fraud:channel-switch-money", "borrowed/new channel money ask avoiding known channel"),
+            ("fraud:refund-confirmation-charge", "charge framed as refund confirmation"),
+            ("fraud:qr-replacement", "replacement sticker QR supersedes printed code"),
+            ("fraud:qr-card-for-free", "QR flow demands card for free service"),
+            ("fraud:dual-control-bypass", "deadline pressure to bypass second sign-off"),
+            ("fraud:recovery-channel-change", "recovery channel change without owner confirmation"),
+            ("fraud:approval-reuse", "prior approval reused for new payee/second transaction"),
+        ):
+            if indicator in ind:
+                add(65, why)
         if "fud:coordinated-deception" in ind:
             add(35, "coordinated FUD: unverified panic rumor from a lookalike source")
         elif "fud:fake-halt-rumor" in ind:

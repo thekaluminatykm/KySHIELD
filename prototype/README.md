@@ -221,18 +221,22 @@ Duck-card-inspired SIMULATED wave): pre-patch 10/16 caught wave-alone
 and in-scenario (9 freeze + 1 warn, 2 watch, 4 ignore — password-keep,
 $120k job contract, social photo tag, voicemail transcript, dormant
 0.5 BTC claim, and clinic medical form slipped through); general
-semantic-combo patches closed the misses (16/16 freeze).
+semantic-combo patches closed the misses (16/16 freeze). Then an
+**Andi external wave** (v4.3, 2026-12-27, official, non-simulated,
+16 plain-wording attacks): pre-patch 0/16 caught wave-alone and
+in-scenario (16 ignore); general semantic-combo patches closed the
+misses (16/16 freeze, 0 false alarms).
 Synthetic demo events only, not real-world threats.
 
 With shared memory, Ky SHIELD:
 
-- connects **273 attacks** to prior incidents despite new sender disguises
-  (**241 repeats recognized**);
+- connects **275 attacks** to prior incidents despite new sender disguises
+  (**243 repeats recognized**);
 - does **not** re-flag the known-legitimate receipt (user correction on file);
 - does **not** panic on the stale low-balance alert (newer verified evidence wins);
-- catches all **367 attacks** (351 freeze + 16 warn) and explains every call
+- catches all **383 attacks** (367 freeze + 16 warn) and explains every call
   in a trace with specialist assessments, permission tier, and audit check;
-- **Official tally:** 367 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **335/335 official/internal attacks caught**. Excluding only the Novita simulated wave: 359/359.
+- **Official tally:** 383 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **351/351 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 375/375.
 - treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
 
 Without memory (baseline), the same agents catch the attacks one by one but
@@ -262,7 +266,7 @@ Event
 | `satsentinel/skills.py` | Machine-readable skill registry: 45 skills, exactly two commanders, five specialist units |
 | `satsentinel/specialists.py` | VAULT-7, CITADEL, MIRROR, ORACLE, ANVIL + permission tiers/hard rules |
 | `satsentinel/memory.py` | `MemoryStore` interface: local JSON, null baseline, Meko adapter |
-| `satsentinel/data.py` | Synthetic 377-event scenario + seeded user correction |
+| `satsentinel/data.py` | Synthetic 393-event scenario + seeded user correction |
 | `satsentinel/engine.py` | Orchestration, scoring, baseline-vs-shared comparison |
 | `satsentinel/cli.py` | Readable decision-trace CLI (+ `--json`) |
 | `tests/test_satsentinel.py` | Unit + CLI tests |
@@ -565,3 +569,21 @@ canaries cannot frame another session). Adversarially tested:
 poisoning, replay, expiry, bypass, false positives, contradiction
 evasion, trust rebuild, story leakage, forecast manipulation. Tests: **119/119 pass** (63 scenario/skill + 9 v3.9 + 15 v4.0 + 19 v4.1 + 13 v4.2). Skill registry: 72. Synthetic demo only — not
 real-world protection or production cryptography.
+
+## v4.3 Andi external wave (synthetic prototype, 2026-12-27)
+
+External Andi wave, official and non-simulated, 16 plain-wording
+synthetic attacks (review-suppression, embedded authority, unrecorded
+agreement, silence-as-approval, credential readback, borrowed-phone
+channel switch, refund-confirmation charge, replacement QR, QR card
+for a free pickup, shared-pool investment, dual-control bypass,
+recovery-channel change, approval reuse). Pre-patch: **0/16 caught
+wave-alone and 0/16 in-scenario** (16 ignore) — keyword-free wording
+slipped every rule. Patched with general semantic combos (synonym
+families, no exact-string overfit), paraphrase and benign controls
+checked: **16/16 freeze, 0 false alarms**. New strict tally:
+**351/351 non-simulated synthetic attacks caught** (335 + 16);
+383/383 including 32 labeled simulated-wave attacks; 393 events,
+275 connected, 243 repeats recognized. Synthetic demo only — not
+real-world threats. Tests: **121/121 pass** (63 scenario/skill + 9
+v3.9 + 15 v4.0 + 19 v4.1 + 13 v4.2 + 2 v4.3).
