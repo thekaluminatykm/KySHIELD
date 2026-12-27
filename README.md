@@ -21,7 +21,7 @@ Human team **KY SENTINEL**: Ky (leader) + Meagan (vice president). Bot commander
 | Repeats recognized | **241** | 0 |
 | False alarms | **0** | 1 |
 
-Tests: **87/87 pass** (v4.0). Official tally: 367 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **335/335**; excluding only Novita, 359/359. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
+Tests: **106/106 pass** (v4.1). Official tally: 367 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **335/335**; excluding only Novita, 359/359. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
 
 ## v3.9 feature layer (synthetic prototype, 2026-12-27)
 
@@ -51,6 +51,22 @@ review), **tracer dust / canary tripwire** (watch-only canaries; reuse
 links the new disguise), **callback test** (known number only; likeness and
 caller ID get no vote), and **rehearsal sandbox** (scored synthetic drills).
 Synthetic demo only — not real-world protection or production cryptography.
+
+## v4.1 adversarial hardening (synthetic prototype, 2026-12-27)
+
+Internal adversarial check of every v3.9/v4.0 feature (paraphrase,
+pressure, replay, expiry, swaps, poisoning, false corroboration, duress
+leakage, loosening under pressure, approval reuse, forbidden
+combinations, memory-clearing abuse, trusted-contact recovery abuse,
+one-use handoff reuse). Real holes patched: sign-the-ask nonce replay +
+signature-transplant field split, NaN/invalid-input bypasses, negative/
+zero-amount releases, single-item self-corroboration, canary false
+trips, boolean-only callback pass, paraphrased rehearsal danger.
+Added forbidden-combination tripwire, visible-memory clear guard,
+stricter trusted-contact recovery, and bound one-use approvals/handoffs.
+Invalid input fails closed. Tally unchanged and not inflated by internal
+tests: **335/335 non-simulated synthetic, 0 false alarms**. Synthetic
+demo only — not real-world protection or production cryptography.
 
 ## Setup
 

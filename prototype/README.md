@@ -498,3 +498,34 @@ protection claims.
   action fails the drill outright.
 
 Tests: **87/87 pass** (63 scenario/skill tests + 9 v3.9 + 15 v4.0 feature tests).
+
+## v4.1 adversarial hardening (synthetic prototype, 2026-12-27)
+
+Internal adversarial check of every v3.9/v4.0 feature — paraphrase,
+pressure, replay, expiry, destination/amount swaps, poisoning, false
+corroboration, duress leakage, loosening under pressure, approval reuse
+after facts change, forbidden combinations, visible-memory clearing
+abuse, trusted-contact recovery abuse, one-use handoff reuse. Real holes
+found and patched: sign-the-ask nonce was never consumed (replay) and its
+delimiter-joined signature could be transplanted across a field split;
+NaN/invalid inputs bypassed slow loosening, Mirage, and Hold Gate;
+negative/zero amounts released; one planted evidence item could
+self-corroborate into a warning; empty/short canary tags false-tripped;
+callback passed on a boolean without an actual callback; paraphrased
+danger actions passed rehearsal scoring. Added: forbidden-combination
+tripwire (change recovery/contact/limits + transfer in one session
+freezes), visible incident memory with a slow calm-only clear guard
+(corroborated evidence survives as tombstones), stricter trusted-contact
+recovery (signed ask + callback + delay, code word alone insufficient),
+and bound one-use approvals/handoffs (exact facts + purpose + expiry +
+nonce, consumed on redeem). Invalid input now fails closed everywhere.
+Honest limits remain: Ghost Trace shape can be evaded by changing rhythm;
+a coercer who knows duress mode exists is not fully solvable in software;
+harvested indicators are unverified until corroborated; prototype HMAC/
+hash stand-ins are not production cryptography. Synthetic demo only.
+The red-team tally is unchanged and NOT inflated by internal tests:
+**335/335 non-simulated synthetic attacks caught, 0 false alarms**
+(367/367 including 32 labeled simulated-wave attacks).
+
+Tests: **106/106 pass** (63 scenario/skill + 9 v3.9 + 15 v4.0 + 19 v4.1
+adversarial feature tests). Skill registry: 61.

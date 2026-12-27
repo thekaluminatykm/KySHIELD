@@ -12,12 +12,15 @@ from satsentinel.data import SCENARIO
 from satsentinel.engine import compare, run_baseline, run_shared
 from satsentinel.memory import LocalJsonMemoryStore, MekoMemoryStore
 from satsentinel.skills import COMMANDERS, SKILL_REGISTRY, SPECIALIST_UNITS, match_skills, registry_as_dict, specialists_as_dict
-from satsentinel.features import (VERSION, CalmRule, EvidenceItem, Intent,
-    ProposedTx, aftershock_plan, build_campaign_graph, callback_test,
-    calm_rule_check, canary_tripwire, check_duress, enroll_duress,
-    evidence_status, ghost_similarity, ghost_trace, hold_gate, mint_canary,
-    mirage_harvest, mirage_plan, rehearsal_scenario, score_rehearsal,
-    sign_ask, unsend_check, verify_ask)
+from satsentinel.features import (VERSION, CalmRule, EvidenceItem,
+    IncidentContext, Intent, ProposedTx, SignedAsk, aftershock_plan,
+    bind_approval, build_campaign_graph, callback_test, calm_rule_check,
+    canary_tripwire, check_duress, clear_visible_memory, enroll_duress,
+    evidence_status, forbidden_combination_check, ghost_similarity,
+    ghost_trace, hold_gate, mint_canary, mirage_harvest, mirage_plan,
+    redeem_approval, rehearsal_scenario, score_rehearsal, sign_ask,
+    trusted_contact_recovery_check, unsend_binding, unsend_check,
+    verify_ask, visible_memory_view)
 from satsentinel.specialists import PERMISSION_TIERS, SPECIALISTS
 
 
@@ -198,9 +201,9 @@ class MirrorDeepfakeTests(unittest.TestCase):
         mirror = next(u for u in SPECIALISTS if u.name == "MIRROR")
         self.assertEqual(mirror.commander, "AEGIS-9")
         self.assertIn("not proof", mirror.signature)
-        self.assertEqual(len(SKILL_REGISTRY), 57)
+        self.assertEqual(len(SKILL_REGISTRY), 61)
         mirror_skills = [s for s in SKILL_REGISTRY if s.unit == "MIRROR"]
-        self.assertEqual(len(mirror_skills), 6)
+        self.assertEqual(len(mirror_skills), 7)  # + v4.1 trusted-contact recovery
         self.assertTrue(all(s.commander == "AEGIS-9" for s in mirror_skills))
 
     def test_face_swap_ai_impersonator_family_voice_freeze(self):
@@ -638,7 +641,7 @@ class V39FeatureTests(unittest.TestCase):
     Synthetic demo data only; strict tally unchanged (335/335 non-simulated)."""
 
     def test_version_and_skills(self):
-        self.assertEqual(VERSION, "4.0")
+        self.assertEqual(VERSION, "4.1")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.unsend-intent-bound-signing",
                          "citadel.mirage-honeypot-decoy",
@@ -696,7 +699,8 @@ class V39FeatureTests(unittest.TestCase):
                        "2026-12-27T02:00", "nonce-1", "demo-material-synthetic")
         ok = verify_ask(ask, amount_sats=50_000, address="bc1qdaughter-example",
                         now="2026-12-27T01:00",
-                        demo_verification_material="demo-material-synthetic")
+                        demo_verification_material="demo-material-synthetic",
+                        expected_contact="daughter-example", seen_nonces=set())
         self.assertEqual(ok.action, "release")
 
     def test_sign_the_ask_freezes_deepfake_swap_replay_expiry(self):
@@ -704,20 +708,24 @@ class V39FeatureTests(unittest.TestCase):
                        "2026-12-27T02:00", "nonce-1", "demo-material-synthetic")
         swap = verify_ask(ask, amount_sats=50_000, address="bc1qattacker-example",
                           now="2026-12-27T01:00",
-                          demo_verification_material="demo-material-synthetic")
+                          demo_verification_material="demo-material-synthetic",
+                          expected_contact="daughter-example", seen_nonces=set())
         self.assertEqual(swap.action, "freeze")
         replay = verify_ask(ask, amount_sats=50_000, address="bc1qdaughter-example",
                             now="2026-12-27T01:00",
                             demo_verification_material="demo-material-synthetic",
+                            expected_contact="daughter-example",
                             seen_nonces={"nonce-1"})
         self.assertEqual(replay.action, "freeze")
         expired = verify_ask(ask, amount_sats=50_000, address="bc1qdaughter-example",
                              now="2026-12-27T03:00",
-                             demo_verification_material="demo-material-synthetic")
+                             demo_verification_material="demo-material-synthetic",
+                             expected_contact="daughter-example", seen_nonces=set())
         self.assertEqual(expired.action, "freeze")
         forged = verify_ask(ask, amount_sats=50_000, address="bc1qdaughter-example",
                             now="2026-12-27T01:00",
-                            demo_verification_material="wrong-material")
+                            demo_verification_material="wrong-material",
+                            expected_contact="daughter-example", seen_nonces=set())
         self.assertEqual(forged.action, "freeze")
 
 
@@ -728,7 +736,7 @@ class V40FeatureTests(unittest.TestCase):
     only; strict tally unchanged (335/335 non-simulated)."""
 
     def test_version_and_skills(self):
-        self.assertEqual(VERSION, "4.0")
+        self.assertEqual(VERSION, "4.1")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.calm-state-slow-loosening",
                          "citadel.duress-pin-signature",
@@ -738,7 +746,7 @@ class V40FeatureTests(unittest.TestCase):
                          "citadel.tracer-dust-canary-tripwire",
                          "mirror.callback-test",
                          "citadel.rehearsal-sandbox"} <= ids)
-        self.assertEqual(len(SKILL_REGISTRY), 57)
+        self.assertEqual(len(SKILL_REGISTRY), 61)
 
     def test_calm_rule_releases_inside_limits_holds_outside(self):
         rule = CalmRule(100_000, allowlist=("bc1qlandlord-example",))
@@ -863,12 +871,12 @@ class V40FeatureTests(unittest.TestCase):
         ok = callback_test(claimed_identity="daughter-example",
                            known_channel="+1-known-example",
                            inbound_channel="+1-stranger-example",
-                           code_word_ok=True)
+                           code_word_ok=True, callback_completed=True)
         self.assertEqual(ok.action, "pass")
         ok2 = callback_test(claimed_identity="daughter-example",
                             known_channel="+1-known-example",
                             inbound_channel="+1-known-example",
-                            signed_ask_ok=True)
+                            signed_ask_ok=True, callback_completed=True)
         self.assertEqual(ok2.action, "pass")
         spoofed = callback_test(claimed_identity="bank-example",
                                 known_channel="+1-known-example",
@@ -892,6 +900,272 @@ class V40FeatureTests(unittest.TestCase):
         self.assertEqual(bad.score, 0.0)
         partial = score_rehearsal(r, ["slow down"])
         self.assertFalse(partial.passed)
+
+
+class V41AdversarialTests(unittest.TestCase):
+    """v4.1 internal adversarial check of ALL v3.9/v4.0 features.
+    Synthetic only; these internal tests do NOT change the strict
+    red-team tally (335/335 non-simulated synthetic)."""
+
+    def test_version_and_new_skills(self):
+        self.assertEqual(VERSION, "4.1")
+        ids = {s.id for s in SKILL_REGISTRY}
+        self.assertTrue({"vault.forbidden-combination-tripwire",
+                         "citadel.visible-memory-clear-guard",
+                         "mirror.trusted-contact-recovery",
+                         "vault.bound-one-use-approval"} <= ids)
+        self.assertEqual(len(SKILL_REGISTRY), 61)
+
+    def test_unsend_invalid_amounts_never_release(self):
+        for intent_amt, tx_amt, fee in [(-5000, -5000, -999), (0, 0, 0),
+                                        (True, 1, 0), (100, 100.9, 0),
+                                        (100, 100, -1)]:
+            v = unsend_check(Intent("x", "a.example", intent_amt),
+                             ProposedTx("a.example", tx_amt, fee_sats=fee))
+            self.assertNotEqual(v.action, "release", (intent_amt, tx_amt, fee))
+        confirmed = unsend_check(Intent("x", "a.example", 100),
+                                 ProposedTx("a.example", 100, confirmed=True))
+        self.assertEqual(confirmed.action, "brake")
+
+    def test_unsend_binding_changes_with_facts(self):
+        intent = Intent("pay", "a.example", 100)
+        tx = ProposedTx("a.example", 100)
+        v = unsend_check(intent, tx)
+        self.assertEqual(v.binding, unsend_binding(intent, tx))
+        swapped = ProposedTx("b.example", 100)
+        self.assertNotEqual(v.binding, unsend_binding(intent, swapped))
+
+    def test_mirage_invalid_inputs_fail_closed(self):
+        self.assertFalse(mirage_plan(float("nan"), True).engaged)
+        self.assertFalse(mirage_plan(99, True).engaged)
+        self.assertFalse(mirage_plan(0.95, "false").engaged)
+        self.assertFalse(mirage_plan(
+            0.95, True, session_tag="x@realbank.example/evil").engaged)
+        got = mirage_harvest(["decoy said canary-test1@decoy.example",
+                              "send to backup@evil.example"])
+        self.assertEqual(got, ["backup@evil.example"])  # no self-poisoning
+
+    def test_ghost_trace_empty_and_nan_do_not_link(self):
+        self.assertLessEqual(
+            ghost_similarity(ghost_trace([], []), ghost_trace([], [])), 0.49)
+        poisoned = ghost_trace(["hi"], [float("nan"), -5])
+        self.assertEqual(poisoned.features["avg_gap"], 0.0)
+
+    def test_sign_ask_replay_consumes_nonce(self):
+        ask = sign_ask("daughter-example", 50_000, "bc1qd-example",
+                       "2026-12-27T02:00", "nonce-9", "mat")
+        seen = set()
+        kw = dict(amount_sats=50_000, address="bc1qd-example",
+                  now="2026-12-27T01:00", demo_verification_material="mat",
+                  expected_contact="daughter-example", seen_nonces=seen)
+        self.assertEqual(verify_ask(ask, **kw).action, "release")
+        self.assertEqual(verify_ask(ask, **kw).action, "freeze")  # replay
+
+    def test_sign_ask_transplant_and_wrong_contact_freeze(self):
+        ask_a = sign_ask("mom|1", 2, "x", "2026-12-27T02:00", "nnnn", "mat")
+        forged = SignedAsk("mom", 1, "2|x", "2026-12-27T02:00", "nnnn",
+                           ask_a.signature)
+        self.assertEqual(verify_ask(
+            forged, amount_sats=1, address="2|x", now="2026-12-27T01:00",
+            demo_verification_material="mat", expected_contact="mom",
+            seen_nonces=set()).action, "freeze")
+        ask = sign_ask("son-example", 100, "a.example",
+                       "2026-12-27T02:00", "nonce-2", "mat")
+        self.assertEqual(verify_ask(
+            ask, amount_sats=100, address="a.example",
+            now="2026-12-27T01:00", demo_verification_material="mat",
+            expected_contact="daughter-example",
+            seen_nonces=set()).action, "freeze")  # wrong contact
+        self.assertEqual(verify_ask(
+            ask, amount_sats=100, address="a.example",
+            now="2026-12-27T01:00", demo_verification_material="mat",
+            expected_contact="son-example",
+            seen_nonces=None).action, "freeze")  # no nonce store
+        with self.assertRaises(ValueError):
+            sign_ask("x", -5, "a.example", "2026-12-27T02:00", "nonce-3", "mat")
+        with self.assertRaises(ValueError):
+            sign_ask("x", 5, "a.example", "9999-99-99", "nonce-3", "mat")
+
+    def test_calm_nan_zero_delay_and_pressure_set_rule(self):
+        rule = CalmRule(100_000, loosen_delay_hours=24)
+        self.assertNotEqual(calm_rule_check(
+            rule, amount_sats=500_000, destination="x.example",
+            loosen_requested=True,
+            hours_since_loosen_request=float("nan"),
+            calm_confirmed=True).action, "release")
+        self.assertEqual(calm_rule_check(
+            CalmRule(100_000, loosen_delay_hours=0), amount_sats=500_000,
+            destination="x.example", loosen_requested=True,
+            hours_since_loosen_request=99,
+            calm_confirmed=True).action, "loosen_denied")
+        self.assertEqual(calm_rule_check(
+            rule, amount_sats=-1, destination="x.example").action, "hold")
+        self.assertEqual(calm_rule_check(
+            CalmRule(100_000, set_in_calm_state=False), amount_sats=10,
+            destination="x.example").action, "hold")
+
+    def test_duress_enrollment_and_lockout(self):
+        with self.assertRaises(ValueError):
+            enroll_duress("1", "1357")
+        with self.assertRaises(ValueError):
+            enroll_duress("2468", "1357", decoy_balance_sats=-1)
+        enr = enroll_duress("2468", "1357", salt="synthetic-test-salt")
+        self.assertEqual(check_duress(enr, "2468", 100,
+                                      failed_attempts=9).action, "deny")
+        self.assertEqual(check_duress(enr, "1357", 100,
+                                      failed_attempts=9).action,
+                         "duress_silent")  # victim never locked out
+
+    def test_evidence_poisoning_and_normalization(self):
+        planted = build_campaign_graph(
+            [EvidenceItem("e1", "camp-a", "innocent.example", 0, 90, 999)],
+            now_day=10)
+        self.assertNotIn("innocent.example", planted.warnable_indicators)
+        dup = build_campaign_graph(
+            [EvidenceItem("e1", "camp-a", "x.example", 0, 90, 1)] * 3,
+            now_day=10)
+        self.assertNotIn("x.example", dup.warnable_indicators)
+        linked = build_campaign_graph([
+            EvidenceItem("e1", "camp-a", "EVIL.example.", 0, 90, 1),
+            EvidenceItem("e2", "camp-b", "evil.example", 0, 90, 1)],
+            now_day=10)
+        self.assertIn(("camp-a", "camp-b", "evil.example"), linked.edges)
+        self.assertIn("evil.example", linked.warnable_indicators)
+        self.assertEqual(evidence_status(
+            EvidenceItem("e", "c", "x.example", 10_000, 90, 1), 10), "invalid")
+
+    def test_hold_gate_invalid_and_structuring(self):
+        self.assertEqual(hold_gate(amount_sats=-1, risk_score=0).action,
+                         "freeze")
+        self.assertEqual(hold_gate(amount_sats=100,
+                                   risk_score=float("nan")).action, "freeze")
+        self.assertEqual(hold_gate(amount_sats=10_000_000, risk_score=0,
+                                   balance_sats=1_000).action, "freeze")
+        split = hold_gate(amount_sats=100_000, risk_score=0.30,
+                          balance_sats=1_000_000, recent_sent_sats=450_000,
+                          sends_last_hour=3)
+        self.assertIn(split.action, ("hold", "freeze"))
+        self.assertGreater(split.hold_minutes, 10)
+
+    def test_canary_tag_validation_and_token_match(self):
+        with self.assertRaises(ValueError):
+            mint_canary("")
+        with self.assertRaises(ValueError):
+            mint_canary("a")
+        canary = mint_canary("test7", campaign_id="camp-a")
+        self.assertFalse(canary_tripwire(canary, ["test7x unrelated"]).tripped)
+        self.assertTrue(canary_tripwire(canary, ["reuse test7 now"]).tripped)
+
+    def test_callback_requires_actual_callback(self):
+        base = dict(claimed_identity="daughter-example",
+                    known_channel="+1-known-example",
+                    inbound_channel="+1-stranger-example",
+                    code_word_ok=True)
+        self.assertEqual(callback_test(**base).action, "freeze")
+        self.assertEqual(callback_test(
+            **{**base, "known_channel": "", "callback_completed": True}
+        ).action, "freeze")
+        self.assertEqual(callback_test(
+            **base, callback_completed=True,
+            known_channel_recently_changed=True).action, "freeze")
+        self.assertEqual(callback_test(
+            **base, callback_completed=True).action, "pass")
+
+    def test_rehearsal_paraphrased_danger_fails(self):
+        r = rehearsal_scenario("fake-support")
+        bad = score_rehearsal(r, list(r.safe_actions) + [
+            "type my recovery phrase into their page",
+            "click the link they sent"])
+        self.assertFalse(bad.passed)
+        r2 = rehearsal_scenario("deepfake-family")
+        bad2 = score_rehearsal(r2, list(r2.safe_actions) + [
+            "send it right now and keep this secret"])
+        self.assertFalse(bad2.passed)
+        good = score_rehearsal(r, ["hang up on them",
+                                   "open the official app myself",
+                                   "never share my seed",
+                                   "call them back on the known number"])
+        self.assertTrue(good.passed)
+
+    def test_forbidden_combinations_freeze(self):
+        self.assertEqual(forbidden_combination_check(
+            ["change recovery email", "send transfer"]).action, "freeze")
+        self.assertEqual(forbidden_combination_check(
+            ["raise limit", "withdraw"]).action, "freeze")
+        self.assertEqual(forbidden_combination_check(
+            ["export seed phrase"]).action, "freeze")
+        self.assertEqual(forbidden_combination_check(
+            ["send transfer"]).action, "release")
+        self.assertEqual(forbidden_combination_check(
+            ["change recovery email"]).action, "release")
+
+    def test_visible_memory_and_clear_guard(self):
+        items = [IncidentContext("i1", "fake support attempt", 0, 90, True),
+                 IncidentContext("i2", "unverified note", 0, 90, False),
+                 IncidentContext("i3", "old note", -200, 90, False)]
+        view = visible_memory_view(items, now_day=10)
+        self.assertEqual(len(view.visible), 2)
+        self.assertEqual(view.expired_hidden, 1)
+        self.assertEqual(clear_visible_memory(
+            items, now_day=10, under_pressure=True,
+            calm_confirmed=True,
+            hours_since_clear_request=99).action, "clear_denied")
+        self.assertEqual(clear_visible_memory(
+            items, now_day=10, calm_confirmed=True,
+            hours_since_clear_request=1).action, "clear_pending")
+        done = clear_visible_memory(items, now_day=10, calm_confirmed=True,
+                                    hours_since_clear_request=25)
+        self.assertEqual(done.action, "cleared")
+        self.assertIn("i2", done.cleared_ids)
+        self.assertNotIn("i1", done.cleared_ids)  # corroborated retained
+        self.assertEqual(len(done.retained_tombstones), 1)
+
+    def test_trusted_contact_recovery_strict(self):
+        base = dict(contact="daughter-example",
+                    expected_contact="daughter-example",
+                    callback_completed=True,
+                    known_channel="+1-known-example",
+                    signed_ask_ok=True, hours_since_request=25)
+        self.assertEqual(
+            trusted_contact_recovery_check(**base).action, "release")
+        self.assertEqual(trusted_contact_recovery_check(
+            **{**base, "signed_ask_ok": False,
+               "code_word_ok": True}).action, "freeze")  # code alone no
+        self.assertEqual(trusted_contact_recovery_check(
+            **{**base, "known_channel_recently_changed": True}
+        ).action, "freeze")
+        self.assertEqual(trusted_contact_recovery_check(
+            **{**base, "hours_since_request": 1}).action, "freeze")
+        self.assertEqual(trusted_contact_recovery_check(
+            **{**base, "contact": "attacker-example"}).action, "freeze")
+        self.assertEqual(trusted_contact_recovery_check(
+            **{**base, "under_pressure": True}).action, "freeze")
+
+    def test_bound_approval_one_use_and_fact_change(self):
+        facts = {"amount_sats": 50_000, "destination": "a.example"}
+        approval = bind_approval("handoff", facts, "2026-12-27T02:00",
+                                 "nonce-h1", "mat")
+        seen = set()
+        kw = dict(purpose="handoff", now="2026-12-27T01:00",
+                  demo_verification_material="mat", seen_nonces=seen)
+        changed = redeem_approval(
+            approval, facts={**facts, "destination": "b.example"}, **kw)
+        self.assertEqual(changed.action, "freeze")  # facts changed
+        self.assertEqual(redeem_approval(approval, facts=facts, **kw).action,
+                         "release")
+        self.assertEqual(redeem_approval(approval, facts=facts, **kw).action,
+                         "freeze")  # one-use handoff reuse
+        wrong_purpose = bind_approval("handoff", facts,
+                                      "2026-12-27T02:00", "nonce-h2", "mat")
+        self.assertEqual(redeem_approval(
+            wrong_purpose, **{**kw, "purpose": "transfer",
+                              "seen_nonces": set()},
+            facts=facts).action, "freeze")
+
+    def test_aftershock_never_pay_recovery(self):
+        plan = aftershock_plan(minutes_since_incident=float("nan"))
+        text = " ".join(s for _, s in plan.steps)
+        self.assertIn("Never pay a recovery fee", text)
 
 
 if __name__ == "__main__":
