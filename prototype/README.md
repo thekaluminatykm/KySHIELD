@@ -458,4 +458,43 @@ These are synthetic demo features, not real-world protection claims.
   binding with a synthetic HMAC stand-in and demo-only material — not
   production cryptography, and no real keys are held anywhere.
 
-Tests: **72/72 pass** (63 scenario/skill tests + 9 v3.9 feature tests).
+Tests: **72/72 pass** at v3.9 (63 scenario/skill + 9 v3.9 feature tests); see v4.0 below.
+
+## v4.0 feature layer (synthetic prototype, 2026-12-27)
+
+Eight more keyless additions in `satsentinel/features.py`, each with
+synthetic tests. The red-team tally is unchanged: **335/335 non-simulated
+synthetic attacks caught, 0 false alarms** (367/367 including 32 labeled
+simulated-wave attacks). Synthetic demo features, not real-world
+protection claims.
+
+- **Calm-state rules + slow loosening** (VAULT-7): limits/allowlist set
+  while calm; tightening is instant, loosening waits out a delay plus
+  calm re-confirmation — and loosening under pressure is denied outright,
+  because urgency is the attack.
+- **Duress PIN / signature** (CITADEL): a second credential opens a decoy
+  view, silently alerts, and freezes real signing; nothing on screen
+  reveals it. Salted hashes in the prototype (secure enclave in
+  production); the shield never holds keys or seeds.
+- **Evidence expiry + campaign graph** (ANVIL): indicators age out on a
+  TTL so stale/poisoned evidence cannot blacklist forever; active shared
+  indicators link campaigns, and an indicator is warnable only with
+  corroboration.
+- **Aftershock recovery** (ANVIL): ordered post-incident playbook —
+  freeze/recall in minutes, revoke approvals/sessions, rotate from a
+  clean device, preserve evidence, report same day, watch for the
+  recovery-scam repeat.
+- **Hold Gate** (VAULT-7): risk-scaled cooling-off before signing; the
+  hold grows with risk, size, new destination, and pressure, and
+  critical risk freezes for manual review with no timer release.
+- **Tracer dust / canary tripwire** (CITADEL): watch-only canary
+  artifacts; any reuse/spend/contact trips the wire and links the new
+  disguise to the original campaign. No real funds or keys exposed.
+- **Callback test** (MIRROR): hang up and call the known number/channel
+  back yourself; inbound channel, caller ID, and likeness get no vote —
+  code word or sign-the-ask still required before money moves.
+- **Rehearsal sandbox** (CITADEL): synthetic drills (fake support,
+  deepfake family, QR trap) with scoring, `.example` only; any danger
+  action fails the drill outright.
+
+Tests: **87/87 pass** (63 scenario/skill tests + 9 v3.9 + 15 v4.0 feature tests).

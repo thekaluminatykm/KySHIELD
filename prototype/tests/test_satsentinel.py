@@ -12,8 +12,12 @@ from satsentinel.data import SCENARIO
 from satsentinel.engine import compare, run_baseline, run_shared
 from satsentinel.memory import LocalJsonMemoryStore, MekoMemoryStore
 from satsentinel.skills import COMMANDERS, SKILL_REGISTRY, SPECIALIST_UNITS, match_skills, registry_as_dict, specialists_as_dict
-from satsentinel.features import (VERSION, Intent, ProposedTx, ghost_similarity,
-    ghost_trace, mirage_harvest, mirage_plan, sign_ask, unsend_check, verify_ask)
+from satsentinel.features import (VERSION, CalmRule, EvidenceItem, Intent,
+    ProposedTx, aftershock_plan, build_campaign_graph, callback_test,
+    calm_rule_check, canary_tripwire, check_duress, enroll_duress,
+    evidence_status, ghost_similarity, ghost_trace, hold_gate, mint_canary,
+    mirage_harvest, mirage_plan, rehearsal_scenario, score_rehearsal,
+    sign_ask, unsend_check, verify_ask)
 from satsentinel.specialists import PERMISSION_TIERS, SPECIALISTS
 
 
@@ -194,9 +198,9 @@ class MirrorDeepfakeTests(unittest.TestCase):
         mirror = next(u for u in SPECIALISTS if u.name == "MIRROR")
         self.assertEqual(mirror.commander, "AEGIS-9")
         self.assertIn("not proof", mirror.signature)
-        self.assertEqual(len(SKILL_REGISTRY), 49)
+        self.assertEqual(len(SKILL_REGISTRY), 57)
         mirror_skills = [s for s in SKILL_REGISTRY if s.unit == "MIRROR"]
-        self.assertEqual(len(mirror_skills), 5)
+        self.assertEqual(len(mirror_skills), 6)
         self.assertTrue(all(s.commander == "AEGIS-9" for s in mirror_skills))
 
     def test_face_swap_ai_impersonator_family_voice_freeze(self):
@@ -634,7 +638,7 @@ class V39FeatureTests(unittest.TestCase):
     Synthetic demo data only; strict tally unchanged (335/335 non-simulated)."""
 
     def test_version_and_skills(self):
-        self.assertEqual(VERSION, "3.9")
+        self.assertEqual(VERSION, "4.0")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.unsend-intent-bound-signing",
                          "citadel.mirage-honeypot-decoy",
@@ -715,6 +719,179 @@ class V39FeatureTests(unittest.TestCase):
                             now="2026-12-27T01:00",
                             demo_verification_material="wrong-material")
         self.assertEqual(forged.action, "freeze")
+
+
+class V40FeatureTests(unittest.TestCase):
+    """v4.0 synthetic feature tests: calm-state/slow loosening, duress,
+    evidence expiry/campaign graph, Aftershock, Hold Gate, tracer
+    dust/canary, callback test, rehearsal sandbox. Synthetic demo data
+    only; strict tally unchanged (335/335 non-simulated)."""
+
+    def test_version_and_skills(self):
+        self.assertEqual(VERSION, "4.0")
+        ids = {s.id for s in SKILL_REGISTRY}
+        self.assertTrue({"vault.calm-state-slow-loosening",
+                         "citadel.duress-pin-signature",
+                         "anvil.evidence-expiry-campaign-graph",
+                         "anvil.aftershock-recovery",
+                         "vault.hold-gate-risk-scaled",
+                         "citadel.tracer-dust-canary-tripwire",
+                         "mirror.callback-test",
+                         "citadel.rehearsal-sandbox"} <= ids)
+        self.assertEqual(len(SKILL_REGISTRY), 57)
+
+    def test_calm_rule_releases_inside_limits_holds_outside(self):
+        rule = CalmRule(100_000, allowlist=("bc1qlandlord-example",))
+        ok = calm_rule_check(rule, amount_sats=50_000,
+                             destination="bc1qlandlord-example")
+        self.assertEqual(ok.action, "release")
+        over = calm_rule_check(rule, amount_sats=500_000,
+                               destination="bc1qattacker-example")
+        self.assertEqual(over.action, "hold")
+
+    def test_slow_loosening_denied_under_pressure_then_slow(self):
+        rule = CalmRule(100_000, loosen_delay_hours=24)
+        pressured = calm_rule_check(rule, amount_sats=500_000,
+                                    destination="bc1qx-example",
+                                    loosen_requested=True, under_pressure=True,
+                                    hours_since_loosen_request=99,
+                                    calm_confirmed=True)
+        self.assertEqual(pressured.action, "loosen_denied")
+        early = calm_rule_check(rule, amount_sats=500_000,
+                                destination="bc1qx-example",
+                                loosen_requested=True,
+                                hours_since_loosen_request=2)
+        self.assertEqual(early.action, "loosen_pending")
+        self.assertAlmostEqual(early.wait_hours_remaining, 22.0)
+        served_no_confirm = calm_rule_check(
+            rule, amount_sats=500_000, destination="bc1qx-example",
+            loosen_requested=True, hours_since_loosen_request=25)
+        self.assertEqual(served_no_confirm.action, "loosen_pending")
+        done = calm_rule_check(rule, amount_sats=500_000,
+                               destination="bc1qx-example",
+                               loosen_requested=True,
+                               hours_since_loosen_request=25,
+                               calm_confirmed=True)
+        self.assertEqual(done.action, "release")
+
+    def test_duress_pin_opens_decoy_and_silently_alerts(self):
+        enr = enroll_duress("2468", "1357", salt="synthetic-test-salt")
+        self.assertNotIn("1357", enr.duress_hash)
+        duress = check_duress(enr, "1357", real_balance_sats=5_000_000)
+        self.assertEqual(duress.action, "duress_silent")
+        self.assertTrue(duress.silent_alert)
+        self.assertEqual(duress.shown_balance_sats, enr.decoy_balance_sats)
+        normal = check_duress(enr, "2468", real_balance_sats=5_000_000)
+        self.assertEqual(normal.action, "normal")
+        self.assertFalse(normal.silent_alert)
+        self.assertEqual(check_duress(enr, "9999", 5_000_000).action, "deny")
+        with self.assertRaises(ValueError):
+            enroll_duress("2468", "2468")
+
+    def test_evidence_expiry_ages_out(self):
+        item = EvidenceItem("ev1", "camp-a", "evil.example", observed_day=0,
+                            ttl_days=90)
+        self.assertEqual(evidence_status(item, 10), "active")
+        self.assertEqual(evidence_status(item, 80), "expiring_soon")
+        self.assertEqual(evidence_status(item, 91), "expired")
+
+    def test_campaign_graph_links_active_not_expired(self):
+        items = [
+            EvidenceItem("e1", "camp-a", "shared.example", 0, 90, 1),
+            EvidenceItem("e2", "camp-b", "shared.example", 5, 90, 1),
+            EvidenceItem("e3", "camp-c", "shared.example", -200, 90, 5),
+            EvidenceItem("e4", "camp-d", "solo.example", 5, 90, 1),
+        ]
+        g = build_campaign_graph(items, now_day=10)
+        self.assertIn(("camp-a", "camp-b", "shared.example"), g.edges)
+        self.assertNotIn("camp-c", g.nodes)  # expired: no edges, audit only
+        self.assertEqual(g.expired_count, 1)
+        self.assertIn("shared.example", g.warnable_indicators)
+        self.assertNotIn("solo.example", g.warnable_indicators)  # uncorroborated
+
+    def test_aftershock_orders_freeze_revoke_rotate(self):
+        plan = aftershock_plan(minutes_since_incident=5, funds_moved=True,
+                               seed_exposed=True, approval_granted=True,
+                               exchange_involved=True)
+        text = " ".join(s for _, s in plan.steps)
+        self.assertIn("freeze/recall", text)
+        self.assertIn("Revoke the granted approval", text)
+        self.assertIn("Seed is burned", text)
+        self.assertIn("recovery scams", text)
+        self.assertTrue(plan.watch_for_repeat)
+        self.assertEqual(plan.steps[0][0], "now")
+
+    def test_aftershock_late_still_actionable(self):
+        plan = aftershock_plan(minutes_since_incident=60 * 72)
+        self.assertIn("still matter", plan.note)
+        self.assertTrue(plan.steps)
+
+    def test_hold_gate_scales_with_risk(self):
+        low = hold_gate(amount_sats=1_000, risk_score=0.05)
+        self.assertEqual((low.action, low.hold_minutes), ("release", 0))
+        mid = hold_gate(amount_sats=50_000, risk_score=0.45)
+        self.assertEqual((mid.action, mid.hold_minutes), ("hold", 60))
+        high = hold_gate(amount_sats=50_000, risk_score=0.65)
+        self.assertEqual(high.hold_minutes, 240)
+        self.assertGreater(high.hold_minutes, mid.hold_minutes)
+
+    def test_hold_gate_freezes_critical_pressure_new_destination(self):
+        v = hold_gate(amount_sats=900_000, risk_score=0.60,
+                      new_destination=True, urgency_pressure=True,
+                      balance_sats=1_000_000)
+        self.assertEqual(v.action, "freeze")
+        self.assertTrue(any("callback" in r for r in v.override_requires))
+
+    def test_canary_tripwire_trips_on_reuse_only(self):
+        canary = mint_canary("test7", campaign_id="camp-a")
+        self.assertIn(".example", canary.artifact)
+        quiet = canary_tripwire(canary, ["unrelated message"])
+        self.assertFalse(quiet.tripped)
+        tripped = canary_tripwire(
+            canary, [f"send again to {canary.artifact} please"])
+        self.assertTrue(tripped.tripped)
+        self.assertIn("camp-a", tripped.note)
+
+    def test_callback_test_freezes_unproven_identity(self):
+        v = callback_test(claimed_identity="daughter-example",
+                          known_channel="+1-known-example",
+                          inbound_channel="+1-stranger-example")
+        self.assertEqual(v.action, "freeze")
+        self.assertTrue(any("known channel" in i for i in v.instructions))
+
+    def test_callback_test_passes_code_word_or_signed_ask(self):
+        ok = callback_test(claimed_identity="daughter-example",
+                           known_channel="+1-known-example",
+                           inbound_channel="+1-stranger-example",
+                           code_word_ok=True)
+        self.assertEqual(ok.action, "pass")
+        ok2 = callback_test(claimed_identity="daughter-example",
+                            known_channel="+1-known-example",
+                            inbound_channel="+1-known-example",
+                            signed_ask_ok=True)
+        self.assertEqual(ok2.action, "pass")
+        spoofed = callback_test(claimed_identity="bank-example",
+                                known_channel="+1-known-example",
+                                inbound_channel="+1-known-example")
+        self.assertEqual(spoofed.action, "freeze")
+
+    def test_rehearsal_scenarios_are_synthetic(self):
+        for kind in ("fake-support", "deepfake-family", "qr-trap"):
+            r = rehearsal_scenario(kind)
+            self.assertTrue(r.synthetic)
+            self.assertIn("SYNTHETIC DRILL", r.prompt)
+            self.assertTrue(r.safe_actions and r.danger_actions)
+
+    def test_rehearsal_scoring_pass_and_danger_fail(self):
+        r = rehearsal_scenario("deepfake-family")
+        good = score_rehearsal(r, list(r.safe_actions))
+        self.assertTrue(good.passed)
+        self.assertEqual(good.score, 1.0)
+        bad = score_rehearsal(r, ["send immediately", "callback known number"])
+        self.assertFalse(bad.passed)
+        self.assertEqual(bad.score, 0.0)
+        partial = score_rehearsal(r, ["slow down"])
+        self.assertFalse(partial.passed)
 
 
 if __name__ == "__main__":
