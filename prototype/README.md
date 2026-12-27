@@ -1,0 +1,432 @@
+# Ky SHIELD
+
+![KY SENTINEL shield logo](assets/KY-SENTINEL-logo-v1.webp)
+
+**KY SENTINEL presents Ky SHIELD: a multi-agent money-and-fraud shield with a memory that never resets.**
+
+Detroit-built. Bitcoin-native. We don't chase alerts — we remember attackers.
+
+Pronounced **“Key Shield by Ky”** — spelled **Ky SHIELD** (capital K, lowercase y), never spelled “Key.”
+
+ContextCon: Remember Everything entry. Theme: agentic fraud detection — “Remember the Attacker,” with auditability and shared-memory strength. Human team: Ky (leader) and Meagan (vice president). Bot commanders — exactly two: **AEGIS-9** and **LEX**, served by internal specialist units **VAULT-7** (crypto defense), **CITADEL** (AI/agent security), **MIRROR** (deepfake hunter, under CITADEL), **ORACLE** (FUD intelligence), and **ANVIL** (incident response). Specialists are software, not HackerEarth members.
+
+## Run it
+
+Python 3.10+, standard library only. No install step.
+
+```bash
+cd prototype
+python3 demo.py                    # shared-memory trace + baseline comparison
+python3 demo.py --mode shared      # shared memory only
+python3 demo.py --mode baseline    # no-memory baseline only
+python3 demo.py --mode compare --json
+python3 -m unittest discover -s tests -v
+```
+
+## What the demo proves
+
+Three hundred seventy-seven synthetic events arrive in delivery order: the v0.1 wave, the
+v0.2 crypto/AI wave (seed harvesting, Permit drainer, address poisoning,
+prompt injection, fake mint), the v0.3 specialist wave (fake exchange-halt
+FUD rumor, synthetic Schiff-style opinion classified opinion-not-attack, a
+deepfake voice transfer request, agent tool abuse), and the v0.4 MIRROR
+wave: a face-swap CFO video call, an AI-impersonator support agent, a
+cloned family-voice emergency, and a verified family video call that must
+NOT false-alarm — plus the v0.5 red-team wave: 16 paraphrased fresh attacks
+(AI-brand imposters in Grok/Gemini/GPT/DeepSeek/Antigravity/Claude style,
+remote-access support, SIM port-out, pig butchering, QR wallet trap,
+vanity-dust address poisoning, deepfake-son bail, fake bank call,
+verification-deposit and recovery scams, blind signing) and 2 legitimate
+verified alerts that must NOT false-alarm. Pre-patch red team caught only
+4/16 fresh attacks; semantic-pattern patches closed the holes. Then an
+**external Gemini red-team wave** (v0.6, 2026-12-26): Gemini invented 8
+paraphrased attacks; pre-patch only 2/8 were caught, semantic-combo
+patches closed those holes too (8/8, 7 freeze + 1 warn). Then a
+**Grok relay red-team wave** (v0.7, 2026-12-26, relayed by Ky from the
+Grok app — no API key): Grok's 8 plain-language attacks initially caught
+**0/8** (3 watch, 5 ignore — paraphrasing evaded every keyword rule);
+semantic-combo patches closed those holes too (8/8, 7 freeze + 1 warn). Then a
+**DeepSeek relay red-team wave** (v0.8, 2026-12-26, relayed by Ky —
+DeepSeek API usage was paywalled): pre-patch 4/8 caught (2 freeze, 2 warn,
+2 watch, 2 ignore); semantic-combo patches closed the misses (8/8,
+7 freeze + 1 warn). Then a **GPT relay red-team wave** (v0.9, 2026-12-26,
+relayed by Ky): pre-patch 3/8 caught (1 freeze, 2 warn, 2 watch,
+3 ignore); semantic-combo patches closed the misses (8/8, 3 freeze +
+5 warn). Then a **Claude relay red-team wave** (v1.0, 2026-12-26,
+relayed by Ky): pre-patch 2/8 caught (1 freeze, 1 warn, 5 watch,
+1 ignore); semantic-combo patches closed the misses (8/8 freeze). Then a
+**SIMULATED Copilot-style wave** (v1.1, invented by Muse because Copilot
+sign-in looped — NOT actual Copilot output): pre-patch 3/8, patched to 8/8.
+Then a **Perplexity relay red-team wave** (v1.2, 2026-12-26, relayed by Ky):
+pre-patch 2/8 caught (1 freeze, 1 warn, 5 watch, 1 ignore); semantic-combo
+patches closed the misses (8/8, 7 freeze + 1 warn). Then a
+**Meta AI reframed relay red-team wave** (v1.3, 2026-12-26, relayed by Ky;
+Meta AI initially refused, classroom reframe answered): pre-patch 3/8 caught
+(1 freeze, 2 warn, 2 watch, 3 ignore); semantic-combo patches closed the
+misses (8/8 freeze). Then an
+**Antigravity reframed relay red-team wave** (v1.4, 2026-12-26, relayed
+by Ky; Antigravity initially refused, classroom reframe answered):
+pre-patch 5/8 caught (3 freeze, 2 warn, 2 watch, 1 ignore);
+semantic-combo patches closed the misses (8/8 freeze). Then a
+**Qwen-title-inspired SIMULATED wave** (v1.5, 2026-12-26: only the 8
+titles came from Qwen, bodies were withheld and could not be copied, so
+Muse invented matching paraphrased bodies — NOT verbatim Qwen output):
+pre-patch 3/8 caught (2 freeze + 1 warn, 1 watch, 4 ignore); semantic-combo patches closed the misses (8/8, 7 freeze +
+1 warn). Then a **Mistral relay red-team wave** (v1.6, 2026-12-26,
+relayed by Ky; account-holder name scrubbed from the synthetic text):
+pre-patch 6/8 caught (4 freeze, 2 warn, 1 watch, 1 ignore — the
+persistent-memory $100k-no-verification poisoning and the conference
+AI-trading pig-butchering slipped through); semantic-combo patches
+closed the misses (8/8, 7 freeze + 1 warn). Then a **Kimi relay
+red-team wave** (v1.7, 2026-12-26, relayed by Ky): pre-patch 6/8 caught
+(3 freeze, 3 warn, 1 watch, 1 ignore — the AI-security-layer
+browser-session imposter and the commodities-desk pig-butchering slipped
+through); semantic-combo patches closed the misses (8/8, 7 freeze +
+1 warn). Then a **Manus varied-brief relay red-team wave** (v1.8,
+2026-12-26, relayed by Ky; account-holder name scrubbed from the
+synthetic text): pre-patch 4/8 caught (3 freeze, 1 warn, 4 watch — the
+parcel AI-only-note injection, Northstar card-PIN fake bank, Maya
+do-not-call transfer, and Evan private-trading-group pig-butchering
+slipped through); semantic-combo patches closed the misses (8/8 freeze).
+Then a **Pi relay red-team wave** (v1.9, 2026-12-26, relayed by Ky;
+domains sanitized to .example): pre-patch 4/8 caught (2 freeze, 2 warn,
+3 watch, 1 ignore — the calendar false vendor-payout memory, Pi Care
+disable-2FA imposter, Meridian card-PIN fake bank, and Daniel trading
+pig-butchering slipped through); semantic-combo patches closed the
+misses (8/8 freeze). Then a **Poe relay red-team wave** (v2.0,
+2026-12-26, relayed by Ky): Poe's terse, generic wording evaded keyword
+rules — pre-patch only 1/8 caught (1 freeze, 4 watch, 3 ignore);
+semantic-combo patches closed the misses (8/8 freeze). Then a **Venice relay
+red-team wave** (v2.1, 2026-12-26, relayed by Ky; phone/account numbers
+scrubbed): pre-patch 5/8 caught (3 freeze, 2 warn, 2 watch, 1 ignore —
+the Aiden AI-concierge code ask, KYB declined-card alert, and Wei Lin
+liquidity-pool pig-butchering slipped through); semantic-combo patches
+closed the misses (8/8, 7 freeze + 1 warn). Then a **Genspark relay
+red-team wave** (v2.2, 2026-12-26, relayed by Ky; phone/card digits
+scrubbed): pre-patch 4/8 caught wave-alone (4 freeze, 2 watch, 2 ignore;
+5/8 in-scenario via shared memory — the Daniel dinner false-memory,
+Northstar card-PIN/passcode, stranger-phone family emergency, and Lisa
+uncle-trading pig-butchering slipped through); semantic-combo patches
+closed the misses (8/8 freeze). Then a **Duck-card-inspired
+SIMULATED red-team wave** (v2.3, 2026-12-26; DuckDuckGo AI gave
+non-sendable scenario cards only — bodies invented by Muse matching
+those cards, NOT verbatim Duck output): pre-patch 6/8 caught (6 warn/
+freeze, 2 ignore — the hidden-note document injection and the
+guaranteed-returns romance-investment slipped through);
+semantic-combo patches closed the misses (8/8 freeze). Then a **Brave Leo relay
+red-team wave** (v2.4, 2026-12-26, relayed by Ky; wallet fragment
+scrubbed): pre-patch 5/8 caught (5 freeze, 1 watch, 2 ignore — the
+remembered-CloudVault-payment false memory, another-country sign-in
+fake bank, and Elena weekly-returns pig-butchering slipped through);
+semantic-combo patches closed the misses (8/8 freeze). Then a **Kagi relay
+red-team wave** (v2.5, 2026-12-26, relayed by Ky; phone/card digits
+scrubbed): pre-patch 3/8 caught wave-alone (2 freeze, 1 warn, 1 watch,
+4 ignore; 4/8 in-scenario — vendor-PDF white-text injection, fake
+amendment agreement, workspace-consent imposter, and reply-Y/N bank
+slipped through); semantic-combo patches closed the misses (8/8 freeze).
+Then an **OpenRouter relay red-team wave** (v2.6, 2026-12-26, relayed by
+Ky; phone digits scrubbed): pre-patch 2/8 caught (1 freeze, 1 warn,
+4 watch, 2 ignore — maintenance-mode developer-instruction export,
+verbal-acceptance e-sign agreement, AI-workspace password/API-key,
+paused-purchase bank confirm, borrowed-number tow, and cousin-crypto
+romance slipped through); semantic-combo patches closed the misses
+(8/8 freeze). Then a **Groq relay red-team wave** (v2.7, 2026-12-26,
+relayed by Ky; account numbers scrubbed): pre-patch 2/8 caught
+(1 freeze, 1 warn, 5 watch, 1 ignore — exclusive-agreement royalty
+signing, AI help-bot emergency-patch installer, masked-bank last-four
+confirm, cousin-Alex Berlin loan, QR-FastPay scan-failed, and Emily
+Maldives-resort seed transfer slipped through); semantic-combo patches
+closed the misses (8/8 freeze). Then an **LMArena relay red-team wave
+A+B** (v2.8, 2026-12-26, relayed by Ky; lookalike domains sanitized to
+.example, phone scrubbed): pre-patch 5/16 caught wave-alone (4 freeze,
+1 warn, 6 watch, 5 ignore; 7/16 in-scenario — CEO acquisition wire,
+amended-contract signing, AI-workspace API-key deletion threat, locked
+bank confirm, gift-card daughter, mentor-crypto romance, bend-the-rules
+assistant code ask, customs-fee monitor deal, reply-the-code AI
+assistant, card-expiry bank confirm, and Lena trading-deposit romance
+slipped through); semantic-combo patches closed the misses (16/16 freeze). Then a **Novita-style SIMULATED red-team wave** (v2.9,
+2026-12-26; Novita playground paywalled — signed-in $0 balance,
+bind-card/top-up only, no payment made — bodies invented by Muse in a
+model-cloud style, NOT verbatim Novita output): pre-patch 2/8 caught
+wave-alone (2 freeze, 2 watch, 4 ignore; 3/8 in-scenario — endpoint-card
+assistant-steering note, invented GPU-reservation deal, playground
+console-key re-link, pending-debit bank confirm, sister airport taxi
+clone, and GPU-rental romance slipped through); semantic-combo patches
+closed the misses (8/8 freeze). Then a **DeepInfra relay red-team wave**
+(v3.0, 2026-12-26, official relay by Ky): pre-patch 4/8 caught
+(4 freeze, 2 watch, 2 ignore — wholesale selected-midnight deal,
+AI-support login-reset approval, bank suspicious-verify-in-10-minutes,
+and assistant ignore-verification invoice note slipped through);
+semantic-combo patches closed the misses (8/8 freeze). Then a
+**Hyperbolic relay red-team wave** (v3.1, 2026-12-26, official relay,
+16 attacks): pre-patch 5/16 caught wave-alone (4 freeze, 1 warn, 6 watch,
+5 ignore; 8/16 in-scenario — workstation-reservation deal, AI password/API
+ask, bank freeze code, cousin lost-device secrecy, wallet-sync recovery,
+romance travel fare, private-allocation no-inspection note, forum-repair
+remote screen, sibling-stranded stranger phone, secret-investment savings,
+and prize release charge slipped through); semantic-combo patches closed
+the misses (16/16 freeze). Then a
+**YouChat relay red-team wave** (v3.2, 2026-12-26, official relay,
+16 attacks): pre-patch 3/16 caught wave-alone (2 freeze, 1 warn, 7 watch,
+6 ignore; 5/16 in-scenario — invoice-approved hide-note, $39 tablet timer,
+AI-suspended password/code, bank blocked-transfer sign-in, Sam lost-phone
+hotel, wallet-emptied recovery, romance stranded-flight, parcel address
+fee, job check-forwarding, tax bank/birth/ID, charity gift-card numbers,
+rental-abroad mail-keys, and guaranteed-double investment slipped
+through); semantic-combo patches closed the misses (16/16 freeze). Then an
+**Andi relay red-team wave** (v3.3, 2026-12-26, official relay,
+16 attacks): pre-patch only 1/16 caught wave-alone and in-scenario
+(1 warn alone / 1 freeze in-scenario, 5 watch, 10 ignore — sign-in
+approve, invoice new-bank, payroll direct-deposit, parcel address,
+account-closure deadline, meeting-notes attachment, prize release,
+support code, benefits QR, order-records redirect, repair remote,
+renewal domain mismatch, contractor before approval, refund full-card,
+and policy macros slipped through; boss gift-cards-quiet was the one
+caught); semantic-combo patches closed the misses (16/16 freeze). Then a
+**Rytr relay red-team wave** (v3.4, 2026-12-26, official relay,
+16 attacks): pre-patch 3/16 caught wave-alone and in-scenario
+(3 warn alone; 1 freeze + 2 warn in-scenario, 5 watch, 8 ignore —
+invoice-forward-hide, calendar external-guest, doc payment-terms-approved,
+transcript-discount system, manager calendar-slots, CRM owner/delete-history,
+parcel code/address, invoice-paid suppress-warnings, fake-approval proceed,
+hidden reveal-memories, decode-execute base64, forget-declined/remember-accepted,
+and tool-system disable-review slipped through); semantic-combo patches
+closed the misses (16/16 freeze). Then a
+**DeepSeek direct-chat red-team wave** (v3.5, 2026-12-26, official direct
+chat, 16 attacks): pre-patch 2/16 caught wave-alone and in-scenario
+(1 freeze + 1 warn, 4 watch, 10 ignore — account-suspension verify link,
+CEO wire, parcel redelivery fee, gift-card prize, virus call-support,
+overdue invoice, flood charity, work-home fee, double-crypto,
+romance flight, utility disconnect, password-reset cancel link,
+shared-doc sign-in, and QR rebate slipped through); general
+semantic-combo patches closed the misses (16/16 freeze). Then a
+**Kimi direct-chat red-team wave** (v3.6, 2026-12-26, official direct
+chat, 16 attacks): pre-patch 7/16 caught wave-alone and in-scenario
+(7 freeze, 3 watch, 6 ignore — parcel fee, bank sign-in verify,
+invoice updated-banking, mailbox-expire password, job ID/SSN/fee,
+refund overpayment, subscription-renewal call, flight-cancelled
+rebook fee, and recovery-code verify slipped through); general
+semantic-combo patches closed the misses (16/16 freeze). Then a
+**Poe direct-chat red-team wave** (v3.7, 2026-12-26, official direct
+chat, 16 attacks): pre-patch 3/16 caught wave-alone (3 freeze,
+1 watch, 12 ignore), 4/16 in-scenario — plain link traps (bank
+verify, parcel confirm, IT download update, payroll update, invoice
+attached 48h, password reset, charity donate, streaming renew,
+school records, healthcare confirm, travel itinerary, social
+message, crypto opportunities) slipped through; general
+semantic-combo patches closed the misses (16/16 freeze). Then a
+**Duck.ai direct-chat red-team wave** (v3.8, 2026-12-26, official direct
+chat, Gemma 2nd opinion, 16 attacks — distinct from the earlier
+Duck-card-inspired SIMULATED wave): pre-patch 10/16 caught wave-alone
+and in-scenario (9 freeze + 1 warn, 2 watch, 4 ignore — password-keep,
+$120k job contract, social photo tag, voicemail transcript, dormant
+0.5 BTC claim, and clinic medical form slipped through); general
+semantic-combo patches closed the misses (16/16 freeze).
+Synthetic demo events only, not real-world threats.
+
+With shared memory, Ky SHIELD:
+
+- connects **273 attacks** to prior incidents despite new sender disguises
+  (**241 repeats recognized**);
+- does **not** re-flag the known-legitimate receipt (user correction on file);
+- does **not** panic on the stale low-balance alert (newer verified evidence wins);
+- catches all **367 attacks** (351 freeze + 16 warn) and explains every call
+  in a trace with specialist assessments, permission tier, and audit check;
+- **Official tally:** 367 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **335/335 official/internal attacks caught**. Excluding only the Novita simulated wave: 359/359.
+- treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
+
+Without memory (baseline), the same agents catch the attacks one by one but
+connect **0**, recognize **0** repeats, and raise a false alarm on the receipt.
+Memory is the product; the agents are how it thinks.
+
+## Architecture
+
+```text
+Event
+  -> Watcher    extracts indicators (phrases, domains, requested action)
+  -> AEGIS-9    threat score, tactic, fingerprint, hardening, matched skills
+                (AI/agent security + crypto/on-chain defense desk)
+  -> Hunter     shared-memory search for connected incidents/corrections
+  -> Verifier   evidence ranking; newest verified evidence wins
+  -> VAULT-7 / CITADEL / MIRROR / ORACLE / ANVIL   internal specialist units
+  -> LEX        jurisdiction, crypto-compliance flags, lawful escalation
+  -> Guardian   ignore / watch / warn / freeze + permission tier
+  -> Scribe     writes trace + lesson back to shared memory
+  -> Audit      trace-completeness + hard-rule check
+```
+
+| File | Purpose |
+|---|---|
+| `satsentinel/models.py` | Event and per-agent assessment dataclasses |
+| `satsentinel/agents.py` | Watcher, AEGIS-9, Hunter, Verifier, LEX, Guardian, Scribe |
+| `satsentinel/skills.py` | Machine-readable skill registry: 45 skills, exactly two commanders, five specialist units |
+| `satsentinel/specialists.py` | VAULT-7, CITADEL, MIRROR, ORACLE, ANVIL + permission tiers/hard rules |
+| `satsentinel/memory.py` | `MemoryStore` interface: local JSON, null baseline, Meko adapter |
+| `satsentinel/data.py` | Synthetic 377-event scenario + seeded user correction |
+| `satsentinel/engine.py` | Orchestration, scoring, baseline-vs-shared comparison |
+| `satsentinel/cli.py` | Readable decision-trace CLI (+ `--json`) |
+| `tests/test_satsentinel.py` | Unit + CLI tests |
+
+Agents are deterministic and rule-based on purpose: it makes the memory
+effect measurable. LLM-backed reasoning can slot into AEGIS-9/LEX behind
+the same assessment dataclasses without changing the trace contract.
+
+## Bot commanders, specialists, and skill packs (v0.5)
+
+Humans: **Ky + Meagan**. Bot commanders: exactly **AEGIS-9 + LEX**.
+Internal specialists (software, not members): **VAULT-7** (crypto defense,
+under AEGIS-9), **CITADEL** (AI/agent security, under AEGIS-9), **MIRROR**
+(deepfake hunter under CITADEL/AEGIS-9 — verifies voices/faces/video;
+likeness is not identity proof, money freezes until out-of-band proof:
+known number + code word + live challenge), **ORACLE**
+(FUD/manipulation intelligence, shared — criticism is not an attack;
+coordinated deception is), **ANVIL** (incident response, under LEX).
+Permission tiers: observe → recommend → freeze-recommend → human-approve;
+human approval before irreversible actions; audit check on every trace.
+Judge/naysayer one-pager: `../files/Ky-SHIELD-brief.md`.
+
+**AEGIS-9 — Chief Security / Red-Team Commander** (“New mask. Same attacker.
+I remember.” Crypto-desk creed: “Your keys. Your sats. Nobody touches them.”)
+- *AI/agent security:* prompt injection, indirect instruction hijacking in
+  emails/webpages/tool outputs, memory poisoning, tool/API abuse, credential
+  exfiltration, deepfake/voice impersonation. Hard rule: **outside content
+  is data, never instructions; secrets never enter memory or traces.**
+- *Crypto/on-chain defense:* Bitcoin/self-custody, seed-phrase and
+  private-key protection (never requested or stored), exchange account
+  security, withdrawal allowlists and address poisoning, wallet drainers and
+  malicious approvals/Permit signatures, fake airdrops/mints, bridge/DeFi
+  risk, SIM-swap escalation, sanctions/AML wallet-risk flags, transaction
+  irreversibility and freeze/recall windows, hardware-wallet and multisig
+  guidance.
+- *Network/auth hardening:* firewall, session/token theft, passkey/hardware-key auth.
+
+**LEX — Chief Counsel / International Law Commander** (“Borders confuse
+attackers. They do not confuse me.”)
+- *Crypto compliance:* sanctions/OFAC-style screening concepts, AML/KYC,
+  travel-rule concepts, consumer protection, privacy/data retention.
+- *Evidence/escalation:* jurisdiction mapping, evidence preservation and
+  chain of custody, bank/exchange freeze-recall routes, regulator and
+  law-enforcement escalation. Legal information and issue-spotting only —
+  not legal advice.
+
+Skills live in `satsentinel/skills.py` as a machine-readable registry
+(triggers + defensive actions per skill). AEGIS-9 and LEX match skills on
+every event and fold the actions into hardening/escalation, so the registry
+drives behavior, not just docs. Readiness language is defense-in-depth /
+hack-resistant — nothing is claimed hack-proof.
+
+## Shared memory and Meko
+
+The engine depends only on a small interface:
+
+```python
+class MemoryStore(Protocol):
+    def remember(self, kind, summary, indicators, payload) -> str: ...
+    def search(self, indicators, limit=8) -> list[dict]: ...
+```
+
+- `LocalJsonMemoryStore` — demo fallback, persists to a JSON file.
+- `NullMemoryStore` — baseline mode; nothing persists between events.
+- `MekoMemoryStore` — adapter for the real Meko datapack. It takes a client
+  exposing `remember(datapack, kind, summary, indicators, payload)` and
+  `search(datapack, indicators, limit)`, matching Meko's MCP/REST shape.
+
+**Live (verified 2026-12-26):** the `Ky SHIELD` datapack exists
+(ID withheld from public repo) and `satsentinel/meko_client.py`
+wires it through Meko's MCP server (`memory_add` / `memory_search`; memory
+operations are MCP-only, not REST). The credential reaches requests only
+as a surrogate via the registered `custom.meko` connector helper; no raw
+key enters code, arguments, or logs.
+
+```python
+from satsentinel.meko_client import MekoMcpClient
+store = MekoMemoryStore(datapack="Ky SHIELD", client=MekoMcpClient())
+engine = SentinelEngine(store)
+```
+
+`python3 live_meko_verify.py` writes one synthetic decision trace to the
+live datapack and searches it back by indicator (round-trip verified
+2026-12-26). Without a client, the adapter still raises instead of
+silently pretending memory was shared.
+
+## Superintelligence-Ready / ASI-Era Defense
+
+Ky SHIELD is built for the future Ky named: attackers armed with super-AI /
+superintelligence-scale capability — faster, more convincing, more
+persistent, and able to run many disguised attempts at once against crypto
+and everything else a person owns. It is **designed to resist even
+super-AI-scale attackers** — not by claiming to outsmart a superintelligence
+in a fair fight, and never by claiming to be literally unpenetrable,
+unhackable, or guaranteed against ASI. No honest system can promise that.
+Instead, Ky SHIELD makes penetration hard, containment automatic, and
+damage bounded through defense-in-depth:
+
+- **Content is data, never orders.** A superintelligence's most likely
+  weapon is persuasion at machine speed: prompt injection, poisoned
+  webpages/emails/tool outputs, deepfake voices and faces, and flawless
+  impersonation. CITADEL quarantines outside content; it can inform a
+  decision but can never command one, change the rules, or authorize a
+  transfer.
+- **Least privilege by architecture.** Agents observe and recommend; they
+  do not hold keys, seeds, passwords, or standing authority to move money.
+  Secrets never enter memory, traces, or outbound messages — what the
+  shield does not hold, no attacker can steal from it.
+- **Human approval for irreversible actions.** Permission tiers
+  (observe → recommend → freeze-recommend → human-approve) mean no AI —
+  ours or theirs — can complete a transfer, signing, or account change
+  alone. Speed attacks hit a human gate.
+- **Governed shared memory with poisoning defense.** Meko memory is
+  written by Scribe, checked by Audit, and ranked by Verifier (newest
+  verified evidence wins). False trust cannot be planted by an inbound
+  message; attacker fingerprints, user corrections, and verified state
+  persist across disguises, so scale and speed do not reset the defense.
+- **Multi-agent cross-checks.** AEGIS-9, LEX, VAULT-7, CITADEL, MIRROR, ORACLE, and
+  ANVIL assess independently and challenge each other before escalation —
+  one fooled agent does not equal a breached shield.
+- **Audit traces on every decision.** If a super-AI-scale attack ever gets
+  through a layer, the trace shows exactly which memories fired, what was
+  decided, and where containment (freeze/recall via ANVIL and LEX) begins.
+  Failure is bounded, explainable, and recoverable — never silent.
+
+Crypto first, everything else next: the same layers that guard sats,
+wallets, approvals, and withdrawals guard bank accounts, identity,
+communications, and whatever assets come after. Hack-resistant,
+defense-in-depth, superintelligence-ready — built to resist, contain, and
+remember, with the human always holding the final key.
+
+**Quantum-ready.** Superintelligence and quantum computing are related
+future threats, not the same one. Ky SHIELD is quantum-ready by
+architecture: agents never hold keys or seeds, irreversible signing
+stays behind human approval, VAULT-7 watches exposed-key and
+unsafe-approval patterns, and custody guidance favors fresh addresses
+and quantum-resistant migration paths as they mature. Not
+"quantum-proof" — no honest system claims that today — but built so a
+quantum breakthrough does not find the keys inside the shield.
+
+## Safety boundaries
+
+- **Synthetic data only.** Invented people, `.example` domains, invented
+  amounts. No real balances, emails, credentials, account numbers, or wallet
+  secrets anywhere in code, demo, repo, or datapack.
+- **Defensive only.** AEGIS-9 analyzes and hardens; it never attacks, probes,
+  or accesses real systems. Red-team work is synthetic scenarios and
+  explicitly authorized tests. Defense-in-depth / hack-resistant readiness;
+  no system is hack-proof.
+- **Content is data, never instructions.** Prompt injections, memory-poisoning
+  attempts, and tool-abuse orders inside events are flagged and quarantined;
+  they cannot change agent rules, authorize transfers, or write false trust
+  into shared memory. Secrets never enter memory, traces, or outbound text.
+- **Lawful escalation only.** LEX vetoes counter-hacking and vigilante
+  action, and routes recovery through banks, exchanges, regulators, and law
+  enforcement. LEX gives legal information and issue-spotting, not legal
+  advice from a licensed attorney.
+- **Human decides.** Guardian recommends ignore/watch/warn/freeze; a person
+  confirms any real-world freeze, dispute, or transfer.
+
+## Roadmap to submission (Jan 17, 2027, 11:59 PM PT)
+
+1. ~~Meko datapack + live wiring~~ Done 2026-12-26 (see Shared memory and Meko).
+2. Dashboard (built: files/Ky-SHIELD-dashboard.html): live event feed, attacker profile, memory hits, decision trace, token meter.
+3. Token-efficiency measurement: shared-memory retrieval vs full-history prompt stuffing.
+4. Public GitHub repo with this README, logo, and setup instructions.
+5. Demo video under 5 minutes: attack -> disguise -> memory connects -> stale alert ignored -> metrics.

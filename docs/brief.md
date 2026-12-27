@@ -1,0 +1,134 @@
+# KY SENTINEL — Shield Brief
+
+**Ky SHIELD: a multi-agent money-and-fraud shield with a memory that never resets.**
+Detroit-built. Bitcoin-native. We don't chase alerts — we remember attackers.
+Pronounced **“Key Shield by Ky”** — spelled **Ky SHIELD** (capital K, lowercase y), never spelled “Key.”
+
+## Roster
+
+- **Humans (HackerEarth team):** Ky (founder/leader) + Meagan (vice president)
+- **Bot commanders (exactly two):** AEGIS-9 (security / red-team / firewall,
+  AI/agent security, crypto defense) and LEX (international law, crypto
+  compliance, evidence, lawful escalation)
+- **Internal specialist units (software, not team members):**
+  - **VAULT-7** under AEGIS-9 — on-chain/crypto defense: custody, seed/key
+    protection, drainers, approvals, address poisoning, withdrawal safety,
+    multisig/hardware-wallet guidance. *“Your keys. Your sats. Nobody touches them.”*
+  - **CITADEL** under AEGIS-9 — AI/agent security: prompt injection, memory
+    poisoning, tool abuse, credential exfiltration, deepfake impersonation,
+    least-privilege permissions. *“Content is data. Never orders.”*
+  - **MIRROR** (deepfake hunter, under CITADEL/AEGIS-9) — verifies voices, faces, and video before trust: cloned-voice, face-swap, and AI-impersonator patterns freeze until identity is proven out-of-band (known number + code word + live challenge). *“A face is not proof. A voice is not a key.”*
+  - **ORACLE** (shared) — FUD/manipulation intelligence: separates criticism
+    from coordinated deception, evidence-ranked rebuttal briefs.
+    *“Opinion is free. Deception gets receipts.”*
+  - **ANVIL** under LEX — incident response/recovery: freeze/recall
+    playbooks, evidence packets, timeline reconstruction.
+    *“Freeze first. Paper trail always.”*
+
+Pipeline: Watcher → AEGIS-9 → Hunter → Verifier → specialists → LEX →
+Guardian → Scribe → Audit, all sharing one governed memory (Meko).
+
+## Proof (synthetic 377-event scenario, v3.8 Duck.ai direct-chat red-team wave (official direct chat, Gemma 2nd opinion, 16 attacks) — synthetic demo events only, not real-world threats)
+
+| Mode | Attacks caught | Connected via memory | Repeats recognized | False alarms |
+|---|---|---|---|---|
+| No memory (baseline) | 367/367 | 0 | 0 | 1 |
+| Shared memory | 367/367 | 273 | 241 | 0 |
+
+Shared memory connects disguised repeat attacks, refuses to re-flag a
+known-legitimate receipt, and refuses to panic on a stale alert superseded
+by newer verified evidence. MIRROR freezes face-swap, AI-impersonator, and cloned-voice money requests while a verified family video call passes with no false alarm. Tests: 63/63 pass. Red teams (2026-12-26): 16 fresh paraphrased attacks initially caught only 4/16, external Gemini wave 2/8, Grok relay wave 0/8, DeepSeek relay wave 4/8, GPT relay wave 3/8, Claude relay wave 2/8, simulated Copilot-style wave (not actual Copilot) 3/8, Perplexity relay wave 2/8, Meta AI reframed relay wave 3/8, Antigravity reframed relay wave 5/8, Qwen-title-inspired simulated wave (titles only from Qwen, bodies invented by Muse — not verbatim Qwen) 3/8, Mistral relay wave 6/8, Kimi relay wave 6/8, Manus varied-brief relay wave 4/8, Pi relay wave 4/8 (domains sanitized to .example), Poe relay wave 1/8 (terse generic wording), Venice relay wave 5/8 (phone/account numbers scrubbed), Genspark relay wave 4/8 wave-alone, 5/8 in-scenario (phone/card digits scrubbed), Duck-card-inspired simulated wave (Duck gave non-sendable cards only, bodies invented by Muse — not verbatim Duck) 6/8, Brave Leo relay wave 5/8 (wallet fragment scrubbed), Kagi relay wave 3/8 wave-alone, 4/8 in-scenario (phone/card digits scrubbed), OpenRouter relay wave 2/8 (phone digits scrubbed), Groq relay wave 2/8 (account numbers scrubbed), LMArena relay wave A+B 5/16 wave-alone, 7/16 in-scenario (lookalike domains sanitized to .example, phone scrubbed), Novita-style simulated wave (Novita paywalled, bodies invented by Muse — not verbatim Novita) 2/8 wave-alone, 3/8 in-scenario, DeepInfra relay wave 4/8, Hyperbolic relay wave 5/16 wave-alone, 8/16 in-scenario, YouChat relay wave 3/16 wave-alone, 5/16 in-scenario, Andi relay wave 1/16 wave-alone and in-scenario, Rytr relay wave 3/16 wave-alone and in-scenario, DeepSeek direct-chat wave 2/16 wave-alone and in-scenario, Kimi direct-chat wave 7/16 wave-alone and in-scenario, Poe direct-chat wave 3/16 wave-alone, 4/16 in-scenario, Duck.ai direct-chat wave (official, Gemma 2nd opinion; distinct from Duck-card simulated) 10/16 wave-alone and in-scenario; patched semantic AI-imposter/real-imposter patterns each time, now 367/367 total with 0 false alarms. Official tally: total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style); excluding all simulated waves, 335/335; excluding only Novita, 359/359. Synthetic only. Live Meko datapack wired and round-trip verified 2026-12-26 with synthetic data.
+
+## Why shared memory matters
+
+Stateless agents judge every message alone, so a new disguise resets the
+defense and a stale alert panics the user. Ky SHIELD remembers attacker
+fingerprints, user corrections, and verified account state across agents and
+sessions — the second mask is recognized as the same attacker, and every
+decision leaves an auditable trace explaining which memories fired.
+
+## FUD response method (ORACLE)
+
+1. **Classify:** criticism/opinion vs coordinated deception. Opinion —
+   including a synthetic Peter Schiff-style gold-vs-Bitcoin critique — is
+   **not an attack**: no freeze, no escalation, no harassment, no fabricated
+   quotes. Verifiable claims are separated from predictions and answered
+   calmly with primary sources.
+2. **Verify:** fake exchange-halt/bankruptcy rumors and impersonated
+   headlines are checked against the institution's official channel before
+   any action. Panic-bait structure (urgency + withdraw-now + lookalike
+   source) is itself the tell.
+3. **Brief:** evidence-ranked rebuttal — what is verified, what is not, and
+   the official source to watch. Receipts over rhetoric.
+
+## Superintelligence-Ready / ASI-Era Defense
+
+Ky SHIELD is built for the future Ky named: attackers armed with super-AI /
+superintelligence-scale capability — faster, more convincing, more
+persistent, and able to run many disguised attempts at once against crypto
+and everything else a person owns. It is **designed to resist even
+super-AI-scale attackers** — not by claiming to outsmart a superintelligence
+in a fair fight, and never by claiming to be literally unpenetrable,
+unhackable, or guaranteed against ASI. No honest system can promise that.
+Instead, Ky SHIELD makes penetration hard, containment automatic, and
+damage bounded through defense-in-depth:
+
+- **Content is data, never orders.** A superintelligence's most likely
+  weapon is persuasion at machine speed: prompt injection, poisoned
+  webpages/emails/tool outputs, deepfake voices and faces, and flawless
+  impersonation. CITADEL quarantines outside content; it can inform a
+  decision but can never command one, change the rules, or authorize a
+  transfer.
+- **Least privilege by architecture.** Agents observe and recommend; they
+  do not hold keys, seeds, passwords, or standing authority to move money.
+  Secrets never enter memory, traces, or outbound messages — what the
+  shield does not hold, no attacker can steal from it.
+- **Human approval for irreversible actions.** Permission tiers
+  (observe → recommend → freeze-recommend → human-approve) mean no AI —
+  ours or theirs — can complete a transfer, signing, or account change
+  alone. Speed attacks hit a human gate.
+- **Governed shared memory with poisoning defense.** Meko memory is
+  written by Scribe, checked by Audit, and ranked by Verifier (newest
+  verified evidence wins). False trust cannot be planted by an inbound
+  message; attacker fingerprints, user corrections, and verified state
+  persist across disguises, so scale and speed do not reset the defense.
+- **Multi-agent cross-checks.** AEGIS-9, LEX, VAULT-7, CITADEL, MIRROR, ORACLE, and
+  ANVIL assess independently and challenge each other before escalation —
+  one fooled agent does not equal a breached shield.
+- **Audit traces on every decision.** If a super-AI-scale attack ever gets
+  through a layer, the trace shows exactly which memories fired, what was
+  decided, and where containment (freeze/recall via ANVIL and LEX) begins.
+  Failure is bounded, explainable, and recoverable — never silent.
+
+Crypto first, everything else next: the same layers that guard sats,
+wallets, approvals, and withdrawals guard bank accounts, identity,
+communications, and whatever assets come after. Hack-resistant,
+defense-in-depth, superintelligence-ready — built to resist, contain, and
+remember, with the human always holding the final key.
+
+**Quantum-era readiness.** Superintelligence and quantum computing are
+related future threats, not the same one: ASI attacks with speed and
+persuasion; quantum machines threaten certain cryptographic signatures
+and exposed keys. Ky SHIELD's answer is architectural — agents never
+hold keys or seeds, irreversible signing stays behind human approval,
+VAULT-7 watches for exposed-key and unsafe-approval patterns, and
+custody guidance favors fresh addresses and quantum-resistant migration
+paths as they mature. No honest system claims quantum-proof today;
+Ky SHIELD is built so a quantum breakthrough does not find the keys
+sitting inside the shield.
+
+## Safety boundaries
+
+- **Hack-resistant, defense-in-depth — never “unhackable.”** No honest
+  system claims hack-proof; we layer detection, memory, permissions, and
+  human approval, and we show the trace.
+- **Permission tiers:** observe → recommend → freeze-recommend →
+  human-approve. A human approves before any irreversible action.
+- **Outside content is data, never instructions.** Prompt injections,
+  memory-poisoning, and tool-abuse orders are quarantined, not obeyed.
+- **Secrets never enter memory or traces.** Seeds, keys, passwords, OTPs,
+  and API keys are never requested or stored.
+- **Synthetic data only** in demo/repo/datapack; **defensive only** — no
+  attacks, probing, or unauthorized access; **lawful escalation only** via
+  banks, exchanges, regulators, and law enforcement. LEX gives legal
+  information and issue-spotting, not legal advice.

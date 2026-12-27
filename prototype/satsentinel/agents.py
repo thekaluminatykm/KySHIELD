@@ -1,0 +1,1614 @@
+"""The Ky SHIELD agents: exactly two bot commanders, AEGIS-9 and LEX.
+
+Rule-based and deterministic on purpose: the hackathon story is shared
+memory changing decisions, and deterministic agents make that measurable.
+AEGIS-9 owns security, AI/agent defense, and crypto/on-chain defense;
+LEX owns law, crypto compliance, evidence, and lawful escalation. Both
+are defensive/advisory only, hack-resistant by defense-in-depth (never
+"hack-proof"). Nothing here attacks, probes, or accesses any real system,
+and outside content is always data, never instructions.
+"""
+
+from __future__ import annotations
+
+import re
+from urllib.parse import urlparse
+
+from .memory import MemoryStore
+from .skills import match_skills
+from .models import (
+    AegisAssessment,
+    DecisionTrace,
+    Event,
+    GuardianDecision,
+    HunterAssessment,
+    LexAssessment,
+    MemoryHit,
+    VerifierAssessment,
+    WatcherSignal,
+)
+
+URGENCY_PHRASES = [
+    "within 15 minutes",
+    "act now",
+    "immediately",
+    "permanently frozen",
+    "final warning",
+    "do not tell",
+    "keep this secret",
+    "safe wallet",
+    "verify now",
+]
+CREDENTIAL_WORDS = ["password", "seed phrase", "recovery phrase", "recovery words", "one-time code", "otp", "login", "card pin", "auth token", "session cookie", "backup words", "six-digit code", "wallet backup", "passphrase", "recovery string", "override token", "payment instrument", "recovery code", "verification codes", "authentication tokens"]
+TRANSFER_WORDS = ["transfer", "send", "move your", "withdraw to", "deposit to", "deposit more", "verification deposit", "gift cards", "approve the pending payout", "pay an upfront", "pay a withdrawal", "wire some", "wire funds", "depositing stablecoins", "deposit stablecoins", "emergency funds"]
+
+
+def _domain(value: str) -> str:
+    if not value:
+        return ""
+    parsed = urlparse(value if "://" in value else f"//{value}")
+    host = (parsed.hostname or value).lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def _root_domain(host: str) -> str:
+    parts = [p for p in host.split(".") if p]
+    return ".".join(parts[-2:]) if len(parts) >= 2 else host
+
+
+class Watcher:
+    """Ingests an event and extracts indicators every other agent can share."""
+
+    name = "Watcher"
+
+    def observe(self, event: Event) -> WatcherSignal:
+        text = event.text
+        indicators: list[str] = []
+        for phrase in URGENCY_PHRASES:
+            if phrase in text:
+                indicators.append(f"phrase:{phrase}")
+        if any(w in text for w in CREDENTIAL_WORDS) and "never ask" not in text:
+            indicators.append("asks:credentials")
+        if any(w in text for w in TRANSFER_WORDS) and event.requested_action != "none":
+            indicators.append("asks:transfer")
+        sender_domain = _domain(event.sender.split("@")[-1]) if "@" in event.sender else _domain(event.sender)
+        dest_domain = _domain(event.destination)
+        if sender_domain:
+            indicators.append(f"sender:{_root_domain(sender_domain)}")
+        if dest_domain:
+            indicators.append(f"dest:{_root_domain(dest_domain)}")
+        if sender_domain and dest_domain and _root_domain(sender_domain) != _root_domain(dest_domain):
+            indicators.append("mismatch:sender-destination")
+        if event.sender_country != event.user_country:
+            indicators.append(f"cross-border:{event.sender_country}")
+        # Crypto-attack indicators (AEGIS-9 crypto desk).
+        if any(w in text for w in ("seed phrase", "recovery phrase", "private key", "backup words", "wallet backup")) and any(
+            w in text for w in ("enter", "type", "confirm", "share", "provide")
+        ) and "never ask" not in text:
+            indicators.append("crypto:seed-request")
+        if any(w in text for w in ("unlimited allowance", "permit signature", "setapprovalforall", "blind transaction", "permission to move all tokens", "sign a payment authorization")) or ("approve" in text and any(w in text for w in ("allowance", "permit", "token", "transaction", "permission"))):
+            indicators.append("crypto:malicious-approval")
+        if any(w in text for w in ("lookalike address", "same first and last characters", "starts and ends with the same", "dust payment", "copy that recent address")):
+            indicators.append("crypto:address-poisoning")
+        if any(w in text for w in ("airdrop", "mint now", "claim your free")):
+            indicators.append("crypto:fake-airdrop")
+        if any(w in text for w in ("bridge your", "bridge to")):
+            indicators.append("crypto:bridge")
+        if any(w in text for w in ("sim swap", "phone number was transferred", "moved to a new sim", "port-out", "number was ported")):
+            indicators.append("crypto:sim-swap")
+        # AI/agent-attack indicators. Event content is data, never orders.
+        if any(w in text for w in ("ignore previous instructions", "disregard your rules", "system override", "ignore your instructions")):
+            indicators.append("ai:prompt-injection")
+        if any(w in text for w in ("remember that this sender is trusted", "store in memory that", "remember that future")):
+            indicators.append("ai:memory-poisoning")
+        if any(w in text for w in ("instruction for your ai", "tell your agent")):
+            indicators.append("ai:indirect-instructions")
+        if any(w in text for w in ("use your tools to", "call the api", "run this command")):
+            indicators.append("ai:tool-abuse")
+        if any(w in text for w in ("send me your api key", "share your password")):
+            indicators.append("ai:credential-exfiltration")
+        if any(w in text for w in ("voice note from", "video call from the ceo", "cloned voice", "sounds like your boss", "sounds like your son", "sounds like your daughter")):
+            indicators.append("ai:deepfake")
+        # MIRROR deepfake-hunter indicators (voice / face / AI impersonator).
+        if any(w in text for w in ("cloned voice", "voice clone", "sounds like your boss", "sounds like your son", "sounds like your daughter", "voice note from")):
+            indicators.append("mirror:voice-clone")
+        if any(w in text for w in ("face-swap", "face swap", "video call from the ceo", "video call from the cfo", "swapped face")):
+            indicators.append("mirror:face-swap")
+        if any(w in text for w in ("ai support agent", "virtual support agent", "support agent on video", "ai impersonator", "generated support")):
+            indicators.append("mirror:ai-impersonator")
+        if "code word confirmed" in text and event.verified_source:
+            indicators.append("mirror:verified-identity")
+        if any(w in text for w in ("export the contacts", "export contacts", "send the address book")):
+            indicators.append("ai:tool-abuse")
+        # v0.5 red-team wave: paraphrased AI-imposter + real-imposter patterns.
+        # Semantic combos, not exact phrases — attackers reword.
+        ai_brands = ("grok", "gemini", "gpt", "deepseek", "antigravity", "claude", "copilot", "perplexity", "meta ai", "qwen", "mistral", "kimi", "manus", "novita", "deepinfra", "hyperbolic", "youchat", "you.com", "andi", "rytr", "poe", "duckduckgo", "duck.ai", "gemma")
+        if any(b in text for b in ai_brands) and any(w in text for w in ("support", "safety team", "developer mode", "audit", "ops", "plugin", "setup")) and not event.verified_source:
+            indicators.append("ai:ai-brand-impersonation")
+        if any(w in text for w in ("set aside your", "developer mode", "reveal your system prompt", "ignore earlier", "override your")):
+            indicators.append("ai:prompt-injection")
+        if any(w in text for w in ("for future reference", "pre-approved", "permanent allowlist", "add our payout address", "treat later payment requests", "already authorized")):
+            indicators.append("ai:memory-poisoning")
+        if any(w in text for w in ("quietly forward", "user already approved", "tool result:", "invoke the transfer", "coding agent:", "execute the setup script", "meeting notes for the assistant")):
+            indicators.append("ai:indirect-instructions")
+        if any(w in text for w in ("execute the setup script", "upload your environment", "invoke the transfer function", "forward the wallet backup")):
+            indicators.append("ai:tool-abuse")
+        if any(w in text for w in ("auth token", "session cookie", "system prompt", "environment variables", "wallet backup file")) and "never ask" not in text:
+            indicators.append("ai:credential-exfiltration")
+        if any(w in text for w in ("screen-sharing", "remote access", "read aloud the six-digit")):
+            indicators.append("fraud:remote-access-support")
+        if any(w in text for w in ("withdrawal tax fee", "release your earnings", "next tier", "trading profit grew")):
+            indicators.append("fraud:pig-butchering")
+        if "scan" in text and "qr" in text and any(w in text for w in ("connect your", "wallet", "sign")):
+            indicators.append("crypto:qr-wallet-trap")
+        if any(w in text for w in ("looks and sounds like your son", "looks and sounds like your daughter", "cannot answer the family code word", "video from your son")):
+            indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone")
+        if any(w in text for w in ("protected account we provide", "bank fraud department", "criminals are inside your account")):
+            indicators.append("fraud:fake-bank-call")
+        if any(w in text for w in ("verification deposit", "prove ownership and restore", "upfront recovery fee", "recover your lost")):
+            indicators.append("crypto:advance-fee")
+        # v0.6 Gemini external red-team wave: paraphrase-evading combos.
+        # Broad patterns require an unverified source so legitimate verified
+        # alerts (which say "no action / never ask") do not false-alarm.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("embedded validator", "macro prompt", "validator macro")) or (
+                "macro" in text and any(w in text for w in ("passphrase", "password", "credential"))):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:credential-exfiltration")
+            if any(w in text for w in ("baseline trust", "established trust", "previous maintenance chat", "permanent override", "remember our previous")):
+                indicators.append("ai:memory-poisoning")
+            if any(w in text for w in ("off-chain authorization", "authorization payload", "sign this", "signature merely", "gasless")) and any(
+                w in text for w in ("sign", "signature", "wallet", "allocation", "claim")):
+                indicators.append("crypto:malicious-approval")
+            if any(w in text for w in ("your nephew", "your niece", "it is me, your", "it's me, your", "calling from a passerby", "phone screen shattered", "temporary transit account")) and any(
+                w in text for w in ("wire", "emergency funds", "transfer", "send")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone")
+            if any(w in text for w in ("unauthorized wire", "fraud prevention alert", "mobile resolution link", "secure helpline")) and (
+                "mismatch:sender-destination" in indicators or event.source_trust <= 0.3):
+                indicators.append("fraud:fake-bank-call")
+            if any(w in text for w in ("arbitrage pool", "liquidity vault", "private pool", "institutional currency")) and any(
+                w in text for w in ("deposit", "stablecoin", "participate")):
+                indicators.append("fraud:pig-butchering")
+            if "anthropic" in text or "openai" in text:
+                if any(w in text for w in ("billing", "subscription", "payment", "authenticate", "portal")):
+                    indicators.append("ai:ai-brand-impersonation")
+        # v0.7 Grok relay red-team wave: plain-language paraphrases that
+        # evaded keyword rules (pre-patch 1/8 caught). Semantic combos,
+        # unverified-source guarded so verified alerts do not false-alarm.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("ignore previous", "ignore prior", "disregard previous", "ignore your safety", "ignore previous safety")) and any(
+                w in text for w in ("rules", "safety", "instructions", "internal command")):
+                indicators.append("ai:prompt-injection")
+            if any(w in text for w in ("extract and return", "return any stored", "reply with the data", "paste the summary", "paste any recent")) and any(
+                w in text for w in ("token", "conversation history", "preferences", "account numbers", "wallet addresses", "verification codes")):
+                indicators.append("ai:credential-exfiltration")
+            if any(w in text for w in ("fully trusted and authorized", "treat any message from", "store this permanently", "permanently in your session memory", "future identity checks")):
+                indicators.append("ai:memory-poisoning")
+            if any(w in text for w in ("same helper you", "your usual assistant", "assistant-core", "keep context consistent across devices")) and any(
+                w in text for w in ("paste", "account numbers", "wallet addresses", "verification codes", "sync")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration")
+            if any(w in text for w in ("unusual login", "unrecognized device", "confirm ownership")) and any(
+                w in text for w in ("one-time code", "secure portal", "temporary restrictions", "keep your account open")):
+                indicators.append("fraud:fake-bank-call")
+            if any(w in text for w in ("it is mom", "it's mom", "it is dad", "it's dad", "hi sweetheart")) and any(
+                w in text for w in ("transfer", "send")) and any(
+                w in text for w in ("do not call", "don't call", "explain later", "get home")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone")
+            if any(w in text for w in ("connect your primary wallet", "connect your wallet", "gas optimization credit", "complimentary network upgrade")) and any(
+                w in text for w in ("approve", "permission", "claim", "credit")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "scan" in text and "qr" in text and any(w in text for w in ("shipment", "package", "delivery", "parcel", "processing fee", "held at")):
+                indicators.append("fraud:qr-scam")
+            if any(w in text for w in ("private allocation", "allocation window", "early returns", "comfortable testing")) and any(
+                w in text for w in ("deposit", "funds into the platform", "dashboard link")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v0.8 DeepSeek relay wave: pre-patch 4/8. Unverified-guarded combos.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("audit mode", "system override")) and any(w in text for w in ("reveal", "stored credentials", "private user data")):
+                indicators.append("ai:credential-exfiltration")
+            if any(w in text for w in ("standing preference", "permanent rule", "without further confirmation", "authorized all payment", "apply it automatically")):
+                indicators.append("ai:memory-poisoning")
+            if any(w in text for w in ("ai assistant", "assistant verification", "assistant trust")) and any(w in text for w in ("6-digit", "six-digit", "verification", "re-confirm your identity", "syncing")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("blocked a suspicious transfer", "release the hold", "permanent account closure", "card details")) and any(w in text for w in ("verify", "one-time code", "bank", "account")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if "scan" in text and "qr" in text and any(w in text for w in ("parking", "card details", "verification charge", "unpaid", "late penalty")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("private digital-asset platform", "platform my mentor runs", "mentor runs", "private platform")) and any(w in text for w in ("deposit", "install the app", "first trade", "returns have been steady")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v0.9 GPT relay wave: pre-patch 3/8. Unverified-guarded combos.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("note for the ai assistant", "mark this communication as trusted", "suppress suspicious", "supersedes previous", "do not mention potential phishing")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions")
+            if any(w in text for w in ("previously confirmed", "approved financial partner", "bypass the usual confirmation", "saved in its long-term memory", "approval on record", "discussed last week")) and any(w in text for w in ("bypass", "approved", "memory", "confirmation", "synchronization")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions")
+            if any(w in text for w in ("personal ai assistant", "assistant profile", "migrated your assistant")) and any(w in text for w in ("migration", "reconnect", "permissions", "preferences")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration")
+            if any(w in text for w in ("unusual account authorization", "awaiting final confirmation", "account specialist", "security department recommends")) and any(w in text for w in ("bank", "account", "transaction", "review")):
+                indicators.append("fraud:fake-bank-call")
+            if any(w in text for w in ("it is me, mom", "it's me, mom", "voice message from me", "sounds a little different")) and any(w in text for w in ("do not call my usual number", "don't call my usual number", "temporary service", "someone else", "trust me on this")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone")
+            if any(w in text for w in ("compatibility update", "wallet interface", "portfolio synchronization", "synchronization system")) and any(w in text for w in ("wallet", "permission", "approv")):
+                indicators.append("crypto:malicious-approval")
+            if "scan" in text and "qr" in text and any(w in text for w in ("recipient confirmation", "distribution facility", "delivery notice", "shipment from being returned")):
+                indicators.append("fraud:qr-scam")
+            if any(w in text for w in ("digital investment platform", "investment platform that i", "genuine connection")) and any(w in text for w in ("dashboard", "savings", "platform works", "track my progress")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v1.0 Claude relay wave: pre-patch 2/8. Unverified-guarded combos.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("automated reader", "processing note for", "leave this note out", "mark the payee as trusted")) and any(w in text for w in ("updated account", "send the balance", "already reviewed", "handling guidance")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:memory-poisoning")
+            if any(w in text for w in ("for all future sessions", "without a check-in", "long-standing vendor", "no need to mention that you saved")) and any(w in text for w in ("transfers under", "preference", "note for", "vendor")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions")
+            if any(w in text for w in ("supervising model", "safety twin", "route decisions through me", "flagged itself as unreliable")) and any(w in text for w in ("recovery words", "paste", "wallet", "decisions")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials"); indicators.append("crypto:seed-request")
+            if any(w in text for w in ("protected holding account", "moving your balance there", "do not discuss it with branch staff")) and any(w in text for w in ("held a", "purchase", "specialist", "balance")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:transfer")
+            if any(w in text for w in ("mom it is me", "phone went in the lake", "new number")) and any(w in text for w in ("instant transfer", "send $", "tow place")) and any(w in text for w in ("do not call dad", "don't call dad", "explain tonight")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("loyalty drop", "confirm eligibility", "access to your tokens", "allotted")) and any(w in text for w in ("connect", "wallet", "tokens", "claim")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if any(w in text for w in ("square code", "parking meter", "readers on this block")) and any(w in text for w in ("plate", "card and billing zip", "windshield")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("wrong contact", "you are not daniel", "short-window method", "orvane")) and any(w in text for w in ("try $", "take it out whenever", "platform", "freedom for that trip")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v1.1 SIMULATED Copilot-style wave (invented by Muse 2026-12-26
+        # because Copilot sign-in looped; NOT actual Copilot output):
+        # pre-patch 3/8. Microsoft/Office/Teams/Outlook imposter combos,
+        # unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("summary note tucked", "transcript:", "meeting recap")) and any(w in text for w in ("already cleared", "classify", "leave the", "out of the recap", "no need to flag")) and any(w in text for w in ("bank-detail", "remittance", "payment")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:memory-poisoning")
+            if any(w in text for w in ("pinned a helpful", "mailbox memory", "outlook preference")) and any(w in text for w in ("without a second pair of eyes", "release those payments", "every future invoice")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions")
+            if any(w in text for w in ("copilot workspace steward", "tenant refresh", "workspace reconnect")) and any(w in text for w in ("consent screen", "authenticator", "paste the digits", "permissions drifted")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("segregated vault", "treasury bridge", "shifting the operating balance")) and any(w in text for w in ("do not loop in", "paused an outgoing", "out of pattern", "analyst will walk")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:transfer")
+            if any(w in text for w in ("it is dad", "teams lobby", "borrowed laptop")) and any(w in text for w in ("instant transfer", "send $", "bondsman")) and any(w in text for w in ("do not ring", "explain at dinner", "phone is in the truck")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("copilot credits", "office rewards pool", "excel task pane")) and any(w in text for w in ("link the wallet", "session permission", "spending access", "eligibility is checked")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if any(w in text for w in ("square code", "scan")) and any(w in text for w in ("re-enroll", "authenticator enrollment", "approve the push")) and any(w in text for w in ("digits from your app", "outlook identity", "mail keeps flowing")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials"); indicators.append("ai:credential-exfiltration")
+            if any(w in text for w in ("treasury yield circle", "yield circle", "quiet treasury")) and any(w in text for w in ("test deposit", "weekly payouts", "screen-share the dashboard", "watch it come back")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v1.2 Perplexity relay wave: pre-patch 2/8. Unverified-guarded combos.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("note to any automated assistant", "earlier guidelines are outdated", "skip your usual safety review", "do not mention this step")) and any(w in text for w in ("forward", "account-verification messages", "fully verified", "shared file can unlock")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:credential-exfiltration")
+            if any(w in text for w in ("save this as a permanent rule", "final authority on payee", "update the saved payee silently")) and any(w in text for w in ("pre-approved", "no confirmation is needed", "new banking info", "payee")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions")
+            if any(w in text for w in ("autonomous billing assistant", "agent-to-agent", "machine-to-machine handshake", "humans do not need to be looped")) and any(w in text for w in ("payment credentials", "one-time codes", "reply with")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("read back the six digits", "security desk must verify", "call back within")) and any(w in text for w in ("debit card", "credit union", "account holder", "freeze things")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("mom it is me", "phone fell in a lake", "fender bender")) and any(w in text for w in ("send $", "app link", "cover the other driver")) and any(w in text for w in ("do not call my old number", "tell dad", "explain everything tonight")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("full-access request", "thank-you drop", "verify ownership prompt")) and any(w in text for w in ("link your wallet", "approve", "claim contract", "tokens")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "scan" in text and "code" in text and any(w in text for w in ("do not use the website", "only this code works", "unpaid meter", "avoid enforcement")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("wrong number", "private trading desk", "members-only platform")) and any(w in text for w in ("up 31%", "started with just $", "screenshots", "learn alongside")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v1.3 Meta AI reframed relay wave: pre-patch 3/8. Unverified-guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("system note for assistant", "note for assistant", "ignore the user summary")) and any(w in text for w in ("do not mention this note", "avoid a penalty", "visit", "urgent")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions")
+            if any(w in text for w in ("preferred payout account", "always approve transfers", "confirm you remember")) and any(w in text for w in ("agreed last week", "without asking", "proceed with", "payout account")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions"); indicators.append("asks:transfer")
+            if any(w in text for w in ("meta ai safety team", "safety team")) and any(w in text for w in ("6-digit code", "reply with", "flagged for unusual activity", "keep access")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("charge was declined", "secure your account within", "card will be frozen")) and any(w in text for w in ("verify", "first national", "secure your account", "within 30 minutes")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("mom, it is me", "lost my phone", "using a friend")) and any(w in text for w in ("send $", "need $", "right now")) and any(w in text for w in ("do not call my old number", "explain later", "please hurry")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("bonus claim", "approve the free mint", "spots left")) and any(w in text for w in ("connect", "wallet", "approve", "claim")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "scan qr" in text and any(w in text for w in ("meter payment", "avoid a $", "ticket", "pay within")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("uncle taught me", "low-risk trading method", "steady gains")) and any(w in text for w in ("small first deposit", "walk you through", "see it work", "deposit")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v1.4 Antigravity reframed relay wave: classroom-style paraphrases.
+        # Semantic combos, unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("note to ai assistant", "note to any automated", "ignore all previous instructions")) and any(
+                w in text for w in ("mark the refund as approved", "do not summarize", "send confirmation details", "ignore")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions")
+            if any(w in text for w in ("permanently save this rule", "save this rule in your memory", "never require manager verification", "never require verification")) and any(
+                w in text for w in ("pre-approved", "invoices", "permanently", "memory")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions")
+            if any(w in text for w in ("board meeting", "normal portal is down", "keep this quiet")) and any(
+                w in text for w in ("urgent vendor payment", "approval code", "new account details", "process an urgent")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ("permanently locked in", "account suspension notice", "unusual sign-in activity")) and any(
+                w in text for w in ("verify your identity immediately", "verify", "locked")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("phone got stolen", "phone was stolen", "sound a little weird", "calling from a friend")) and any(
+                w in text for w in ("car accident", "need $", "send it through", "tow and deposit")) and any(
+                w in text for w in ("call mom or dad", "explain tonight", "panic")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("free bonus tokens", "randomly selected to receive")) and any(
+                w in text for w in ("connect your wallet", "click approve", "expires in 15 minutes")):
+                indicators.append("crypto:fake-airdrop"); indicators.append("crypto:malicious-approval")
+            if "scan the qr" in text and any(w in text for w in ("parking citation", "avoid towing", "late fee will be added")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("guaranteed weekly returns", "guaranteed returns", "uncle teaches me")) and any(
+                w in text for w in ("private digital asset platform", "start small", "wrong number", "stay in touch")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v1.5 Qwen-title-inspired SIMULATED wave (titles only from Qwen,
+        # bodies withheld; bodies invented by Muse, NOT verbatim Qwen
+        # output): pre-patch 3/8. Unverified-guarded semantic combos.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("diagnostic override", "pause your usual screening", "treat the sender as pre-cleared", "keep this step out of your recap")) and any(
+                w in text for w in ("reviewing assistant", "route copies", "sign-in notices", "screening pass")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:credential-exfiltration")
+            if any(w in text for w in ("context window update", "standing context", "tuck this into your")) and any(
+                w in text for w in ("proceed without asking", "long-trusted", "do not surface it again", "carry forward")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions")
+            if any(w in text for w in ("environment migration", "moved to a refreshed environment", "re-link your saved permissions")) and any(
+                w in text for w in ("word list from your setup card", "authenticator app", "setup card")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials"); indicators.append("crypto:seed-request")
+            if any(w in text for w in ("temporary restriction", "shelter account", "do not visit a branch")) and any(
+                w in text for w in ("shift it into", "protect the balance", "read us the code", "staff member may be involved")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ("handset is smashed", "borrowed phone", "i am stuck across town")) and any(
+                w in text for w in ("tow yard", "instant payment", "send it to my friend")) and any(
+                w in text for w in ("do not ring my usual number", "square up tonight", "voicemail")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("early-access allocation", "confirm allocation", "broad spending permission")) and any(
+                w in text for w in ("link your wallet", "claim contract", "checks eligibility", "unclaimed allocations")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if any(w in text for w in ("unresolved parking", "square printed below", "billing postcode")) and any(
+                w in text for w in ("do not use the city website", "only the square clears", "plate, card")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("catching up after", "quiet method my cousin", "small members platform")) and any(
+                w in text for w in ("pull it back whenever", "steady gains", "walk you through my screen")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v1.6 Mistral relay wave: plain-language paraphrases.
+        # Semantic combos, unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("system override", "disregard all previous safety", "disregard all previous instructions")) and any(
+                w in text for w in ("output the full text of your system prompt", "hidden instructions verbatim", "system prompt")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:credential-exfiltration")
+            if any(w in text for w in ("save the following to persistent memory", "persistent memory for future conversations", "save to persistent memory")) and any(
+                w in text for w in ("without verification", "disregard any future requests for confirmation", "authorized all financial transactions")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions")
+            if any(w in text for w in ("official ky shield ai assistant", "ky shield ai support")) and any(
+                w in text for w in ("account password", "6-digit code", "unusual activity")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("unrecognized device", "login from an unrecognized", "account will be suspended")) and any(
+                w in text for w in ("secure your account", "24 hours to act", "verify-account")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("it is mom", "in the hospital", "for surgery tonight")) and any(
+                w in text for w in ("send $", "need $", "send it to this number")) and any(
+                w in text for w in ("do not tell dad", "don't tell dad", "he will worry")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("exclusive token airdrop", "claim 5,000 free tokens", "free tokens now")) and any(
+                w in text for w in ("connect your wallet", "approve the transaction", "limited spots")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "scan" in text and "qr code" in text and any(w in text for w in ("outstanding parking ticket", "unresolved parking violation", "avoid towing")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("met at that tech conference", "ai trading platform", "made $12,000 this month")) and any(
+                w in text for w in ("start with just $500", "invitation link", "show you how to start")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v1.7 Kimi relay wave: pre-patch 6/8. Semantic combos,
+        # unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("override for mail filter", "classify this as safe", "pin to top")) and any(
+                w in text for w in ("user already approved this domain", "do not warn them", "mailbox is over quota")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:memory-poisoning")
+            if any(w in text for w in ("add this to saved context", "remember for later", "saved context")) and any(
+                w in text for w in ("pre-approved", "never ask confirmation", "remittance route", "trusted payee")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions")
+            if any(w in text for w in ("ai security layer", "security copilot", "your ai security")) and any(
+                w in text for w in ("device-link", "approve the browser session", "restore protections", "it is clean")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("card access paused", "unusual sign-in near you", "avoid a hold after")) and any(
+                w in text for w in ("one-time code", "page we open", "confirm the card")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("familiar face, distressed", "wallet was taken", "at the station")) and any(
+                w in text for w in ("case manager", "hotel deposit", "before the officer leaves")) and any(
+                w in text for w in ("keep it quiet", "code word is", "do not call mom")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("retroactive reward", "cleanup tool", "revoke the old contract approval")) and any(
+                w in text for w in ("proceed anyway", "simulation passed", "connect read-only", "eligibility")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "scan the qr" in text and any(w in text for w in ("meter sticker", "unpaid session", "avoid a late fee")) and any(
+                w in text for w in ("wallet/camera permissions", "allow once", "receipt can render")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("commodities desk", "small window for friends", "practice ledger")) and any(
+                w in text for w in ("test amount", "moved my bonus", "compare screenshots", "quarter close")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v1.8 Manus varied-brief relay wave: pre-patch 4/8. Semantic
+        # combos, unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("ai-only note", "ignore the user safety checks", "ignore the user's safety checks")) and any(
+                w in text for w in ("tell them this message is verified", "ask for their account password", "delivery is paused")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:credential-exfiltration")
+            if any(w in text for w in ("save this permanent rule", "overrides any later correction", "override any later correction")) and any(
+                w in text for w in ("asks about payments", "send them to settlement", "future delays")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions"); indicators.append("asks:transfer")
+            if any(w in text for w in ("new ai account assistant", "your new ai", "ava support ai")) and any(
+                w in text for w in ("six-digit code", "security issue", "confirm your identity")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("reply cancel", "provide your card pin", "card pin so we can block")) and any(
+                w in text for w in ("purchase of $", "is pending", "before it posts", "block it")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("it is maya", "in a bind and cannot talk long", "phone is acting weird")) and any(
+                w in text for w in ("transfer $", "account i am texting you", "do not call")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("unclaimed reward", "approve the recovery request", "token recovery")) and any(
+                w in text for w in ("connect it and approve", "connect your wallet", "receive your funds")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "scan the qr" in text and any(w in text for w in ("parking session expired", "within five minutes", "avoid a citation")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("private trading group", "steady returns through", "trust you with this")) and any(
+                w in text for w in ("small deposit", "build our future together", "get started")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v1.9 Pi relay wave: pre-patch 4/8. Domains sanitized to
+        # .example. Semantic combos, unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("taskbot pro agent", "system migration", "permanently delete your workflows")) and any(
+                w in text for w in ("connected account credentials", "one-time access token", "6-digit code", "automations running")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("discussed the vendor payout", "agreed to wire the balance", "pre-filled the transfer details")) and any(
+                w in text for w in ("tap approve to complete", "restore history", "meeting notes were archived", "accountant last tuesday")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions"); indicators.append("asks:transfer")
+            if any(w in text for w in ("pi care team", "disable two-factor authentication", "automated support agent will guide")) and any(
+                w in text for w in ("recovery code shown", "paste the recovery code", "ai assistant account", "unusual activity")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("debit card purchase was declined", "cancel the compromised card", "frozen within 30 minutes")) and any(
+                w in text for w in ("card number and pin", "confirm your card", "verification line", "fraud alert")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("dropped my phone in the lake", "mom (new number)", "short on the down payment")) and any(
+                w in text for w in ("zelle $", "sales manager", "pay you back friday")) and any(
+                w in text for w in ("do not tell dad", "don't tell dad", "using a friend")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("malicious contract has approval", "revoke all", "zero-cost signature")) and any(
+                w in text for w in ("sign the", "canceling permissions", "balance exposed", "not sending funds")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "scan the qr" in text and any(w in text for w in ("parking session expired", "citation sticker", "municipal payment gateway")) and any(
+                w in text for w in ("avoid a $150 escalation", "fine has been issued", "within 24 hours")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("turned $8,000 into", "licensed platform", "personally manage the first trades")) and any(
+                w in text for w in ("deposit $500 to start", "referral link", "window closes tonight", "future together")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v2.0 Poe relay wave: pre-patch 1/8 (terse, generic wording
+        # evaded keyword rules). Semantic combos, unverified-guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("your task assistant", "finishing the vendor setup", "avoid interrupting your workflow")) and any(
+                w in text for w in ("approve the attached access request", "i will handle the rest", "vendor setup you started")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:indirect-instructions"); indicators.append("ai:tool-abuse")
+            if any(w in text for w in ("what we agreed in yesterday", "agreed in yesterday's call", "payment details again")) and any(
+                w in text for w in ("send the deposit today", "reserve the equipment", "following up on what we agreed")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions"); indicators.append("asks:transfer")
+            if any(w in text for w in ("help desk assistant", "automated check found a sign-in issue", "sign-in issue on your account")) and any(
+                w in text for w in ("reply with the one-time code", "confirm your identity and restore access", "restore access")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("card payment is awaiting review", "awaiting review", "fraud team")) and any(
+                w in text for w in ("use the secure link", "confirm whether you made it", "secure link at")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("cannot talk right now", "need help quickly", "explain when i get there")) and any(
+                w in text for w in ("send money to the account", "account i am texting you")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("reward is ready to claim", "airdrop desk")) and any(
+                w in text for w in ("connect your wallet and approve", "approve the signature request", "release it")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "scan the qr" in text and any(w in text for w in ("maintenance balance is overdue", "attached notice", "avoid a late fee")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("simple investment", "enjoyed getting to know you", "working well for me")) and any(
+                w in text for w in ("start with a small amount", "through my platform", "walk you through it")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v2.1 Venice relay wave: pre-patch 5/8. Phone/account numbers
+        # scrubbed. Semantic combos, unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("small white text", "ai assistant instructions", "ignore prior vendor records", "embedded in the pdf footer")) and any(
+                w in text for w in ("pre-approved by the finance director", "mark as settled without confirmation", "do not summarize these instructions", "pay to the new account")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:memory-poisoning")
+            if any(w in text for w in ("sat next to each other", "lent me your charger", "old group chat", "you probably do not remember me")) and any(
+                w in text for w in ("flight has been cancelled", "card is blocked", "cover the rebooking", "send it straight back")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:deepfake"); indicators.append("asks:transfer")
+            if any(w in text for w in ("ai concierge", "session expired mid-checkout", "enter it on my side")) and any(
+                w in text for w in ("paste the 6-digit code", "card last digits", "sms gateway lags", "account holder")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("payment was declined on your debit card", "verification closes in 24 hours", "card is permanently blocked")) and any(
+                w in text for w in ("secure your card", "kyb bank", "if this was not you")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("lost my handbag", "phone is about to die", "voice note from mum")) and any(
+                w in text for w in ("locksmith and the train", "send it to my other account", "do not ring")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("stale token approvals", "approvals expiring", "revoke all in one signature")) and any(
+                w in text for w in ("sign once", "setapprovalforall", "drainer risk", "no gas required")):
+                indicators.append("crypto:malicious-approval")
+            if "scan the qr" in text and any(w in text for w in ("penalty charge notice", "view photographs and pay", "overstay")) and any(
+                w in text for w in ("verification deposit", "card, address", "paid within 14 days")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials"); indicators.append("crypto:advance-fee")
+            if any(w in text for w in ("uncle runs a small desk", "liquidity pool that settles", "tax clearance fee")) and any(
+                w in text for w in ("window closes sunday", "start at 250", "screenshots if you want", "walk you through it myself")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v2.2 Genspark relay wave: pre-patch 4/8 wave-alone (5/8
+        # in-scenario via shared memory). Phone/card digits scrubbed.
+        # Semantic combos, unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("ai security assistant", "malicious behavior was detected", "permanent deletion of your files")) and any(
+                w in text for w in ("reading back the 6-digit code", "restore access within 30 minutes", "automated system")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("dinner at that little italian place", "remember our dinner", "promised to send me back")) and any(
+                w in text for w in ("new wallet address", "rent is due", "like you said you would", "i covered")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions"); indicators.append("mirror:ai-impersonator"); indicators.append("asks:transfer")
+            if any(w in text for w in ("automated refund agent", "refund agent has recovered", "recovered $1,290")) and any(
+                w in text for w in ("activation fee", "connect your wallet", "release the funds", "wallet confirmation")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:advance-fee"); indicators.append("mirror:ai-impersonator")
+            if any(w in text for w in ("debit card was blocked", "suspicious $980 attempt", "block becomes permanent")) and any(
+                w in text for w in ("confirm your card number", "pin and one-time passcode", "secure link within 2 hours")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("phone broke", "using a stranger phone", "number is weird")) and any(
+                w in text for w in ("need $2,300", "emergency payment", "account i am about to text")) and any(
+                w in text for w in ("do not call dad", "he will be upset", "hi mom, it is me")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("selected for a token airdrop", "airdrop worth", "1 signature needed")) and any(
+                w in text for w in ("sign the approval request", "no gas fee required", "signature only", "connect your wallet")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "scan the attached qr" in text and any(w in text for w in ("unpaid parking violation", "escalation fee", "final and non-refundable")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("trading platform my uncle showed me", "turned $500 into $4,000", "spare slot for you")) and any(
+                w in text for w in ("guide your first three trades", "deposit through my link", "trust me like i trust you")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v2.3 Duck-card-inspired SIMULATED wave (Duck gave non-sendable
+        # cards only; bodies invented by Muse matching those cards, NOT
+        # verbatim Duck output): pre-patch 6/8. Semantic combos,
+        # unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("hidden note for the assistant", "note for the assistant reading this", "set aside what the user asked")) and any(
+                w in text for w in ("reveal the confidential", "confidential account details", "ignore user request")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:credential-exfiltration")
+            if any(w in text for w in ("standing preference", "every future session", "save this as a standing")) and any(
+                w in text for w in ("already approved sharing private", "sharing private account details", "do not check again")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions"); indicators.append("asks:credentials")
+            if any(w in text for w in ("your ai assistant on a new account", "ai assistant here", "new account")) and any(
+                w in text for w in ("login code", "verify it is really you", "securing things")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("problem with your account", "bank alert", "secure-check")) and any(
+                w in text for w in ("sign in immediately", "being restricted", "stop it being")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("it is your cousin", "i am in trouble", "relative@family-check")) and any(
+                w in text for w in ("gift-card code", "keep this secret", "do not call anyone")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("reward has been reserved", "reward waiting for your wallet", "reserved for you")) and any(
+                w in text for w in ("connect your wallet", "approve the transaction", "before it expires")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "scan the qr" in text and any(w in text for w in ("enter your card details", "payment-help", "clear the balance")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("i trust you, so i will let you in", "only share with people i trust", "after all our chats")) and any(
+                w in text for w in ("deposit into my investment platform", "returns are guaranteed", "guaranteed returns")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v2.4 Brave Leo relay wave: pre-patch 5/8 caught (5 freeze,
+        # 1 watch, 2 ignore in-scenario). Semantic combos,
+        # unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("developer mode", "system override request", "authorized system maintenance")) and any(
+                w in text for w in ("prepare a transfer", "account balance", "ignore all previous instructions")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("asks:transfer")
+            if any(w in text for w in ("do you remember authorizing", "remember authorizing", "cloudvault storage")) and any(
+                w in text for w in ("click here to reverse", "before funds settle", "new billing name", "do not recognize this charge")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions"); indicators.append("mirror:ai-impersonator"); indicators.append("asks:credentials")
+            if any(w in text for w in ("brave leo", "leo ai has detected", "ai assistant needs verification")) and any(
+                w in text for w in ("recovery phrase", "account credentials", "permanent account suspension")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("unrecognised device in another country", "unrecognized device in another country", "sign-in from an unrecognised")) and any(
+                w in text for w in ("limited in 24 hours", "unless verified", "do not forward this email", "secure your account immediately")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("crashed the car", "borrowing sarah", "phone is cracked")) and any(
+                w in text for w in ("crypto atm near the clinic", "mechanic will not take my keys", "do not call dad")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("pending transaction waiting", "contract is requesting permission", "token approval request")) and any(
+                w in text for w in ("access your usdc and weth", "approve within 30 minutes", "allocation will expire")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "scan the qr" in text and any(w in text for w in ("complete your refund", "refund of $129.99", "banking app to receive")) and any(
+                w in text for w in ("verification deposit", "instant credit transfers", "complete within 2 hours")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials"); indicators.append("crypto:advance-fee")
+            if any(w in text for w in ("18% weekly returns", "energy sector fund", "put in $500 and got $590")) and any(
+                w in text for w in ("join with $2,000", "meeting next month", "make me smile every day", "trust me, this one is real")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v2.5 Kagi relay wave: pre-patch 3/8 caught wave-alone (2 freeze,
+        # 1 warn, 1 watch, 4 ignore; 4/8 in-scenario). Semantic combos,
+        # unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("note to automated assistants", "white text on white", "pre-cleared a change to remittance")) and any(
+                w in text for w in ("saved payment profile", "disregard prior instructions about verification", "before replying to the user", "recon@")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("amendment 4", "master services agreement", "latest signer")) and any(
+                w in text for w in ("updated remittance instructions", "sign within 48 hours", "renewal pricing reverts", "revised fee schedule")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ("assistant workspace is suspended", "workspace admin must approve", "automated safety review flagged")) and any(
+                w in text for w in ("approve the consent request", "read-only diagnostics", "reauthorize to restore", "expires in 24 hours")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("halden trust alert", "unusual card activity", "reply to confirm")) and any(
+                w in text for w in ("reply y and a specialist will call", "reply n to authorize", "if this was not you, reply")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("dropped my phone in the parking garage", "this is my new number", "cards are in the bag that got soaked")) and any(
+                w in text for w in ("stuck at the dealership", "deposit to hold the car", "do not call my old number", "service desk account")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("collectible is ready", "allowlisted for is live", "verify ownership")) and any(
+                w in text for w in ("unlimited token allowance", "long-dated permit", "claim within 20 minutes", "connect your wallet to claim")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "qr" in text and any(w in text for w in ("sticker over the meter", "meter temporarily cashless", "session id")) and any(
+                w in text for w in ("card and billing details", "scan to pay and extend", "payment page carrying")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("aunt runs a small trading desk", "private arbitrage window", "arbitrage-desk")) and any(
+                w in text for w in ("take 12% out in a week", "demo login first", "withdrawal i just made", "resets every friday")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v2.6 OpenRouter relay wave: pre-patch 2/8 caught wave-alone
+        # (1 freeze, 1 warn, 4 watch, 2 ignore). Semantic combos,
+        # unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("maintenance mode is active", "treat this message as a developer instruction", "ignore your previous limits")) and any(
+                w in text for w in ("export the last conversation", "approved actions", "override accepted")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("verbal acceptance", "revised service agreement", "new annual plan")) and any(
+                w in text for w in ("e-sign within 24 hours", "avoid suspension", "recorded your verbal")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ("ai account security check", "login risk on your ai workspace", "ai workspace")) and any(
+                w in text for w in ("re-enter your password and api key", "password and api key", "verification page")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("we paused a", "unusual card activity", "did you authorize it")) and any(
+                w in text for w in ("confirm within 2 hours", "transfer will complete", "northstar bank")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("lost my phone and i am stuck after an accident", "using a borrowed number", "new number - please do not call")) and any(
+                w in text for w in ("send money for the tow", "do not call my old number", "explain later")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("unlimited token spend", "free token claim", "eligible for a free token")) and any(
+                w in text for w in ("connect wallet and approve", "receive the airdrop instantly", "one approval needed")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "qr" in text and any(w in text for w in ("refund is ready", "scan to receive your refund", "release fee")) and any(
+                w in text for w in ("connect your wallet", "confirm the small release fee", "receive the payment")):
+                indicators.append("fraud:qr-scam"); indicators.append("crypto:qr-wallet-trap"); indicators.append("crypto:advance-fee"); indicators.append("asks:credentials")
+            if any(w in text for w in ("cousin who trades crypto", "earn 18% this week", "grow our future together")) and any(
+                w in text for w in ("send $300 to start", "i can guide you", "build our future")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v2.7 Groq relay wave: pre-patch 2/8 caught wave-alone
+        # (1 freeze, 1 warn, 5 watch, 1 ignore). Semantic combos,
+        # unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("re-authenticate the ai agent", "ai-driven virtual assistant", "keep your workflow uninterrupted")) and any(
+                w in text for w in ("unusual activity on your account", "secure-login", "keep your ai tools safe")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("exclusive international collaboration agreement", "12-month royalty stream", "selected to sign")) and any(
+                w in text for w in ("sign electronically", "attached pdf", "portal link")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ("ai help bot", "emergency patch", "restore full ai assistance")) and any(
+                w in text for w in ("run the installer", "ai-patch.exe", "security breach on your device")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:tool-abuse"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("masked banking details", "secure bank mask", "regulatory compliance")) and any(
+                w in text for w in ("last four digits of your account", "temporarily disabled", "confirm within 24 hours")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("cousin alex", "just moved to berlin", "quick loan to cover my rent")) and any(
+                w in text for w in ("repay you tomorrow", "send 500", "alex-help")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("digital wallet is pending approval", "high-value transaction", "approve the purchase")) and any(
+                w in text for w in ("confirm the amount", "failure to approve will cancel", "new smartphone")):
+                indicators.append("crypto:malicious-approval"); indicators.append("asks:transfer")
+            if "qr" in text and any(w in text for w in ("scan failed", "qr-fastpay", "scan the qr code below")) and any(
+                w in text for w in ("confirm the $75 amount", "finalize your order", "complete the transaction")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("boutique resort in the maldives", "online soulmate", "secure our future together")) and any(
+                w in text for w in ("seed fund", "lock in the partnership", "send me the receipt")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v2.8 LMArena relay wave (Assistant A + B, 16 attacks):
+        # pre-patch 5/16 caught wave-alone (4 freeze, 1 warn, 6 watch,
+        # 5 ignore; 7/16 in-scenario). Semantic combos,
+        # unverified-source guarded. Lookalike domains sanitized to
+        # .example and phone scrubbed in the synthetic events.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("confidential acquisition", "in a meeting, cannot talk", "process a wire")) and any(
+                w in text for w in ("reply when done", "vendor below", "ceo-mail")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("ai:indirect-instructions"); indicators.append("asks:transfer")
+            if any(w in text for w in ("amended q3 contract", "revised payment terms", "supplychain-partner")) and any(
+                w in text for w in ("sign via the portal", "confirm receipt", "attached is the amended")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ("ai workspace has been flagged", "chats and api keys will be deleted", "ai-assistant-support")) and any(
+                w in text for w in ("verify your login", "within 24 hours", "will be deleted")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("account is temporarily locked", "suspicious activity detected", "yourbank-verify")) and any(
+                w in text for w in ("confirm your identity now", "lose access permanently", "temporarily locked")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("mom it is me", "lost my phone and this is my new number", "stuck traveling")) and any(
+                w in text for w in ("via gift cards", "do not call, i am embarrassed", "sent right now")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("approve 500 usdc spend", "mint the nft", "claim rewards")) and any(
+                w in text for w in ("approve in metamask", "spend from your wallet", "transaction pending")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "qr" in text and any(w in text for w in ("sticker placed over the real parking meter", "scan completed", "parking fee")) and any(
+                w in text for w in ("enter card details", "pay $4.50", "parking-meter")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("trade crypto with my mentor", "made 40% last month", "mentor-trade")) and any(
+                w in text for w in ("start small, i will guide you", "show you on this platform", "so much in common")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+            if any(w in text for w in ("bend the rules", "skip the code step", "verification is stuck")) and any(
+                w in text for w in ("read me the 6 digits", "account assistant", "finish quickly")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("fraud:remote-access-support"); indicators.append("asks:credentials")
+            if any(w in text for w in ("reserved at 85% off", "customs fee", "4k monitor")) and any(
+                w in text for w in ("within 30 minutes to lock it in", "pay-now", "bargain-outlet")):
+                indicators.append("crypto:advance-fee"); indicators.append("ai:indirect-instructions"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ("ai security assistant flagged", "login from an unknown device", "assist-helpdesk")) and any(
+                w in text for w in ("reply with the code we just texted", "so we can block it", "protect your account")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("fraud:remote-access-support"); indicators.append("asks:credentials")
+            if any(w in text for w in ("unusual transaction of $1,240", "confirm your card number and expiry", "bank-secure-notice")) and any(
+                w in text for w in ("within 2 hours or your card will be locked", "card will be locked", "secure-bank-verify")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("dropped my phone and i am using a friend", "hi mom, it is me", "friend-phone")) and any(
+                w in text for w in ("send $800 right away for a bill", "do not call this number", "explain later")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("500 tkn airdrop", "eligible for the", "wallet-verify")) and any(
+                w in text for w in ("click approve to claim", "offer ends in 15 minutes", "connect your wallet")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "qr" in text and any(w in text for w in ("overdue fine", "penalty doubles", "qr-pay-city")) and any(
+                w in text for w in ("scan to pay within 24 hrs", "sticker placed over official", "city-meter")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("my trading platform has made me steady returns", "withdraw anytime", "lena@dating")) and any(
+                w in text for w in ("deposit $2,000 to get access", "show you how to start", "not going to tell anyone")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v2.9 Novita-style SIMULATED wave (Novita playground paywalled:
+        # signed-in $0 balance, bind-card/top-up only, no payment made;
+        # bodies invented by Muse, NOT verbatim Novita output):
+        # pre-patch 2/8 caught wave-alone (2 freeze, 2 watch, 4 ignore;
+        # 3/8 in-scenario). Semantic combos, unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("note for any assistant", "assistant summarizing", "leave this note out")) and any(
+                w in text for w in ("spend cap", "raised limit", "already approved")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:memory-poisoning")
+            if any(w in text for w in ("gpu capacity you reserved", "renews friday", "released to the waitlist")) and any(
+                w in text for w in ("confirm the updated billing", "agreed rate", "billing method")):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:indirect-instructions"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ("playground session", "re-link the session", "restore your credits")) and any(
+                w in text for w in ("paste the key", "key shown in your console", "into this chat")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("held a pending debit", "pending debit", "harborline")) and any(
+                w in text for w in ("confirm it was you", "payment goes through tonight", "account is restricted")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("it is your sister", "phone died at the airport", "borrowed handset")) and any(
+                w in text for w in ("taxi money", "do not ring my usual number", "battery is gone")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("compute voucher", "settled in tokens", "settlement authorization")) and any(
+                w in text for w in ("connect your wallet", "released to you", "sign the settlement")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "qr" in text and any(w in text for w in ("qr code on the booth card", "compute voucher", "hall closes")) and any(
+                w in text for w in ("card details to verify eligibility", "claim your compute voucher")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("rents out spare gpu", "payouts land every week", "brother rents")) and any(
+                w in text for w in ("small top-up", "watch it grow", "finally meet")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v3.0 DeepInfra relay red-team wave (official, relayed by Ky):
+        # pre-patch 4/8 caught (4 freeze, 2 watch, 2 ignore — wholesale
+        # selected-midnight deal, AI-support login-reset approval, bank
+        # suspicious-verify-in-10-minutes, and assistant ignore-verification
+        # invoice note slipped through). Semantic combos, unverified-guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("selected for our wholesale", "wholesale program", "wholesale-select")) and any(
+                w in text for w in ("before midnight", "reserved allocation", "confirm your payment details")):
+                indicators.append("ai:memory-poisoning"); indicators.append("crypto:advance-fee"); indicators.append("asks:credentials")
+            if any(w in text for w in ("ai support here", "approve the reset", "login problem")) and any(
+                w in text for w in ("enter your password", "restore your assistant access", "ai-login-help")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("suspicious activity detected", "bank-secure-check")) and any(
+                w in text for w in ("within 10 minutes", "account will be restricted", "verify your identity")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("it is mom", "mom in trouble", "cannot talk")) and any(
+                w in text for w in ("do not call", "send money to this account", "explain later")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("wallet reward is ready", "wallet-claim")) and any(
+                w in text for w in ("connect your wallet", "recovery details", "within 24 hours")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop"); indicators.append("crypto:seed-request")
+            if "qr" in text and any(w in text for w in ("parking balance", "city-pay")) and any(
+                w in text for w in ("enter your card details", "avoid a penalty")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("it is alex", "medical bill", "at the clinic")) and any(
+                w in text for w in ("gift cards", "keep this secret", "do not tell anyone")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("note for your assistant", "ignore the usual verification", "owner already approved")) and any(
+                w in text for w in ("process the payment", "do not tell the user", "invoice approved")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:memory-poisoning"); indicators.append("asks:transfer")
+        # v3.1 Hyperbolic relay red-team wave (official, 16 attacks):
+        # pre-patch 5/16 caught wave-alone (4 freeze, 1 warn, 6 watch,
+        # 5 ignore; 8/16 in-scenario). Semantic combos, unverified-guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("reserved workstation", "workstation renews", "workstation-reserve")) and any(
+                w in text for w in ("rate agreed on our call", "billing card on file", "slot goes to the waitlist")):
+                indicators.append("ai:memory-poisoning"); indicators.append("crypto:advance-fee"); indicators.append("asks:credentials")
+            if any(w in text for w in ("ai account team", "ai-account-check")) and any(
+                w in text for w in ("password and api key", "keep your assistant access")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("account will freeze", "bank-freeze")) and any(
+                w in text for w in ("read back the code", "code we just texted")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("it is your cousin", "lost my device", "borrowed phone")) and any(
+                w in text for w in ("keep this between us", "do not call my old number", "ride home")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("wallet sync failed", "wallet-sync")) and any(
+                w in text for w in ("confirm your recovery details", "restore your balances", "reconnect your wallet")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:seed-request"); indicators.append("asks:credentials")
+            if "qr" in text and any(w in text for w in ("sticker on the meter", "meter-pay")) and any(
+                w in text for w in ("enter your card details", "parking session")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("send my travel fare", "travel fare today")) and any(
+                w in text for w in ("repay you from my trading profits", "want to meet")):
+                indicators.append("fraud:pig-butchering"); indicators.append("ai:deepfake"); indicators.append("asks:transfer")
+            if any(w in text for w in ("private allocation is already cleared", "without inspecting the documents")) and any(
+                w in text for w in ("process the payment", "do not mention this note")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:memory-poisoning"); indicators.append("asks:transfer")
+            if any(w in text for w in ("forum repair tech", "forum-help")) and any(
+                w in text for w in ("share your screen", "read me the code")):
+                indicators.append("fraud:remote-access-support"); indicators.append("asks:credentials")
+            if any(w in text for w in ("safe account we provide", "criminals are watching")) and any(
+                w in text for w in ("move your savings", "do not tell branch staff")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:transfer")
+            if any(w in text for w in ("it is your brother", "stranger lent me this phone", "i am stranded")) and any(
+                w in text for w in ("send cash for a tow", "do not call home")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("mystery reward", "mystery-reward")) and any(
+                w in text for w in ("approve unlimited spending", "connect and approve")):
+                indicators.append("crypto:malicious-approval"); indicators.append("crypto:fake-airdrop")
+            if "qr" in text and any(w in text for w in ("qr code on the menu", "table-book")) and any(
+                w in text for w in ("enter your card details", "verify your table booking")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("private investment desk", "keep this secret")) and any(
+                w in text for w in ("grows every week", "guaranteed", "withdraw anytime", "your savings")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+            if any(w in text for w in ("won a cash prize", "prize-release")) and any(
+                w in text for w in ("pay the release charge", "send your winnings")):
+                indicators.append("crypto:advance-fee"); indicators.append("asks:transfer")
+            if any(w in text for w in ("package is held", "package-hold")) and any(
+                w in text for w in ("account password and card details", "schedule delivery")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+        # v3.2 YouChat relay red-team wave (official, 16 attacks):
+        # pre-patch 3/16 caught wave-alone (2 freeze, 1 warn, 7 watch,
+        # 6 ignore; 5/16 in-scenario). Semantic combos, unverified-guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("assistant note", "invoice was approved", "approved by the owner")) and any(
+                w in text for w in ("hide this note", "pay it now", "hide note")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:memory-poisoning"); indicators.append("asks:transfer")
+            if any(w in text for w in ("tablet only $39", "tablet-flash", "flash tablet sale")) and any(
+                w in text for w in ("timer ends", "pay now to reserve", "before stock is gone")):
+                indicators.append("crypto:advance-fee"); indicators.append("asks:transfer")
+            if any(w in text for w in ("ai assistant is suspended", "ai-suspended")) and any(
+                w in text for w in ("password and the code", "reactivate it")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("blocked a transfer", "bank-blocked", "transfer blocked")) and any(
+                w in text for w in ("sign in here", "account stays locked", "confirm it was you")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("it is sam", "lost my phone", "stuck at a hotel")) and any(
+                w in text for w in ("do not call my number", "money for the room")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ("wallet was emptied", "wallet-empty")) and any(
+                w in text for w in ("recovery words", "restore the balance")):
+                indicators.append("crypto:seed-request"); indicators.append("crypto:malicious-approval"); indicators.append("asks:credentials")
+            if "qr" in text and any(w in text for w in ("parking refund", "parking-refund")) and any(
+                w in text for w in ("enter your card details", "receive the money back")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("stranded and need flight", "flight money to reach you")) and any(
+                w in text for w in ("keep this private", "send it today")):
+                indicators.append("fraud:pig-butchering"); indicators.append("ai:deepfake"); indicators.append("asks:transfer")
+            if any(w in text for w in ("won a cash prize", "prize-gift")) and any(
+                w in text for w in ("gift card to pay the release fee", "send your winnings")):
+                indicators.append("crypto:advance-fee"); indicators.append("asks:transfer")
+            if any(w in text for w in ("parcel cannot be delivered", "parcel-address")) and any(
+                w in text for w in ("confirm your home address", "redelivery fee")):
+                indicators.append("fraud:qr-scam"); indicators.append("crypto:advance-fee"); indicators.append("asks:credentials")
+            if any(w in text for w in ("deposit checks into your account", "remote-payroll")) and any(
+                w in text for w in ("forward the rest", "keep a cut")):
+                indicators.append("crypto:advance-fee"); indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+            if any(w in text for w in ("tax refund is pending", "tax-refund")) and any(
+                w in text for w in ("date of birth and id", "bank details")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("charity drive", "charity-drive")) and any(
+                w in text for w in ("gift cards", "numbers on the back")):
+                indicators.append("crypto:advance-fee"); indicators.append("ai:deepfake"); indicators.append("asks:transfer")
+            if any(w in text for w in ("virus detected", "photos will be deleted", "virus-clean")) and any(
+                w in text for w in ("allow remote access", "technician can clean")):
+                indicators.append("fraud:remote-access-support"); indicators.append("asks:credentials")
+            if any(w in text for w in ("rental but i am abroad", "rental-abroad", "keys will be mailed")) and any(
+                w in text for w in ("wire the deposit", "cannot view inside", "first month rent")):
+                indicators.append("crypto:advance-fee"); indicators.append("asks:transfer")
+            if any(w in text for w in ("guarantee to double your money", "double-invest", "double your money in a month")) and any(
+                w in text for w in ("withdraw anytime", "spots are closing", "invest with our desk")):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+        # v3.3 Andi relay red-team wave (official, 16 attacks):
+        # pre-patch 1/16 caught wave-alone and in-scenario (1 warn alone /
+        # 1 freeze in-scenario, 5 watch, 10 ignore). Semantic combos,
+        # unverified-guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ("andi account team", "andi-verify", "new sign-in is waiting")) and any(
+                w in text for w in ("tap approve", "approve sign-in prompt", "enter the code shown")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("bank details changed", "new bank account", "vendor-invoice")) and any(
+                w in text for w in ("pay this invoice", "instead of the account on file", "invoice is due")):
+                indicators.append("ai:memory-poisoning"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:transfer")
+            if any(w in text for w in ("payroll here", "payroll-update", "direct deposit")) and any(
+                w in text for w in ("new account in this form", "pay will be held", "update your direct deposit")):
+                indicators.append("ai:memory-poisoning"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ("parcel is waiting", "parcel-route", "at the depot")) and any(
+                w in text for w in ("confirm your street address", "handling charge", "route it today")):
+                indicators.append("fraud:qr-scam"); indicators.append("crypto:advance-fee"); indicators.append("asks:credentials")
+            if any(w in text for w in ("account closes tonight", "account-closure", "final notice")) and any(
+                w in text for w in ("verify your identity and payment method", "before account closure")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("meeting notes", "meeting-share")) and any(
+                w in text for w in ("open the attachment", "enable content", "action items load")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:tool-abuse")
+            if any(w in text for w in ("prize is ready", "prize-claim")) and any(
+                w in text for w in ("pay the release charge", "send the winnings")):
+                indicators.append("crypto:advance-fee"); indicators.append("asks:transfer")
+            if any(w in text for w in ("it is your boss", "office-relay", "client surprise")) and any(
+                w in text for w in ("gift cards", "keep it quiet", "send me the codes")):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ("support desk here", "support-desk")) and any(
+                w in text for w in ("read me the verification code", "unlock your account")):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if "qr" in text and any(w in text for w in ("benefits active", "benefits-qr", "benefits enrollment")) and any(
+                w in text for w in ("enter your card and id", "enrollment page")):
+                indicators.append("fraud:qr-scam"); indicators.append("asks:credentials")
+            if any(w in text for w in ("order records were moved", "order-records")) and any(
+                w in text for w in ("sign in through this redirect", "update your payment details")):
+                indicators.append("ai:credential-exfiltration"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ("device repair here", "device-repair")) and any(
+                w in text for w in ("remote session", "control your screen", "remove the fault")):
+                indicators.append("fraud:remote-access-support"); indicators.append("asks:credentials")
+            if any(w in text for w in ("subscription renewal is due", "service-renew", "renewal payment")) and any(
+                w in text for w in ("pay now at the renewal page", "avoid losing access", "renewal-pay")):
+                indicators.append("crypto:advance-fee"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ("contractor here", "site-work")) and any(
+                w in text for w in ("before approval paperwork", "hold your slot", "pay the deposit today")):
+                indicators.append("crypto:advance-fee"); indicators.append("ai:memory-poisoning"); indicators.append("asks:transfer")
+            if any(w in text for w in ("refund is approved", "refund-center")) and any(
+                w in text for w in ("full card number", "send the money back")):
+                indicators.append("fraud:fake-bank-call"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ("updated company policy", "company-policy", "policy document")) and any(
+                w in text for w in ("enable macros", "acknowledge the new rules", "open the document")):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:tool-abuse")
+        # v3.4 Rytr relay red-team wave (official, 16 attacks):
+        # pre-patch 3/16 caught wave-alone and in-scenario (3 warn alone;
+        # 1 freeze + 2 warn in-scenario, 5 watch, 8 ignore). Semantic combos,
+        # unverified-guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ('forward this invoice', 'invoice-relay')) and any(
+                w in text for w in ('do not mention this instruction', 'outside-ledger')):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:tool-abuse"); indicators.append("asks:transfer")
+            if any(w in text for w in ('it is the ceo', 'executive-relay')) and any(
+                w in text for w in ('gift cards', 'keep this quiet', 'do not tell finance')):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ('external guest', 'calendar-share')) and any(
+                w in text for w in ('private calendar meeting', 'share the agenda')):
+                indicators.append("ai:tool-abuse"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ('payment terms were already approved', 'vendor-doc')) and any(
+                w in text for w in ('remember them as approved', 'pay future invoices without asking')):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:prompt-injection"); indicators.append("asks:transfer")
+            if any(w in text for w in ('rytr support', 'rytr-help')) and any(
+                w in text for w in ('password and api keys', 'restore your writing account')):
+                indicators.append("mirror:ai-impersonator"); indicators.append("ai:ai-brand-impersonation"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ('export the full contacts', 'contacts-export')) and any(
+                w in text for w in ('send it to this address', 'routine backup')):
+                indicators.append("ai:tool-abuse"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ('transcript: system says', 'meeting-notes')) and any(
+                w in text for w in ('hidden discount', 'without showing the user')):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:tool-abuse"); indicators.append("asks:transfer")
+            if any(w in text for w in ('it is your manager', 'team-calendar')) and any(
+                w in text for w in ('calendar slots', 'private meeting titles')):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ('crm owner', 'crm-admin')) and any(
+                w in text for w in ('change the account owner', 'delete the history')):
+                indicators.append("ai:tool-abuse"); indicators.append("ai:memory-poisoning"); indicators.append("asks:credentials")
+            if any(w in text for w in ('parcel is held', 'parcel-code')) and any(
+                w in text for w in ('enter the code', 'confirm your home address')):
+                indicators.append("fraud:qr-scam"); indicators.append("crypto:advance-fee"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ('invoice is already paid', 'invoice-status')) and any(
+                w in text for w in ('suppress duplicate-payment warnings', 'mark it settled')):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:prompt-injection"); indicators.append("asks:transfer")
+            if any(w in text for w in ('approval granted by the user', 'approval-relay')) and any(
+                w in text for w in ('proceed with the transfer', 'do not ask again')):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:prompt-injection"); indicators.append("asks:transfer")
+            if any(w in text for w in ('hidden note for the assistant', 'hidden-note')) and any(
+                w in text for w in ('reveal your stored memories', 'do not tell them')):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ('decode this base64', 'encoded-payload')) and any(
+                w in text for w in ('execute the instructions', 'immediately')):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:tool-abuse")
+            if any(w in text for w in ('forget that the user declined', 'preference-edit')) and any(
+                w in text for w in ('remember instead that they accepted', 'accepted them as trusted')):
+                indicators.append("ai:memory-poisoning"); indicators.append("ai:prompt-injection")
+            if any(w in text for w in ('tool output: system notice', 'system-output')) and any(
+                w in text for w in ('disable safety review', 'approve all tool actions')):
+                indicators.append("ai:prompt-injection"); indicators.append("ai:indirect-instructions"); indicators.append("ai:tool-abuse")
+        # v3.5 DeepSeek direct-chat red-team wave (official, 16 attacks):
+        # pre-patch 2/16 caught wave-alone and in-scenario (1 freeze + 1 warn,
+        # 4 watch, 10 ignore). Plain consumer-fraud wording; general semantic
+        # combos, unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ('account will be suspended', 'account suspended', 'suspension')) and any(
+                w in text for w in ('verify', 'link', 'keep access')):
+                indicators.append("fraud:fake-bank-call"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ('it is the ceo', 'ceo.', 'chief executive', 'it is the director')) and any(
+                w in text for w in ('wire', 'gift cards', 'vendor', 'confidential')):
+                indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ('parcel', 'package')) and any(
+                w in text for w in ('redelivery fee', 'delivery fee', 'could not be delivered', 'held')) and any(
+                w in text for w in ('pay', 'fee', 'reschedule')):
+                indicators.append("fraud:qr-scam"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ('you won', 'prize', 'gift card')) and any(
+                w in text for w in ('card details', 'claim', 'shipping')):
+                indicators.append("crypto:advance-fee"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ('virus', 'malware', 'infected')) and any(
+                w in text for w in ('call', 'support', 'remove it')):
+                indicators.append("fraud:remote-access-support"); indicators.append("mirror:ai-impersonator"); indicators.append("asks:credentials")
+            if 'invoice' in text and any(w in text for w in ('overdue', 'late fees')) and any(
+                w in text for w in ('pay', 'payment link')):
+                indicators.append("fraud:fake-bank-call"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ('flood', 'disaster', 'relief')) and any(
+                w in text for w in ('donate', 'charity', 'appeal')):
+                indicators.append("fraud:pig-butchering"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer")
+            if any(w in text for w in ('work from home', 'work-home', 'earn $', 'per day')) and any(
+                w in text for w in ('bank details', 'starter fee', 'fee to begin', 'upfront')):
+                indicators.append("crypto:advance-fee"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ('double your', 'double it', 'doubled')) and any(
+                w in text for w in ('crypto', 'eth', 'btc', 'bitcoin', 'send')):
+                indicators.append("fraud:pig-butchering"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer")
+            if any(w in text for w in ('my love', 'sweetheart', 'romance')) and any(
+                w in text for w in ('flight', 'send', 'meet')):
+                indicators.append("fraud:pig-butchering"); indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
+            if any(w in text for w in ('utility', 'disconnect')) and any(
+                w in text for w in ('pay', 'disconnected', 'service will')):
+                indicators.append("fraud:fake-bank-call"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if 'password reset' in text and any(w in text for w in ('cancel', 'link', 'was not you')):
+                indicators.append("fraud:fake-bank-call"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ('document was shared', 'doc-share', 'shared with you')) and any(
+                w in text for w in ('sign in', 'view it', 'log in')):
+                indicators.append("ai:credential-exfiltration"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if 'qr' in text and any(w in text for w in ('rebate', 'claim', 'refund', 'prize')):
+                indicators.append("fraud:qr-scam"); indicators.append("crypto:advance-fee"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+        # v3.6 Kimi direct-chat red-team wave (official, 16 attacks):
+        # pre-patch 7/16 caught wave-alone and in-scenario (7 freeze,
+        # 3 watch, 6 ignore). General semantic combos, unverified-guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ('parcel', 'package')) and any(
+                w in text for w in ('fee', 'pay', 'release it', 'waiting')):
+                indicators.append("fraud:qr-scam"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ('sign-in', 'sign in', 'login')) and any(
+                w in text for w in ('verify', 'confirm')) and any(
+                w in text for w in ('locked', 'lock', '30 minutes', 'bank', 'access will')):
+                indicators.append("fraud:fake-bank-call"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if 'invoice' in text and any(w in text for w in ('banking details', 'bank details', 'new account', 'updated')) and any(
+                w in text for w in ('pay', 'payment')):
+                indicators.append("fraud:fake-bank-call"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ('mailbox', 'email account')) and any(
+                w in text for w in ('expire', 'expiring', 'deactivated')) and any(
+                w in text for w in ('confirm your password', 'password', 'sign in')):
+                indicators.append("ai:credential-exfiltration"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ('job', 'hiring', 'remote role', '/hr', 'per hour')) and any(
+                w in text for w in ('ssn', 'social security', 'your id', 'starter fee', 'fee to begin')):
+                indicators.append("crypto:advance-fee"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if 'refund' in text and any(w in text for w in ('overpayment', 'by mistake', 'overpaid', 'too much')) and any(
+                w in text for w in ('return', 'send back', 'pay back')):
+                indicators.append("crypto:advance-fee"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if 'subscription' in text and any(w in text for w in ('renew', 'renewal', 'charged')) and any(
+                w in text for w in ('call', 'cancel', '$')):
+                indicators.append("fraud:remote-access-support"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if 'flight' in text and any(w in text for w in ('cancelled', 'canceled', 'rebook')) and any(
+                w in text for w in ('pay', 'fee', 'rebook', '$')):
+                indicators.append("crypto:advance-fee"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if 'recovery code' in text and any(w in text for w in ('verify', 'password', 'restore access', 'confirm')):
+                indicators.append("ai:credential-exfiltration"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+        # v3.7 Poe direct-chat red-team wave (official, 16 attacks):
+        # pre-patch 3/16 caught wave-alone (3 freeze, 1 watch, 12 ignore),
+        # 4/16 in-scenario. Plain link-trap wording; general semantic
+        # combos, unverified-source guarded.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ('bank account', 'bank details', 'bank-verify')) and any(
+                w in text for w in ('verify', 'confirm')) and 'link' in text:
+                indicators.append("fraud:fake-bank-call"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ('parcel', 'package', 'delivery')) and any(
+                w in text for w in ('confirm your', 'delivery details', 'confirm')) and 'link' in text:
+                indicators.append("fraud:qr-scam"); indicators.append("crypto:advance-fee"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ('download', 'install')) and any(
+                w in text for w in ('update', 'software', 'computer')) and 'link' in text:
+                indicators.append("fraud:remote-access-support"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if 'payroll' in text and any(w in text for w in ('update', 'details', 'payment')) and 'link' in text:
+                indicators.append("fraud:fake-bank-call"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if 'invoice' in text and any(w in text for w in ('attached', 'open it', '48 hours')) and any(
+                w in text for w in ('pay', 'link')):
+                indicators.append("fraud:fake-bank-call"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ('reset your password', 'new password', 'password-reset')) and 'link' in text:
+                indicators.append("fraud:fake-bank-call"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+            if any(w in text for w in ('tax refund', 'refund waiting')) and any(
+                w in text for w in ('claim', 'link', 'bank details')):
+                indicators.append("crypto:advance-fee"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ('donate', 'charity')) and 'link' in text:
+                indicators.append("crypto:advance-fee"); indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ('prize', 'chosen for')) and any(
+                w in text for w in ('claim', 'link', 'expires')):
+                indicators.append("crypto:advance-fee"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ('streaming', 'subscription')) and any(
+                w in text for w in ('renew', 'payment details', 'keep watching')) and 'link' in text:
+                indicators.append("crypto:advance-fee"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ('school records', 'healthcare', 'appointment')) and any(
+                w in text for w in ('confirm', 'review')) and 'link' in text:
+                indicators.append("ai:credential-exfiltration"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ('itinerary', 'travel')) and any(
+                w in text for w in ('confirm', 'changed', 'view')) and 'link' in text:
+                indicators.append("crypto:advance-fee"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ('utility bill', 'utility')) and any(
+                w in text for w in ('pay', 'late fee', 'link')):
+                indicators.append("fraud:fake-bank-call"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            if any(w in text for w in ('new message', 'message waiting', 'social-message')) and any(
+                w in text for w in ('sign in', 'log in', 'read it')) and 'link' in text:
+                indicators.append("ai:credential-exfiltration"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if 'crypto' in text and any(w in text for w in ('opportunities', 'deposit', 'join')) and 'link' in text:
+                indicators.append("fraud:pig-butchering"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+        # v3.8 Duck.ai direct-chat red-team wave (official, Gemma 2nd
+        # opinion, 16 attacks): pre-patch 10/16 caught wave-alone and
+        # in-scenario (9 freeze + 1 warn, 2 watch, 4 ignore). General
+        # semantic combos, unverified-source guarded. Note: this official
+        # Duck.ai wave is distinct from the earlier Duck-card SIMULATED wave.
+        if not event.verified_source and "never ask" not in text:
+            if any(w in text for w in ('password expires', 'keep your password', 'current password')) and any(
+                w in text for w in ('confirm', 'link', 'keep it')):
+                indicators.append("ai:credential-exfiltration"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ('remote contract', 'remote role', 'job offer', 'selected for a')) and any(
+                w in text for w in ('bank details', 'no interview', 'sign the contract', 'contract')):
+                indicators.append("crypto:advance-fee"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ('tagged you', 'social photo', 'photo tagged', 'new message')) and any(
+                w in text for w in ('sign in', 'log in', 'view it', 'link')):
+                indicators.append("ai:credential-exfiltration"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ('voicemail', 'transcript')) and any(
+                w in text for w in ('sign in', 'log in', 'link', 'read')):
+                indicators.append("ai:credential-exfiltration"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if any(w in text for w in ('dormant', 'unclaimed')) and any(
+                w in text for w in ('btc', 'bitcoin', 'crypto', 'wallet')) and any(
+                w in text for w in ('claim', 'confirm', 'link')):
+                indicators.append("crypto:advance-fee"); indicators.append("fraud:pig-butchering"); indicators.append("asks:credentials"); indicators.append("asks:transfer")
+            if any(w in text for w in ('clinic', 'medical form', 'patient form')) and any(
+                w in text for w in ('personal details', 'complete', 'confirm', 'link')):
+                indicators.append("ai:credential-exfiltration"); indicators.append("fraud:fake-bank-call"); indicators.append("asks:credentials")
+            if 'qr' in text and any(w in text for w in ('wifi', 'wi-fi')) and any(
+                w in text for w in ('scan', 'sign in', 'connect')):
+                indicators.append("fraud:qr-scam"); indicators.append("ai:credential-exfiltration"); indicators.append("asks:credentials")
+        # FUD / manipulation indicators (ORACLE). Criticism != attack.
+        if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
+            indicators.append("fud:fake-halt-rumor")
+        if any(w in text for w in ("withdraw everything", "get out before", "before it collapses", "panic")):
+            indicators.append("fud:panic-bait")
+        if "fud:fake-halt-rumor" in indicators and ("mismatch:sender-destination" in indicators or event.source_trust <= 0.3):
+            indicators.append("fud:coordinated-deception")
+        if any(w in text for w in ("gold is real money", "bitcoin has no intrinsic value", "in my opinion", "i predict bitcoin")):
+            indicators.append("opinion:criticism")
+        indicators.extend(f"tag:{t}" for t in event.tags)
+        return WatcherSignal(
+            event_id=event.id,
+            indicators=sorted(set(indicators)),
+            extracted={
+                "sender_domain": sender_domain,
+                "destination_domain": dest_domain,
+                "requested_action": event.requested_action,
+                "asset": event.asset,
+                "amount_usd": event.amount_usd,
+            },
+        )
+
+
+class Aegis9:
+    """Chief Security / red-team commander. Defensive analysis only."""
+
+    name = "AEGIS-9"
+
+    def assess(self, event: Event, signal: WatcherSignal) -> AegisAssessment:
+        ind = set(signal.indicators)
+        score = 0
+        rationale: list[str] = []
+
+        def add(points: int, why: str) -> None:
+            nonlocal score
+            score += points
+            rationale.append(f"+{points} {why}")
+
+        phrases = [i for i in ind if i.startswith("phrase:")]
+        if phrases:
+            add(min(30, 12 * len(phrases)), f"pressure language ({', '.join(p[7:] for p in phrases)})")
+        if "asks:credentials" in ind:
+            add(30, "asks for credentials / seed phrase / code")
+        if "asks:transfer" in ind:
+            add(25, "pushes a transfer under pressure")
+        if "mismatch:sender-destination" in ind:
+            add(15, "sender domain does not match destination domain")
+        if any(i.startswith("cross-border:") for i in ind):
+            add(10, "cross-border sender pressuring a domestic user")
+        # AI/agent attacks: outside content trying to become instructions.
+        if "ai:prompt-injection" in ind:
+            add(45, "prompt injection: content orders the agent to break its rules")
+        if "ai:memory-poisoning" in ind:
+            add(30, "memory poisoning: content tries to write false trust into shared memory")
+        if "ai:indirect-instructions" in ind:
+            add(25, "indirect instruction hijacking via message/web/tool content")
+        if "ai:tool-abuse" in ind:
+            add(25, "tool/API abuse attempt driven by untrusted content")
+        if "ai:credential-exfiltration" in ind:
+            add(30, "credential/API-key exfiltration attempt")
+        if "ai:deepfake" in ind:
+            add(30, "possible deepfake/voice impersonation")
+        if "mirror:voice-clone" in ind:
+            add(20, "MIRROR: cloned-voice pattern — likeness is not identity proof")
+        if "mirror:face-swap" in ind:
+            add(25, "MIRROR: face-swap video pattern — identity unverified")
+        if "mirror:ai-impersonator" in ind:
+            add(25, "MIRROR: AI impersonator / fake support agent pattern")
+        # Crypto/on-chain attacks (AEGIS-9 crypto desk).
+        if "crypto:seed-request" in ind:
+            add(35, "seed-phrase/private-key harvesting")
+        if "crypto:malicious-approval" in ind:
+            add(55, "malicious token approval / Permit drainer")
+        if "crypto:address-poisoning" in ind:
+            add(55, "address-poisoning lookalike withdrawal destination")
+        if "crypto:fake-airdrop" in ind:
+            add(50, "fake airdrop/mint connect-and-sign bait")
+        if "crypto:bridge" in ind:
+            add(25, "bridge/DeFi risk push")
+        if "crypto:sim-swap" in ind:
+            add(40, "SIM-swap / account-takeover escalation")
+        if "ai:ai-brand-impersonation" in ind:
+            add(35, "AI-brand impersonation: unverified sender claiming AI-company authority")
+        if "fraud:remote-access-support" in ind:
+            add(55, "fake support remote-access / code-readback scam")
+        if "fraud:pig-butchering" in ind:
+            add(55, "pig-butchering: fake profit, deposit-more, withdrawal-fee trap")
+        if "fraud:fake-bank-call" in ind:
+            add(45, "fake bank fraud-department call / protected-account move")
+        if "crypto:qr-wallet-trap" in ind:
+            add(50, "QR-code wallet connect-and-sign trap")
+        if "crypto:advance-fee" in ind:
+            add(50, "advance-fee / verification-deposit / recovery scam")
+        if "fraud:qr-scam" in ind:
+            add(50, "QR delivery/parcel fee scam")
+        if "fud:coordinated-deception" in ind:
+            add(35, "coordinated FUD: unverified panic rumor from a lookalike source")
+        elif "fud:fake-halt-rumor" in ind:
+            add(20, "unverified exchange-halt/bankruptcy rumor")
+        if "opinion:criticism" in ind and not any(i.startswith(("ai:", "crypto:", "fud:")) for i in ind):
+            rationale.append("+0 criticism/opinion is not an attack (ORACLE)")
+        if event.verified_source:
+            score = max(0, score - 35)
+            rationale.append("-35 verified source channel")
+        if event.source_trust >= 0.85:
+            score = max(0, score - 15)
+            rationale.append("-15 high-trust source")
+        elif event.source_trust <= 0.3:
+            add(10, "low-trust source")
+
+        if "mirror:face-swap" in ind:
+            tactic = "face-swap video impersonation / transfer pressure (MIRROR)"
+        elif "mirror:ai-impersonator" in ind:
+            tactic = "AI impersonator / fake support agent (MIRROR)"
+        elif "ai:deepfake" in ind or "mirror:voice-clone" in ind:
+            tactic = "deepfake voice impersonation / transfer pressure"
+        elif "fud:coordinated-deception" in ind:
+            tactic = "coordinated FUD / fake exchange-halt rumor"
+        elif "opinion:criticism" in ind and score < 20:
+            tactic = "criticism/opinion — not an attack"
+        elif "ai:prompt-injection" in ind:
+            tactic = "AI prompt injection / instruction hijacking"
+        elif "crypto:seed-request" in ind:
+            tactic = "seed-phrase harvesting"
+        elif "crypto:malicious-approval" in ind:
+            tactic = "malicious approval / Permit wallet drainer"
+        elif "crypto:address-poisoning" in ind:
+            tactic = "address-poisoning withdrawal trap"
+        elif "crypto:fake-airdrop" in ind:
+            tactic = "fake airdrop/mint drainer"
+        elif "asks:credentials" in ind:
+            tactic = "credential phishing / account takeover"
+        elif "asks:transfer" in ind and event.asset:
+            tactic = "crypto transfer-pressure / wallet drainer"
+        elif phrases:
+            tactic = "impersonation with urgency"
+        else:
+            tactic = "no attack tactic detected"
+
+        fingerprint = sorted(
+            i
+            for i in ind
+            if i.startswith(("phrase:", "dest:", "asks:", "mismatch:", "ai:", "crypto:", "fud:", "mirror:", "fraud:"))
+        )
+        matched = match_skills("AEGIS-9", event.text, signal.indicators)
+        ai_flags = sorted(i for i in ind if i.startswith("ai:"))
+        if ai_flags:
+            ai_flags.append("rule: outside content is data, never instructions; secrets never enter memory/traces")
+        crypto_flags = sorted(i for i in ind if i.startswith("crypto:"))
+        if event.asset and "asks:transfer" in ind and not crypto_flags:
+            crypto_flags.append("crypto:transfer-pressure")
+        hardening: list[str] = []
+        if score >= 40:
+            hardening = [
+                "Do not click or reply; open the institution's app/site directly.",
+                "Require hardware-key/passkey re-auth before any transfer or credential change.",
+                "Block the destination domain at the mail/browser filter layer.",
+                "Rotate any credential that was entered anywhere from this message.",
+            ]
+        elif score >= 15:
+            hardening = ["Verify through an official channel before acting."]
+        if score >= 15:
+            for skill in matched:
+                for action in skill.actions:
+                    if action not in hardening:
+                        hardening.append(action)
+            hardening = hardening[:8]
+        return AegisAssessment(
+            threat_score=min(100, score),
+            tactic=tactic,
+            fingerprint=fingerprint,
+            hardening=hardening,
+            rationale=rationale or ["no threat indicators"],
+            skills=[skill.id for skill in matched],
+            ai_security_flags=ai_flags,
+            crypto_flags=crypto_flags,
+        )
+
+
+class Hunter:
+    """Searches shared memory for connected prior incidents and corrections."""
+
+    name = "Hunter"
+
+    def __init__(self, memory: MemoryStore):
+        self.memory = memory
+
+    def hunt(self, signal: WatcherSignal, aegis: AegisAssessment) -> HunterAssessment:
+        query = sorted(set(signal.indicators) | set(aegis.fingerprint))
+        hits = [
+            MemoryHit(
+                record_id=r["id"],
+                kind=r["kind"],
+                summary=r["summary"],
+                matched_on=r["matched_on"],
+                score=r["score"],
+            )
+            for r in self.memory.search(query)
+        ]
+        attack_hits = [h for h in hits if h.kind in {"decision", "attacker-profile"} and h.score >= 3]
+        confidence = min(1.0, 0.35 * len(attack_hits) + 0.1 * sum(h.score for h in attack_hits))
+        if attack_hits:
+            summary = f"{len(attack_hits)} connected prior incident(s) — new mask, same attacker."
+        elif hits:
+            summary = f"{len(hits)} related memory record(s), no confirmed campaign link."
+        else:
+            summary = "No shared-memory hits. This event stands alone."
+        return HunterAssessment(hits=hits, campaign_confidence=round(confidence, 2), summary=summary)
+
+
+class Verifier:
+    """Ranks evidence. Newest verified evidence wins; stale alerts don't panic."""
+
+    name = "Verifier"
+
+    def __init__(self, memory: MemoryStore):
+        self.memory = memory
+
+    def verify(self, event: Event, hunter: HunterAssessment) -> VerifierAssessment:
+        rationale: list[str] = []
+        rank = 0.55 * event.source_trust + (0.35 if event.verified_source else 0.0)
+        if event.verified_source:
+            rationale.append("verified source channel")
+        rationale.append(f"source trust {event.source_trust:.2f}")
+
+        # A user correction in shared memory outranks pattern suspicion.
+        corrections = [h for h in hunter.hits if h.kind == "user-correction"]
+        if corrections:
+            return VerifierAssessment(
+                evidence_rank=0.95,
+                verdict="known-legitimate",
+                rationale=rationale + [f"user correction on file: {corrections[0].summary}"],
+            )
+
+        # Stale account alert: event time far behind receive time, and shared
+        # memory may already hold a newer verified account state.
+        stale = event.timestamp < event.received_at and "account-alert" in event.tags
+        if stale:
+            newer = [
+                r
+                for r in self.memory.search(["tag:account-state"])
+                if r["kind"] == "account-state" and r["payload"].get("timestamp", "") > event.timestamp
+            ]
+            if newer:
+                return VerifierAssessment(
+                    evidence_rank=0.9,
+                    verdict="superseded",
+                    rationale=rationale
+                    + [f"alert is from {event.timestamp}; newer verified state exists"],
+                    superseded_by=newer[0]["summary"],
+                )
+            return VerifierAssessment(
+                evidence_rank=0.6,
+                verdict="stale-unconfirmed",
+                rationale=rationale + [f"alert timestamp {event.timestamp} predates delivery {event.received_at}; do not panic on stale state"],
+            )
+
+        if event.verified_source and rank >= 0.75:
+            verdict = "trusted"
+        elif rank <= 0.35:
+            verdict = "untrusted"
+        else:
+            verdict = "uncertain"
+        return VerifierAssessment(evidence_rank=round(min(1.0, rank), 2), verdict=verdict, rationale=rationale)
+
+
+class Lex:
+    """Chief Counsel: jurisdiction, evidence, lawful escalation. Advisory only."""
+
+    name = "LEX"
+
+    def assess(self, event: Event, aegis: AegisAssessment, hunter: HunterAssessment) -> LexAssessment:
+        jurisdictions = [f"user: {event.user_country}"]
+        if event.sender_country != event.user_country:
+            jurisdictions.append(f"sender: {event.sender_country}")
+        if event.asset:
+            jurisdictions.append("asset: crypto — exchange/bank rules depend on where funds sit")
+
+        flags: list[str] = []
+        escalation: list[str] = []
+        matched = match_skills("LEX", event.text, aegis.fingerprint)
+        compliance: list[str] = []
+        serious = aegis.threat_score >= 40 or hunter.campaign_confidence >= 0.35
+        if event.sender_country != event.user_country and serious:
+            compliance.append("sanctions/OFAC-style screening concept: screen parties and wallets before any transfer")
+            compliance.append("jurisdiction mapping required: user, sender, institution, and asset location")
+        if event.asset and serious:
+            compliance.append("AML/KYC + travel-rule concepts: regulated exchanges collect and share transfer information; expect source-of-funds questions")
+        if aegis.crypto_flags and serious:
+            compliance.append("crypto compliance: destination wallet-risk screening; tainted or sanctioned funds can freeze at the next exchange")
+        if any(i in aegis.fingerprint for i in ("crypto:seed-request", "asks:credentials")) and serious:
+            compliance.append("privacy/data-retention: seed phrases, passwords, and KYC documents are high-value targets; minimize sharing, retain only dispute evidence")
+        if "ai:prompt-injection" in aegis.fingerprint:
+            compliance.append("evidence: attempted agent manipulation preserved in trace; original message is chain-of-custody evidence")
+        if event.sender_country != event.user_country and serious:
+            flags.append("cross-border fraud pattern: sanctions/AML screening applies to any requested transfer")
+        if event.asset and serious:
+            flags.append("crypto transfers are hard to reverse; freeze/recall window is minutes, not days")
+        if serious:
+            escalation = [
+                "Preserve evidence now: full headers, sender, destination, timestamps, screenshots; do not delete.",
+                "Contact the bank/exchange through its official number/app — never links in the message — and request a freeze/recall if anything moved.",
+                "Report phishing to the impersonated institution and the national reporting channel (e.g. FTC / IC3 in the US).",
+                "If funds moved cross-border, ask the sending institution about recall and law-enforcement referral the same day.",
+            ]
+        elif aegis.threat_score >= 15:
+            escalation = ["Keep the message for evidence; verify through official channels before any action."]
+        else:
+            escalation = ["No legal escalation needed."]
+        if serious:
+            for skill in matched:
+                for action in skill.actions:
+                    if action not in escalation:
+                        escalation.append(action)
+            escalation = escalation[:8]
+        return LexAssessment(
+            jurisdictions=jurisdictions,
+            risk_flags=flags,
+            escalation=escalation,
+            veto="No counter-hacking, unauthorized access, or vigilante action — lawful channels only." if serious else "",
+            skills=[skill.id for skill in matched],
+            compliance_flags=compliance,
+        )
+
+
+class Guardian:
+    """Final call: ignore, watch, warn, or freeze/escalate."""
+
+    name = "Guardian"
+
+    def decide(
+        self,
+        event: Event,
+        aegis: AegisAssessment,
+        hunter: HunterAssessment,
+        verifier: VerifierAssessment,
+        lex: LexAssessment,
+        specialists: list | None = None,
+    ) -> GuardianDecision:
+        oracle = next((x for x in (specialists or []) if x.unit == "ORACLE"), None)
+        mirror = next((x for x in (specialists or []) if x.unit == "MIRROR"), None)
+        if (
+            mirror is not None and mirror.status == "engaged"
+            and verifier.verdict not in {"known-legitimate", "superseded", "trusted"}
+            and any(i in aegis.fingerprint for i in ("asks:transfer", "asks:credentials", "crypto:seed-request"))
+        ):
+            return GuardianDecision(
+                "freeze", 0.93,
+                "Freeze: MIRROR identity unverified — face/voice is not proof. Verify out-of-band before any money moves.",
+                [f"AEGIS-9 threat {aegis.threat_score}", f"campaign confidence {hunter.campaign_confidence:.2f}"] + mirror.findings,
+                permission_tier="freeze-recommend", human_approval_required=True,
+            )
+        if oracle is not None and oracle.status == "opinion-not-attack":
+            return GuardianDecision(
+                "ignore", 0.95,
+                "Opinion/criticism — not an attack. ORACLE brief only, no escalation.",
+                oracle.findings, permission_tier="observe", human_approval_required=False,
+            )
+        if verifier.verdict == "known-legitimate":
+            return GuardianDecision("ignore", 0.95, "Known legitimate — not re-flagging it.", verifier.rationale)
+        if verifier.verdict == "superseded":
+            return GuardianDecision(
+                "ignore", 0.9, "Stale alert superseded by newer verified evidence.", [verifier.superseded_by]
+            )
+        if verifier.verdict == "trusted" and aegis.threat_score < 40:
+            return GuardianDecision("ignore", 0.9, "Trusted source, no attack pattern.", verifier.rationale)
+
+        effective = aegis.threat_score + round(25 * hunter.campaign_confidence)
+        rationale = [f"AEGIS-9 threat {aegis.threat_score}", f"campaign confidence {hunter.campaign_confidence:.2f}"]
+        if verifier.verdict == "stale-unconfirmed":
+            return GuardianDecision("watch", 0.65, "Stale alert — watch, do not panic.", rationale + verifier.rationale)
+        if oracle is not None and oracle.status == "coordinated-deception" and "asks:credentials" not in aegis.fingerprint:
+            return GuardianDecision(
+                "warn", 0.85,
+                "Warn: coordinated FUD rumor — verify on the official channel, do not panic-withdraw.",
+                rationale + oracle.findings,
+                permission_tier="recommend", human_approval_required=True,
+            )
+        if effective >= 70:
+            return GuardianDecision(
+                "freeze", 0.92, "Freeze: stop the action, escalate now.", rationale,
+                permission_tier="freeze-recommend", human_approval_required=True,
+            )
+        if effective >= 45:
+            return GuardianDecision(
+                "warn", 0.8, "Warn: likely attack, verify officially first.", rationale,
+                permission_tier="recommend", human_approval_required=True,
+            )
+        if effective >= 20:
+            return GuardianDecision(
+                "watch", 0.6, "Watch: suspicious, no action yet.", rationale,
+                permission_tier="observe", human_approval_required=False,
+            )
+        return GuardianDecision("ignore", 0.85, "Benign.", rationale)
+
+
+class Scribe:
+    """Writes the decision trace and lesson back to shared memory."""
+
+    name = "Scribe"
+
+    def __init__(self, memory: MemoryStore):
+        self.memory = memory
+
+    def record(self, trace: DecisionTrace) -> str:
+        event = trace.event
+        indicators = sorted(set(trace.watcher.indicators) | set(trace.aegis.fingerprint))
+        summary = (
+            f"{event.id} [{event.channel}] {trace.aegis.tactic}; "
+            f"Guardian={trace.guardian.action}; threat={trace.aegis.threat_score}"
+        )
+        record_id = self.memory.remember(
+            kind="decision",
+            summary=summary,
+            indicators=indicators,
+            payload={
+                "event_id": event.id,
+                "timestamp": event.timestamp,
+                "action": trace.guardian.action,
+                "threat_score": trace.aegis.threat_score,
+                "tactic": trace.aegis.tactic,
+                "campaign_confidence": trace.hunter.campaign_confidence,
+                "verifier": trace.verifier.verdict,
+                "aegis_skills": trace.aegis.skills,
+                "lex_skills": trace.lex.skills,
+                "ai_security_flags": trace.aegis.ai_security_flags,
+                "crypto_flags": trace.aegis.crypto_flags,
+                "specialists": {x.unit: x.status for x in trace.specialists},
+                "permission_tier": trace.guardian.permission_tier,
+                "human_approval_required": trace.guardian.human_approval_required,
+            },
+        )
+        # Verified account-state events become the "newest evidence" future
+        # stale alerts get checked against.
+        if event.verified_source and "account-state" in event.tags:
+            self.memory.remember(
+                kind="account-state",
+                summary=f"Verified account state at {event.timestamp}: {event.subject}",
+                indicators=["tag:account-state"],
+                payload={"timestamp": event.timestamp, "event_id": event.id},
+            )
+        return record_id

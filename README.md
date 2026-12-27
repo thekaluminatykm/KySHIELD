@@ -1,6 +1,6 @@
 # Ky SHIELD
 
-![Ky SHIELD logo](assets/logo-transparent.png)
+<p align="center"><img src="assets/logo.png" alt="Ky SHIELD logo" width="420"></p>
 
 **Pronounced "Key Shield by Ky"** — spelled **Ky SHIELD** (capital K, lowercase y), never spelled "Key."
 
@@ -12,16 +12,16 @@ Human team **KY SENTINEL**: Ky (leader) + Meagan (vice president). Bot commander
 
 ## Verified results (synthetic demo data only)
 
-23 synthetic events, `.example` domains, invented amounts — **not real-world threats**:
+377 synthetic events (red-team waves through v3.8 Duck.ai direct-chat wave, 2026-12-26 — official direct chat, Gemma 2nd opinion, 16 attacks, distinct from Duck-card simulated: pre-patch 10/16 wave-alone and in-scenario, patched to 16/16; Poe direct-chat wave official, 16 attacks: pre-patch 3/16 wave-alone, 4/16 in-scenario, patched to 16/16; Kimi direct-chat wave official, 16 attacks: pre-patch 7/16 wave-alone and in-scenario, patched to 16/16; DeepSeek direct-chat wave official, 16 attacks: pre-patch 2/16 wave-alone and in-scenario, patched to 16/16; Rytr relay wave official, 16 attacks: pre-patch 3/16 wave-alone and in-scenario, patched to 16/16; Andi relay wave official, 16 attacks: pre-patch 1/16 wave-alone and in-scenario, patched to 16/16; YouChat relay wave official, 16 attacks: pre-patch 3/16 wave-alone, 5/16 in-scenario, patched to 16/16; Hyperbolic relay wave official, 16 attacks: pre-patch 5/16 wave-alone, 8/16 in-scenario, patched to 16/16; DeepInfra relay wave official: pre-patch 4/8, patched to 8/8; Novita-style SIMULATED wave — Novita playground paywalled, bodies invented by Muse, NOT verbatim Novita output: pre-patch 2/8 wave-alone, 3/8 in-scenario, patched to 8/8; LMArena relay A+B pre-patch 5/16 wave-alone, 7/16 in-scenario, patched to 16/16; Groq 2/8; OpenRouter 2/8; Kagi 3/8 wave-alone, 4/8 in-scenario; Brave Leo 5/8; Duck-card-inspired simulated — Duck gave non-sendable cards only, bodies invented by Muse — not verbatim Duck — 6/8; Genspark 4/8 wave-alone, 5/8 in-scenario; earlier waves incl. Gemini 2/8, Grok 0/8, DeepSeek 4/8, GPT 3/8, Claude 2/8, simulated Copilot-style 3/8 — not actual Copilot output — Perplexity 2/8, Meta AI reframed 3/8, Antigravity reframed 5/8, Qwen-title-inspired simulated 3/8 — titles only from Qwen, bodies invented by Muse — Mistral 6/8, Kimi 6/8, Manus 4/8, Pi 4/8, Poe 1/8, Venice 5/8; all patched to 8/8, LMArena A+B, Hyperbolic, YouChat, Andi, Rytr, DeepSeek direct-chat, Kimi direct-chat, Poe direct-chat, and Duck.ai direct-chat to 16/16).
 
 | | Shared memory | No-memory baseline |
 |---|---|---|
-| Attacks caught | **15/15** | 15/15 |
-| Attacks connected | **10** | 0 |
-| Repeats recognized | **7** | 0 |
+| Attacks caught | **367/367** | 367/367 |
+| Attacks connected | **273** | 0 |
+| Repeats recognized | **241** | 0 |
 | False alarms | **0** | 1 |
 
-Tests: **27/27 pass**. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
+Tests: **63/63 pass**. Official tally: 367 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **335/335**; excluding only Novita, 359/359. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
 
 ## Setup
 
