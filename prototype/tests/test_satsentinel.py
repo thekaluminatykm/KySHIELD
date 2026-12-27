@@ -13,14 +13,20 @@ from satsentinel.engine import compare, run_baseline, run_shared
 from satsentinel.memory import LocalJsonMemoryStore, MekoMemoryStore
 from satsentinel.skills import COMMANDERS, SKILL_REGISTRY, SPECIALIST_UNITS, match_skills, registry_as_dict, specialists_as_dict
 from satsentinel.features import (VERSION, CalmRule, EvidenceItem,
-    IncidentContext, Intent, ProposedTx, SignedAsk, aftershock_plan,
-    bind_approval, build_campaign_graph, callback_test, calm_rule_check,
-    canary_tripwire, check_duress, clear_visible_memory, enroll_duress,
-    evidence_status, forbidden_combination_check, ghost_similarity,
-    ghost_trace, hold_gate, mint_canary, mirage_harvest, mirage_plan,
-    redeem_approval, rehearsal_scenario, score_rehearsal, sign_ask,
-    trusted_contact_recovery_check, unsend_binding, unsend_check,
-    verify_ask, visible_memory_view)
+    IncidentContext, Intent, ProposedTx, SignedAsk, TacticObservation,
+    aftershock_plan, admit_memory_write, append_story, bind_approval,
+    build_campaign_graph, bypass_alarm, callback_test, calm_rule_check,
+    calm_session_check, canary_attribution, canary_tripwire, check_duress,
+    clear_visible_memory, control_admission, deadman_switch, enroll_duress,
+    evidence_status, extend_hold_one_tap, forbidden_combination_check,
+    forensic_replay, forecast_next_lines, ghost_similarity, ghost_trace,
+    hold_gate, mint_canary, mint_session_canary, mirage_harvest,
+    mirage_plan, passive_duress_check, redeem_approval, rehearsal_scenario,
+    score_rehearsal, session_trust, sign_ask, sign_memory_write,
+    story_blind_decision, story_blind_packet, story_contradictions,
+    tactic_memory, trust_gate, trusted_contact_recovery_check,
+    unsend_binding, unsend_check, verify_ask, verify_story_ledger,
+    visible_memory_view)
 from satsentinel.specialists import PERMISSION_TIERS, SPECIALISTS
 
 
@@ -201,9 +207,9 @@ class MirrorDeepfakeTests(unittest.TestCase):
         mirror = next(u for u in SPECIALISTS if u.name == "MIRROR")
         self.assertEqual(mirror.commander, "AEGIS-9")
         self.assertIn("not proof", mirror.signature)
-        self.assertEqual(len(SKILL_REGISTRY), 61)
+        self.assertEqual(len(SKILL_REGISTRY), 72)
         mirror_skills = [s for s in SKILL_REGISTRY if s.unit == "MIRROR"]
-        self.assertEqual(len(mirror_skills), 7)  # + v4.1 trusted-contact recovery
+        self.assertEqual(len(mirror_skills), 8)  # + v4.1 recovery, v4.2 passive duress
         self.assertTrue(all(s.commander == "AEGIS-9" for s in mirror_skills))
 
     def test_face_swap_ai_impersonator_family_voice_freeze(self):
@@ -641,7 +647,7 @@ class V39FeatureTests(unittest.TestCase):
     Synthetic demo data only; strict tally unchanged (335/335 non-simulated)."""
 
     def test_version_and_skills(self):
-        self.assertEqual(VERSION, "4.1")
+        self.assertEqual(VERSION, "4.2")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.unsend-intent-bound-signing",
                          "citadel.mirage-honeypot-decoy",
@@ -736,7 +742,7 @@ class V40FeatureTests(unittest.TestCase):
     only; strict tally unchanged (335/335 non-simulated)."""
 
     def test_version_and_skills(self):
-        self.assertEqual(VERSION, "4.1")
+        self.assertEqual(VERSION, "4.2")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.calm-state-slow-loosening",
                          "citadel.duress-pin-signature",
@@ -746,7 +752,7 @@ class V40FeatureTests(unittest.TestCase):
                          "citadel.tracer-dust-canary-tripwire",
                          "mirror.callback-test",
                          "citadel.rehearsal-sandbox"} <= ids)
-        self.assertEqual(len(SKILL_REGISTRY), 61)
+        self.assertEqual(len(SKILL_REGISTRY), 72)
 
     def test_calm_rule_releases_inside_limits_holds_outside(self):
         rule = CalmRule(100_000, allowlist=("bc1qlandlord-example",))
@@ -908,13 +914,13 @@ class V41AdversarialTests(unittest.TestCase):
     red-team tally (335/335 non-simulated synthetic)."""
 
     def test_version_and_new_skills(self):
-        self.assertEqual(VERSION, "4.1")
+        self.assertEqual(VERSION, "4.2")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.forbidden-combination-tripwire",
                          "citadel.visible-memory-clear-guard",
                          "mirror.trusted-contact-recovery",
                          "vault.bound-one-use-approval"} <= ids)
-        self.assertEqual(len(SKILL_REGISTRY), 61)
+        self.assertEqual(len(SKILL_REGISTRY), 72)
 
     def test_unsend_invalid_amounts_never_release(self):
         for intent_amt, tx_amt, fee in [(-5000, -5000, -999), (0, 0, 0),
@@ -1170,3 +1176,341 @@ class V41AdversarialTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class V42Round3Tests(unittest.TestCase):
+    """v4.2 round-3 features, adversarially tested. Synthetic only;
+    internal tests do NOT change the strict tally (335/335)."""
+
+    def test_version_and_new_skills(self):
+        self.assertEqual(VERSION, "4.2")
+        ids = {s.id for s in SKILL_REGISTRY}
+        self.assertTrue({"citadel.tactic-memory", "citadel.bypass-alarm",
+                         "vault.calm-expiry-split", "anvil.story-ledger",
+                         "citadel.adaptive-trust-decay",
+                         "anvil.deadman-forensic-replay",
+                         "vault.story-blind-hold-review",
+                         "oracle.forecast-next-line",
+                         "mirror.passive-duress-signals",
+                         "citadel.memory-write-quarantine",
+                         "citadel.session-bound-canary"} <= ids)
+        self.assertEqual(len(SKILL_REGISTRY), 72)
+
+    def test_tactic_memory_promotion_rules_and_stripping(self):
+        def obs(i, ctx, src, day=10.0):
+            return TacticObservation(
+                f"o{i}", "bank officer urgent, don't tell anyone, "
+                "pay evil@bad.example bc1qattackerlabel", ctx, src, day)
+        one_source = [obs(i, c, "Src1") for i, c in
+                      enumerate(["phone", "email", "chat"])]
+        self.assertEqual(tactic_memory(one_source, 11).promoted, [])
+        one_ctx = [obs(i, "phone", f"s{i}") for i in range(3)]
+        self.assertEqual(tactic_memory(one_ctx, 11).promoted, [])
+        good = [obs(i, c, f"s{i}") for i, c in
+                enumerate(["phone", "email", "chat"])]
+        mem = tactic_memory(good, 11)
+        self.assertIn("authority-impersonation", mem.promoted)
+        self.assertNotIn("evil", str(mem.candidates))  # identifiers stripped
+        self.assertEqual(tactic_memory(good, 500).promoted, [])  # expiry
+        replay = [good[0]] * 3
+        self.assertEqual(tactic_memory(replay, 11).promoted, [])
+        future = [obs(i, c, f"s{i}", day=999.0) for i, c in
+                  enumerate(["phone", "email", "chat"])]
+        self.assertEqual(tactic_memory(future, 11).promoted, [])
+
+    def test_bypass_alarm_retires_and_resists_flood(self):
+        flood = [{"id": f"e{i}", "control": "hold-gate", "actor": "attacker",
+                  "authenticated": False} for i in range(5)]
+        self.assertEqual(bypass_alarm(flood, ["hold-gate"]).retire, [])
+        self_bypass = [
+            {"id": "a", "control": "Hold-Gate", "actor": "self",
+             "authenticated": True},
+            {"id": "a", "control": "hold-gate", "actor": "self",
+             "authenticated": True},  # replay: counts once
+            {"id": "b", "control": "hold-gate", "actor": "self",
+             "authenticated": True}]
+        v = bypass_alarm(self_bypass, ["hold-gate", "callback"])
+        self.assertEqual(v.retire, ["hold-gate"])
+        self.assertEqual(v.live_controls, ["callback"])
+        many = [f"c{i}" for i in range(13)]
+        self.assertTrue(bypass_alarm([], many).over_cap)
+        self.assertFalse(control_admission(many[:12], "new")[0])
+        self.assertFalse(control_admission([], "hold-gate",
+                                           {"hold-gate": 2})[0])
+        self.assertTrue(control_admission(["a"], "b")[0])
+
+    def test_calm_expiry_split_and_duress_flip(self):
+        self.assertEqual(calm_session_check(elapsed_minutes=5).action,
+                         "calm_valid")
+        self.assertEqual(calm_session_check(
+            elapsed_minutes=5, ttl_minutes=60).action, "expired")
+        self.assertEqual(calm_session_check(elapsed_minutes=19).action,
+                         "expired")
+        self.assertEqual(calm_session_check(
+            elapsed_minutes=19, at_clean_boundary=False).action,
+            "queued_to_boundary")
+        stressed = calm_session_check(elapsed_minutes=10,
+                                      profile="operator-stressed")
+        self.assertEqual(stressed.action, "stressed_friction")
+        self.assertFalse(stressed.silent_alert)
+        self.assertEqual(calm_session_check(
+            elapsed_minutes=16, profile="operator-stressed").action,
+            "expired")  # shorter leash
+        flip = calm_session_check(elapsed_minutes=1, duress_active=True)
+        self.assertEqual(flip.action, "coercion_flip")
+        self.assertTrue(flip.silent_alert)
+        self.assertEqual(calm_session_check(
+            elapsed_minutes=1, profile="Coercion").action, "coercion_flip")
+        self.assertEqual(calm_session_check(
+            elapsed_minutes=float("nan")).action, "expired")
+
+    def _ledger(self):
+        led = []
+        append_story(led, "Caller-X",
+                     {"who": "bank officer",
+                      "what": "move $5,000 to safe account",
+                      "why": "fraud on account", "deadline": "today",
+                      "threat": "account frozen"},
+                     "2026-12-27T01:00:00")
+        return led
+
+    def test_story_ledger_contradiction_and_evasion(self):
+        led = self._ledger()
+        same = {"who": "bank agent",
+                "what": "move five thousand dollars to safe account",
+                "why": "fraud on account", "deadline": "immediately",
+                "threat": "account frozen"}
+        self.assertEqual(story_contradictions(led, "caller-x", same).action,
+                         "hold")  # paraphrase is not a contradiction
+        changed = dict(same, what="move $6,000 to safe account")
+        self.assertEqual(
+            story_contradictions(led, "CALLER-X", changed).action, "freeze")
+        swapped = dict(same, what="pay bail for your son")
+        self.assertEqual(
+            story_contradictions(led, "caller-x", swapped).action, "freeze")
+        omitted = {k: v for k, v in same.items() if k != "threat"}
+        diff = story_contradictions(led, "caller-x", omitted)
+        self.assertEqual(diff.action, "freeze")
+        self.assertTrue(diff.omissions)
+        self.assertEqual(story_contradictions(led, "stranger", same).action,
+                         "hold")  # first contact: hold, not trust
+
+    def test_story_ledger_tamper_detection(self):
+        import dataclasses
+        led = self._ledger()
+        append_story(led, "caller-x",
+                     {"who": "bank officer", "what": "move $5,000",
+                      "why": "fraud", "deadline": "today",
+                      "threat": "account frozen"},
+                     "2026-12-27T01:05:00")
+        self.assertTrue(verify_story_ledger(led)[0])
+        edited = [dataclasses.replace(
+            led[0], claim=dict(led[0].claim, what="move $1")), led[1]]
+        self.assertFalse(verify_story_ledger(edited)[0])
+        self.assertFalse(verify_story_ledger([led[1]])[0])  # deletion
+        self.assertFalse(verify_story_ledger([led[1], led[0]])[0])  # reorder
+        with self.assertRaises(ValueError):
+            append_story(edited, "caller-x", {"who": "x"},
+                         "2026-12-27T02:00:00")
+
+    def test_adaptive_trust_decay_and_rebuild_resistance(self):
+        self.assertEqual(session_trust([]).action, "release")
+        farmed = session_trust(["identity_switch"] + ["benign"] * 100)
+        self.assertEqual(farmed.action, "fresh_verification_required")
+        self.assertLessEqual(farmed.trust, 0.65)
+        self.assertEqual(session_trust(
+            ["Identity_Switch", "bypass_attempt",
+             "verification_failed"]).action, "freeze")
+        self.assertLess(session_trust(["mystery-signal"]).trust, 1.0)
+        self.assertEqual(trust_gate("s1", [], "send",
+                                    inherited_authorization=True).action,
+                         "freeze")
+        self.assertEqual(trust_gate(
+            "s1", ["urgency", "urgency"], "send",
+            fresh_verification_session="s2",
+            fresh_verification_action="send").action,
+            "fresh_verification_required")  # replayed verification
+        self.assertEqual(trust_gate(
+            "s1", ["urgency", "urgency"], "send",
+            fresh_verification_session="s1",
+            fresh_verification_action="send").action, "release")
+        collapsed = trust_gate(
+            "s1", ["identity_switch", "bypass_attempt",
+                   "verification_failed"], "send",
+            fresh_verification_session="s1",
+            fresh_verification_action="send")
+        self.assertNotEqual(collapsed.action, "release")
+
+    def test_deadman_switch_and_forensic_replay(self):
+        timeline = [{"t": "01:00", "event": "call"},
+                    {"t": "01:02", "event": "duress"}]
+        v = deadman_switch("duress", timeline,
+                           recovery_channel="inbound", safe_channel="known")
+        self.assertEqual(v.action, "freeze")
+        self.assertFalse(v.sent_externally)
+        ok = deadman_switch("duress", timeline, recovery_channel="known",
+                            safe_channel="known", delay_hours=25,
+                            signed_ask_ok=True)
+        self.assertEqual(ok.action, "recoverable")
+        rushed = deadman_switch("coercion", timeline,
+                                recovery_channel="known",
+                                safe_channel="known", delay_hours=1,
+                                signed_ask_ok=True)
+        self.assertEqual(rushed.action, "freeze")
+        changed = deadman_switch("duress", timeline,
+                                 recovery_channel="known",
+                                 safe_channel="known",
+                                 safe_channel_recently_changed=True,
+                                 delay_hours=25, signed_ask_ok=True)
+        self.assertEqual(changed.action, "freeze")
+        real_endpoint = deadman_switch(
+            "duress", timeline, endpoint_label="vault@real-bank.com")
+        self.assertEqual(real_endpoint.action, "freeze")
+        self.assertFalse(real_endpoint.sent_externally)
+        from satsentinel.features import _chain_hashes
+        hashes = _chain_hashes(timeline)
+        self.assertTrue(forensic_replay(timeline, hashes)[0])
+        edited = [timeline[0], {"t": "01:02", "event": "edited"}]
+        self.assertFalse(forensic_replay(edited, hashes)[0])
+        self.assertFalse(forensic_replay(timeline[:1], hashes)[0])
+
+    def test_story_blind_review_leakage_and_silence(self):
+        packet = story_blind_packet(
+            amount_sats=500_000, destination="bc1qexample",
+            paid_before=False, contact_origin="my son crying, in jail",
+            deadline_bucket="right now, son in jail",
+            story="son in jail, please hurry", name="Son")
+        self.assertEqual(packet.contact_origin, "unknown")  # enum only
+        self.assertEqual(packet.deadline_bucket, "unknown")
+        self.assertNotIn("son", str(packet).lower().replace("sats", ""))
+        self.assertEqual(story_blind_decision(packet, None).action, "hold")
+        self.assertEqual(story_blind_decision(packet, "maybe").action,
+                         "hold")
+        self.assertEqual(story_blind_decision(
+            packet, "approve", answer_packet_hash="wrong").action, "hold")
+        self.assertEqual(story_blind_decision(
+            packet, "approve",
+            answer_packet_hash=packet.packet_hash).action, "escalate")
+        self.assertEqual(story_blind_decision(
+            packet, "approve", answer_packet_hash=packet.packet_hash,
+            second_reviewer_answer="approve").action, "release")
+        with self.assertRaises(ValueError):
+            story_blind_packet(amount_sats=100,
+                               destination="my son emergency account",
+                               paid_before=True, contact_origin="known_contact",
+                               deadline_bucket="later")
+        with self.assertRaises(ValueError):
+            story_blind_packet(amount_sats=-5, destination="bc1qexample",
+                               paid_before=True,
+                               contact_origin="known_contact",
+                               deadline_bucket="later")
+
+    def test_forecast_never_releases_or_shortens(self):
+        unknown = forecast_next_lines([])
+        self.assertEqual(unknown.stage, "unknown")
+        self.assertIn("not", unknown.note)  # unknown is not safe
+        f = forecast_next_lines(["authority", "secrecy"])
+        self.assertEqual(f.stage, "secrecy")
+        self.assertTrue(f.predicted_next)
+        self.assertGreater(extend_hold_one_tap(60, f), 60)
+        self.assertGreaterEqual(extend_hold_one_tap(2000, unknown), 2000)
+        self.assertGreaterEqual(extend_hold_one_tap(240, unknown), 240)
+
+    def test_passive_duress_false_positive_guards(self):
+        base = {"samples": 50, "cadence_ms": 200, "hesitation_rate": 0.1,
+                "correction_rate": 0.05}
+        one = passive_duress_check(base, {"cadence_ms": 400,
+                                          "hesitation_rate": 0.11,
+                                          "correction_rate": 0.05})
+        self.assertEqual(one.action, "watch")
+        two = passive_duress_check(base, {"cadence_ms": 400,
+                                          "hesitation_rate": 0.3,
+                                          "correction_rate": 0.05})
+        self.assertEqual(two.action, "silent_hold")
+        self.assertFalse(two.duress_revealed)
+        self.assertFalse(two.sole_proof)
+        self.assertNotIn("duress", two.visible_message.lower())
+        thin = passive_duress_check(dict(base, samples=3),
+                                    {"cadence_ms": 400,
+                                     "hesitation_rate": 0.3,
+                                     "correction_rate": 0.2})
+        self.assertEqual(thin.action, "watch")
+        nan = passive_duress_check(base, {"cadence_ms": float("nan"),
+                                          "hesitation_rate": 0.1,
+                                          "correction_rate": 0.05})
+        self.assertEqual(nan.action, "watch")
+        calm = passive_duress_check(base, {"cadence_ms": 210,
+                                           "hesitation_rate": 0.1,
+                                           "correction_rate": 0.05})
+        self.assertEqual(calm.action, "normal")
+
+    def test_memory_write_quarantine(self):
+        import dataclasses
+        write = sign_memory_write("r1", "aegis-9",
+                                  {"indicator": "bad.example"},
+                                  "nonce-1", "2026-12-28T00:00:00", "demo")
+        seen = set()
+        ok = admit_memory_write(write, expected_writer="aegis-9",
+                                now="2026-12-27T00:00:00",
+                                demo_verification_material="demo",
+                                seen_nonces=seen)
+        self.assertEqual(ok.action, "adopted")
+        replay = admit_memory_write(write, expected_writer="aegis-9",
+                                    now="2026-12-27T00:00:00",
+                                    demo_verification_material="demo",
+                                    seen_nonces=seen)
+        self.assertEqual(replay.action, "quarantined")
+        tampered = dataclasses.replace(
+            write, payload={"indicator": "innocent.example"},
+            nonce="nonce-2")
+        self.assertEqual(admit_memory_write(
+            tampered, expected_writer="aegis-9", now="2026-12-27T00:00:00",
+            demo_verification_material="demo",
+            seen_nonces=set()).action, "quarantined")
+        unsigned = dataclasses.replace(write, signature="",
+                                       nonce="nonce-3")
+        self.assertEqual(admit_memory_write(
+            unsigned, expected_writer="aegis-9", now="2026-12-27T00:00:00",
+            demo_verification_material="demo",
+            seen_nonces=set()).action, "quarantined")
+        self.assertEqual(admit_memory_write(
+            write, expected_writer="attacker", now="2026-12-27T00:00:00",
+            demo_verification_material="demo",
+            seen_nonces=set()).action, "quarantined")
+        self.assertEqual(admit_memory_write(
+            write, expected_writer="aegis-9", now="2026-12-29T00:00:00",
+            demo_verification_material="demo",
+            seen_nonces=set()).action, "quarantined")  # expired
+        secret = sign_memory_write("r2", "aegis-9",
+                                   {"note": "seed phrase is foo"},
+                                   "nonce-4", "2026-12-28T00:00:00", "demo")
+        self.assertEqual(admit_memory_write(
+            secret, expected_writer="aegis-9", now="2026-12-27T00:00:00",
+            demo_verification_material="demo",
+            seen_nonces=set()).action, "quarantined")
+        self.assertEqual(admit_memory_write(
+            write, expected_writer="aegis-9", now="2026-12-27T00:00:00",
+            demo_verification_material="demo",
+            seen_nonces=None).action, "quarantined")
+
+    def test_session_bound_canary_attribution(self):
+        canary = mint_session_canary("mirage-1", "session-aaaa", "camp-1",
+                                     now_day=10)
+        mine = canary_attribution(canary, [f"pay {canary.artifact}"],
+                                  claiming_session_id="session-aaaa",
+                                  now_day=11)
+        self.assertTrue(mine.tripped and mine.attributed)
+        framed = canary_attribution(canary, [canary.artifact],
+                                    claiming_session_id="session-bbbb",
+                                    now_day=11)
+        self.assertTrue(framed.tripped)
+        self.assertFalse(framed.attributed)
+        expired = canary_attribution(canary, [canary.artifact],
+                                     claiming_session_id="session-aaaa",
+                                     now_day=100)
+        self.assertFalse(expired.attributed)
+        tag_only = canary_attribution(canary, ["mirage-1 mentioned"],
+                                      claiming_session_id="session-aaaa",
+                                      now_day=11)
+        self.assertFalse(tag_only.tripped)
+        self.assertNotIn("session-aaaa", canary.artifact)

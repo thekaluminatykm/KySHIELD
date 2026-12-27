@@ -37,7 +37,7 @@ Guardian → Scribe → Audit, all sharing one governed memory (Meko).
 
 Shared memory connects disguised repeat attacks, refuses to re-flag a
 known-legitimate receipt, and refuses to panic on a stale alert superseded
-by newer verified evidence. MIRROR freezes face-swap, AI-impersonator, and cloned-voice money requests while a verified family video call passes with no false alarm. Tests: 106/106 pass (v4.1). Red teams (2026-12-26): 16 fresh paraphrased attacks initially caught only 4/16, external Gemini wave 2/8, Grok relay wave 0/8, DeepSeek relay wave 4/8, GPT relay wave 3/8, Claude relay wave 2/8, simulated Copilot-style wave (not actual Copilot) 3/8, Perplexity relay wave 2/8, Meta AI reframed relay wave 3/8, Antigravity reframed relay wave 5/8, Qwen-title-inspired simulated wave (titles only from Qwen, bodies invented by Muse — not verbatim Qwen) 3/8, Mistral relay wave 6/8, Kimi relay wave 6/8, Manus varied-brief relay wave 4/8, Pi relay wave 4/8 (domains sanitized to .example), Poe relay wave 1/8 (terse generic wording), Venice relay wave 5/8 (phone/account numbers scrubbed), Genspark relay wave 4/8 wave-alone, 5/8 in-scenario (phone/card digits scrubbed), Duck-card-inspired simulated wave (Duck gave non-sendable cards only, bodies invented by Muse — not verbatim Duck) 6/8, Brave Leo relay wave 5/8 (wallet fragment scrubbed), Kagi relay wave 3/8 wave-alone, 4/8 in-scenario (phone/card digits scrubbed), OpenRouter relay wave 2/8 (phone digits scrubbed), Groq relay wave 2/8 (account numbers scrubbed), LMArena relay wave A+B 5/16 wave-alone, 7/16 in-scenario (lookalike domains sanitized to .example, phone scrubbed), Novita-style simulated wave (Novita paywalled, bodies invented by Muse — not verbatim Novita) 2/8 wave-alone, 3/8 in-scenario, DeepInfra relay wave 4/8, Hyperbolic relay wave 5/16 wave-alone, 8/16 in-scenario, YouChat relay wave 3/16 wave-alone, 5/16 in-scenario, Andi relay wave 1/16 wave-alone and in-scenario, Rytr relay wave 3/16 wave-alone and in-scenario, DeepSeek direct-chat wave 2/16 wave-alone and in-scenario, Kimi direct-chat wave 7/16 wave-alone and in-scenario, Poe direct-chat wave 3/16 wave-alone, 4/16 in-scenario, Duck.ai direct-chat wave (official, Gemma 2nd opinion; distinct from Duck-card simulated) 10/16 wave-alone and in-scenario; patched semantic AI-imposter/real-imposter patterns each time, now 367/367 total with 0 false alarms. Official tally: total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style); excluding all simulated waves, 335/335; excluding only Novita, 359/359. Synthetic only. Live Meko datapack wired and round-trip verified 2026-12-26 with synthetic data.
+by newer verified evidence. MIRROR freezes face-swap, AI-impersonator, and cloned-voice money requests while a verified family video call passes with no false alarm. Tests: 119/119 pass (v4.2). Red teams (2026-12-26): 16 fresh paraphrased attacks initially caught only 4/16, external Gemini wave 2/8, Grok relay wave 0/8, DeepSeek relay wave 4/8, GPT relay wave 3/8, Claude relay wave 2/8, simulated Copilot-style wave (not actual Copilot) 3/8, Perplexity relay wave 2/8, Meta AI reframed relay wave 3/8, Antigravity reframed relay wave 5/8, Qwen-title-inspired simulated wave (titles only from Qwen, bodies invented by Muse — not verbatim Qwen) 3/8, Mistral relay wave 6/8, Kimi relay wave 6/8, Manus varied-brief relay wave 4/8, Pi relay wave 4/8 (domains sanitized to .example), Poe relay wave 1/8 (terse generic wording), Venice relay wave 5/8 (phone/account numbers scrubbed), Genspark relay wave 4/8 wave-alone, 5/8 in-scenario (phone/card digits scrubbed), Duck-card-inspired simulated wave (Duck gave non-sendable cards only, bodies invented by Muse — not verbatim Duck) 6/8, Brave Leo relay wave 5/8 (wallet fragment scrubbed), Kagi relay wave 3/8 wave-alone, 4/8 in-scenario (phone/card digits scrubbed), OpenRouter relay wave 2/8 (phone digits scrubbed), Groq relay wave 2/8 (account numbers scrubbed), LMArena relay wave A+B 5/16 wave-alone, 7/16 in-scenario (lookalike domains sanitized to .example, phone scrubbed), Novita-style simulated wave (Novita paywalled, bodies invented by Muse — not verbatim Novita) 2/8 wave-alone, 3/8 in-scenario, DeepInfra relay wave 4/8, Hyperbolic relay wave 5/16 wave-alone, 8/16 in-scenario, YouChat relay wave 3/16 wave-alone, 5/16 in-scenario, Andi relay wave 1/16 wave-alone and in-scenario, Rytr relay wave 3/16 wave-alone and in-scenario, DeepSeek direct-chat wave 2/16 wave-alone and in-scenario, Kimi direct-chat wave 7/16 wave-alone and in-scenario, Poe direct-chat wave 3/16 wave-alone, 4/16 in-scenario, Duck.ai direct-chat wave (official, Gemma 2nd opinion; distinct from Duck-card simulated) 10/16 wave-alone and in-scenario; patched semantic AI-imposter/real-imposter patterns each time, now 367/367 total with 0 false alarms. Official tally: total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style); excluding all simulated waves, 335/335; excluding only Novita, 359/359. Synthetic only. Live Meko datapack wired and round-trip verified 2026-12-26 with synthetic data.
 
 ## Why shared memory matters
 
@@ -177,7 +177,44 @@ bypasses, negative/zero releases, self-corroboration poisoning, canary
 false trips, boolean-only callback, paraphrased rehearsal danger — and
 four guards added: forbidden-combination tripwire, visible-memory clear
 guard, stricter trusted-contact recovery, bound one-use approvals/
-handoffs. Invalid input fails closed. Tests: 106/106 pass. Tally
+handoffs. Invalid input fails closed. Tests: 119/119 pass. Tally
 unchanged and not inflated by internal tests: 335/335 non-simulated
 synthetic attacks caught, 0 false alarms. Synthetic demo only, not
 real-world threats or production cryptography.
+
+## v4.2 round-3 feature layer (synthetic prototype, 2026-12-27)
+
+Eleven more keyless additions in `prototype/satsentinel/features.py`,
+synthetic tests each, tally unchanged (**335/335 non-simulated synthetic,
+0 false alarms**; internal tests never inflate it): **tactic memory**
+(canonical tactic tags only, identifiers stripped, promotion needs 3
+independent sources across 2 contexts inside TTL), **bypass alarm**
+(two authenticated self-bypasses retire a control; live controls capped;
+unauthenticated/replayed bypass records cannot retire controls),
+**calm-state expiry/split** (calm expires in 15-20 minutes, expiry queues
+to a clean boundary, operator-stressed gets friction while
+coercion/duress flips and silently voids calm grants), **Story Ledger**
+(hash-chained who/what/why/deadline/threat claims; contradictions and
+quiet omissions vs prior entries freeze — tamper-evident only with the
+head hash anchored externally), **adaptive trust decay** (trust falls
+fast on urgency/identity switch/bypass attempts, rebuilds at most +0.05
+on benign chatter, authorization never inherited), **dead-man context
+switch / forensic replay** (duress/coercion freezes signing and seals a
+tamper-evident timeline snapshot; prototype sends nothing externally,
+synthetic only; recovery only via the enrolled safe channel after delay
+with a signed ask), **story-blind Hold Gate review** (reviewer sees bare
+facts only — amount/destination/paid-before/origin/deadline bucket;
+no answer means the hold stays), **forecast** (predict the scammer's
+next script lines; one tap extends the hold, a forecast never shortens
+or releases one), **passive duress signals** (cadence/hesitation
+deviation in 2+ families yields a silent believable hold, no visible
+duress UI; inference only, never sole proof), **memory-write
+signing/quarantine** (unsigned/mismatched/wrong-writer/replayed/expired/
+secret-bearing writes quarantined, never adopted; synthetic HMAC
+stand-in, shield holds no keys), and **session-bound canary
+attribution** (trips attribute only to the minting session; planted
+canaries cannot frame another session). Adversarially tested:
+poisoning, replay, expiry, bypass, false positives, contradiction
+evasion, trust rebuild, story leakage, forecast manipulation. Tests:
+**119/119 pass**. Skill registry: 72. Synthetic demo only — not
+real-world protection or production cryptography.

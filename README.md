@@ -21,7 +21,7 @@ Human team **KY SENTINEL**: Ky (leader) + Meagan (vice president). Bot commander
 | Repeats recognized | **241** | 0 |
 | False alarms | **0** | 1 |
 
-Tests: **106/106 pass** (v4.1). Official tally: 367 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **335/335**; excluding only Novita, 359/359. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
+Tests: **119/119 pass** (v4.2). Official tally: 367 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **335/335**; excluding only Novita, 359/359. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
 
 ## v3.9 feature layer (synthetic prototype, 2026-12-27)
 
@@ -67,6 +67,43 @@ stricter trusted-contact recovery, and bound one-use approvals/handoffs.
 Invalid input fails closed. Tally unchanged and not inflated by internal
 tests: **335/335 non-simulated synthetic, 0 false alarms**. Synthetic
 demo only — not real-world protection or production cryptography.
+
+## v4.2 round-3 feature layer (synthetic prototype, 2026-12-27)
+
+Eleven more keyless additions in `prototype/satsentinel/features.py`,
+synthetic tests each, tally unchanged (**335/335 non-simulated synthetic,
+0 false alarms**; internal tests never inflate it): **tactic memory**
+(canonical tactic tags only, identifiers stripped, promotion needs 3
+independent sources across 2 contexts inside TTL), **bypass alarm**
+(two authenticated self-bypasses retire a control; live controls capped;
+unauthenticated/replayed bypass records cannot retire controls),
+**calm-state expiry/split** (calm expires in 15-20 minutes, expiry queues
+to a clean boundary, operator-stressed gets friction while
+coercion/duress flips and silently voids calm grants), **Story Ledger**
+(hash-chained who/what/why/deadline/threat claims; contradictions and
+quiet omissions vs prior entries freeze — tamper-evident only with the
+head hash anchored externally), **adaptive trust decay** (trust falls
+fast on urgency/identity switch/bypass attempts, rebuilds at most +0.05
+on benign chatter, authorization never inherited), **dead-man context
+switch / forensic replay** (duress/coercion freezes signing and seals a
+tamper-evident timeline snapshot; prototype sends nothing externally,
+synthetic only; recovery only via the enrolled safe channel after delay
+with a signed ask), **story-blind Hold Gate review** (reviewer sees bare
+facts only — amount/destination/paid-before/origin/deadline bucket;
+no answer means the hold stays), **forecast** (predict the scammer's
+next script lines; one tap extends the hold, a forecast never shortens
+or releases one), **passive duress signals** (cadence/hesitation
+deviation in 2+ families yields a silent believable hold, no visible
+duress UI; inference only, never sole proof), **memory-write
+signing/quarantine** (unsigned/mismatched/wrong-writer/replayed/expired/
+secret-bearing writes quarantined, never adopted; synthetic HMAC
+stand-in, shield holds no keys), and **session-bound canary
+attribution** (trips attribute only to the minting session; planted
+canaries cannot frame another session). Adversarially tested:
+poisoning, replay, expiry, bypass, false positives, contradiction
+evasion, trust rebuild, story leakage, forecast manipulation. Tests:
+**119/119 pass**. Skill registry: 72. Synthetic demo only — not
+real-world protection or production cryptography.
 
 ## Setup
 

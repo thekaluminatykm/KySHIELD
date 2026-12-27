@@ -529,3 +529,39 @@ The red-team tally is unchanged and NOT inflated by internal tests:
 
 Tests: **106/106 pass** (63 scenario/skill + 9 v3.9 + 15 v4.0 + 19 v4.1
 adversarial feature tests). Skill registry: 61.
+
+## v4.2 round-3 feature layer (synthetic prototype, 2026-12-27)
+
+Eleven more keyless additions in `prototype/satsentinel/features.py`,
+synthetic tests each, tally unchanged (**335/335 non-simulated synthetic,
+0 false alarms**; internal tests never inflate it): **tactic memory**
+(canonical tactic tags only, identifiers stripped, promotion needs 3
+independent sources across 2 contexts inside TTL), **bypass alarm**
+(two authenticated self-bypasses retire a control; live controls capped;
+unauthenticated/replayed bypass records cannot retire controls),
+**calm-state expiry/split** (calm expires in 15-20 minutes, expiry queues
+to a clean boundary, operator-stressed gets friction while
+coercion/duress flips and silently voids calm grants), **Story Ledger**
+(hash-chained who/what/why/deadline/threat claims; contradictions and
+quiet omissions vs prior entries freeze — tamper-evident only with the
+head hash anchored externally), **adaptive trust decay** (trust falls
+fast on urgency/identity switch/bypass attempts, rebuilds at most +0.05
+on benign chatter, authorization never inherited), **dead-man context
+switch / forensic replay** (duress/coercion freezes signing and seals a
+tamper-evident timeline snapshot; prototype sends nothing externally,
+synthetic only; recovery only via the enrolled safe channel after delay
+with a signed ask), **story-blind Hold Gate review** (reviewer sees bare
+facts only — amount/destination/paid-before/origin/deadline bucket;
+no answer means the hold stays), **forecast** (predict the scammer's
+next script lines; one tap extends the hold, a forecast never shortens
+or releases one), **passive duress signals** (cadence/hesitation
+deviation in 2+ families yields a silent believable hold, no visible
+duress UI; inference only, never sole proof), **memory-write
+signing/quarantine** (unsigned/mismatched/wrong-writer/replayed/expired/
+secret-bearing writes quarantined, never adopted; synthetic HMAC
+stand-in, shield holds no keys), and **session-bound canary
+attribution** (trips attribute only to the minting session; planted
+canaries cannot frame another session). Adversarially tested:
+poisoning, replay, expiry, bypass, false positives, contradiction
+evasion, trust rebuild, story leakage, forecast manipulation. Tests: **119/119 pass** (63 scenario/skill + 9 v3.9 + 15 v4.0 + 19 v4.1 + 13 v4.2). Skill registry: 72. Synthetic demo only — not
+real-world protection or production cryptography.

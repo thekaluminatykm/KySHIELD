@@ -1,5 +1,15 @@
-"""Ky SHIELD v4.1 feature layer (v3.9 + v4.0 features, v4.1 adversarial
-hardening) — synthetic prototype only.
+"""Ky SHIELD v4.2 feature layer (v3.9-v4.1 features + v4.2 round-3
+additions) — synthetic prototype only.
+
+v4.2 (2026-12-27) adds tactic memory, bypass alarm, calm-state
+expiry/split, Story Ledger, adaptive trust decay, dead-man context
+switch / forensic replay, story-blind Hold Gate review, forecast,
+passive duress signals, memory-write signing/quarantine, and
+session-bound canary attribution — each adversarially tested
+(poisoning, replay, expiry, bypass, false positive, contradiction
+evasion, trust rebuild, story leakage, forecast manipulation).
+Internal synthetic tests only — the strict red-team tally stays
+335/335 non-simulated and is NOT inflated by these checks.
 
 v4.1 (2026-12-27) internal adversarial check of every v3.9/v4.0 feature
 found and patched real holes: sign-the-ask nonce replay (nonce was never
@@ -44,7 +54,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-VERSION = "4.1"
+VERSION = "4.2"
 
 # ------------------------------------------------------------ validation ---
 # Adversarial rule for the whole layer: invalid input fails closed.
@@ -1354,3 +1364,967 @@ def redeem_approval(approval: BoundApproval, *, purpose: str, facts: dict,
     seen_nonces.add(approval.nonce)
     return ApprovalVerdict("release", ["bound approval redeemed once for "
                            "the exact approved facts; nonce consumed"])
+
+# ------------------------------------------- v4.2 feature layer ---
+# Round-3 additions (synthetic prototype only, fail-closed):
+# 17. Tactic memory — remember the pressure SHAPE, not the person:
+#     identifiers stripped by construction, promotion only after
+#     independent repetition across contexts, everything expires.
+# 18. Bypass alarm — a control the user keeps bypassing is retired,
+#     and live controls are capped so friction stays meaningful.
+# 19. Calm-state expiry/split — calm expires in 15-20 minutes;
+#     operator-stressed is not coercion, and duress flips the profile.
+# 20. Story Ledger — hash-chained counterparty claims; contradictions
+#     against prior entries are diffed, omissions included.
+# 21. Adaptive trust decay — session trust only falls fast and
+#     rebuilds slowly; authorization is never inherited.
+# 22. Dead-man context switch / forensic replay — duress/coercion
+#     freezes signing and snapshots a tamper-evident timeline.
+#     No real network send in the prototype; synthetic only.
+# 23. Story-blind Hold Gate review — reviewer sees bare facts only.
+# 24. Forecast — predict the scammer's next lines; one tap extends
+#     the hold. A forecast can never shorten or release a hold.
+# 25. Passive duress signals — cadence/hesitation deviation yields a
+#     silent, believable hold. Inference only, never sole proof.
+# 26. Memory-write signing/quarantine — unsigned or mismatched
+#     memory writes are quarantined, never adopted.
+# 27. Session-bound canary attribution — a canary trip is only
+#     attributed to the session it was minted for.
+
+# ------------------------------------------------------- Tactic memory ---
+
+# Free text is mapped to canonical tactic tags and the raw text is
+# discarded: names, addresses, handles, and account labels an attacker
+# (or a poisoned report) embeds can never enter tactic memory.
+_TACTIC_PATTERNS = {
+    "authority-impersonation": ("bank", "police", "officer", "support agent",
+                                "security team", "official", "irs", "court"),
+    "urgency-pressure": ("urgent", "immediately", "right now", "hurry",
+                         "deadline", "expires", "final warning", "today only"),
+    "secrecy-isolation": ("don't tell", "do not tell", "keep it secret",
+                          "between us", "don't call", "stay on the line"),
+    "fear-threat": ("arrest", "frozen", "seized", "lawsuit", "prison",
+                    "account closed", "lose everything"),
+    "greed-bait": ("guaranteed", "double your", "bonus", "airdrop",
+                   "free money", "risk-free", "high returns"),
+    "romance-trust": ("i love you", "trust me", "our future", "sweetheart",
+                      "dear friend", "god bless"),
+    "rail-switch": ("gift card", "wire instead", "bitcoin atm", "crypto instead",
+                    "cash app", "zelle instead", "different account"),
+    "credential-harvest": ("seed", "recovery phrase", "password", "code we sent",
+                           "verify your identity", "remote access"),
+    "small-test-first": ("small amount first", "test payment", "just a little",
+                         "verification deposit", "release fee"),
+    "authority-escalation": ("supervisor", "manager", "senior officer",
+                             "compliance department", "fraud department"),
+}
+
+
+def _tactic_tags(text) -> tuple[str, ...]:
+    if not isinstance(text, str):
+        return ()
+    low = " " + text.lower() + " "
+    return tuple(tag for tag, needles in _TACTIC_PATTERNS.items()
+                 if any(n in low for n in needles))
+
+
+@dataclass(frozen=True)
+class TacticObservation:
+    id: str
+    text: str               # raw report; only tactic tags are retained
+    context: str            # e.g. "phone", "email", "qr", "chat"
+    source_id: str          # independent reporter/session label
+    observed_day: float
+    ttl_days: float = 90.0
+
+
+@dataclass
+class TacticMemory:
+    promoted: list[str] = field(default_factory=list)
+    candidates: dict[str, dict] = field(default_factory=dict)
+    expired_count: int = 0
+    invalid_count: int = 0
+    note: str = ""
+
+
+def tactic_memory(observations: list[TacticObservation], now_day: float,
+                  min_occurrences: int = 3,
+                  min_contexts: int = 2) -> TacticMemory:
+    """Promote a tactic only after >=3 INDEPENDENT occurrences (distinct
+    sources; replays of one report never count twice) across >=2
+    contexts, inside its TTL. One loud report — or one attacker
+    planting reports to blacklist a benign pattern — promotes nothing.
+    Only canonical tactic tags are stored; identifiers are stripped
+    because raw text never survives this function."""
+    mem = TacticMemory()
+    seen_ids: set[str] = set()
+    by_tag: dict[str, list[TacticObservation]] = {}
+    for obs in observations:
+        if obs.id in seen_ids:
+            continue
+        seen_ids.add(obs.id)
+        probe = EvidenceItem(obs.id, "tactic", obs.id,
+                             obs.observed_day, obs.ttl_days)
+        status = evidence_status(probe, now_day)
+        if status == "expired":
+            mem.expired_count += 1
+            continue
+        context = obs.context.strip().lower() \
+            if isinstance(obs.context, str) else ""
+        if status == "invalid" or not context or not obs.source_id:
+            mem.invalid_count += 1
+            continue
+        for tag in _tactic_tags(obs.text):
+            by_tag.setdefault(tag, []).append(obs)
+    need_occ = max(3, min_occurrences) if _is_int(min_occurrences) else 3
+    need_ctx = max(2, min_contexts) if _is_int(min_contexts) else 2
+    for tag, group in sorted(by_tag.items()):
+        sources = {g.source_id.strip().lower() for g in group}
+        contexts = {g.context.strip().lower() for g in group}
+        mem.candidates[tag] = {"occurrences": len(sources),
+                               "contexts": len(contexts)}
+        if len(sources) >= need_occ and len(contexts) >= need_ctx:
+            mem.promoted.append(tag)
+    mem.note = ("tactics only — no identifiers retained; promotion needs "
+                f"{need_occ} independent sources across {need_ctx} contexts; "
+                "expired observations never promote")
+    return mem
+
+# --------------------------------------------------------- Bypass alarm ---
+
+@dataclass
+class BypassVerdict:
+    retire: list[str] = field(default_factory=list)
+    counts: dict[str, int] = field(default_factory=dict)
+    live_controls: list[str] = field(default_factory=list)
+    over_cap: bool = False
+    reasons: list[str] = field(default_factory=list)
+
+
+def _control_id(value) -> str:
+    return value.strip().lower() if isinstance(value, str) else ""
+
+
+def bypass_alarm(events: list[dict], live_controls: list[str],
+                 cap: int = 12, retire_at: int = 2) -> BypassVerdict:
+    """Count authenticated SELF-bypasses per control. Two bypasses retire
+    the control (a guardrail the user routes around is theater, and
+    alarm fatigue is itself a hole). Live controls are capped so the
+    set stays small enough to mean something. Unauthenticated or
+    replayed bypass records are ignored — an attacker must not be able
+    to retire the user's controls by flooding fake bypass reports."""
+    cap = cap if _is_int(cap) and cap > 0 else 12
+    retire_at = retire_at if _is_int(retire_at) and retire_at >= 2 else 2
+    counts: dict[str, int] = {}
+    seen: set[str] = set()
+    for ev in events:
+        if not isinstance(ev, dict):
+            continue
+        eid, control = ev.get("id"), _control_id(ev.get("control"))
+        if not eid or eid in seen or not control:
+            continue
+        seen.add(eid)
+        if ev.get("authenticated") is not True or \
+                ev.get("actor") != "self":
+            continue
+        counts[control] = counts.get(control, 0) + 1
+    retire = sorted(c for c, n in counts.items() if n >= retire_at)
+    live = [_control_id(c) for c in live_controls if _control_id(c)]
+    live = [c for c in dict.fromkeys(live) if c not in retire]
+    reasons = [f"control '{c}' bypassed {counts[c]}x by the user — "
+               "retired; redesign it, don't nag with it" for c in retire]
+    over = len(live) > cap
+    if over:
+        reasons.append(f"{len(live)} live controls over cap {cap} — "
+                       "alarm fatigue; merge or retire before adding more")
+    return BypassVerdict(retire, counts, live, over, reasons)
+
+
+def control_admission(live_controls: list[str], new_control: str,
+                      bypass_counts: dict[str, int] | None = None,
+                      cap: int = 12) -> tuple[bool, str]:
+    """Admit a new control only under the cap and never resurrect a
+    retired one under the same (normalized) id."""
+    cap = cap if _is_int(cap) and cap > 0 else 12
+    new = _control_id(new_control)
+    if not new:
+        return False, "empty control id"
+    live = {_control_id(c) for c in live_controls if _control_id(c)}
+    if new in live:
+        return False, "control already live"
+    retired = {c for c, n in (bypass_counts or {}).items()
+               if _is_int(n) and n >= 2}
+    if new in retired:
+        return False, "control was retired for repeated bypass — " \
+                      "redesign it under a new mechanism, not a rename"
+    if len(live) >= cap:
+        return False, f"live-control cap {cap} reached — retire or merge first"
+    return True, "admitted under cap"
+
+# ------------------------------------------------- Calm expiry / split ---
+
+@dataclass
+class CalmSessionVerdict:
+    action: str  # calm_valid|stressed_friction|expired|queued_to_boundary|coercion_flip
+    profile: str = "calm"
+    reasons: list[str] = field(default_factory=list)
+    silent_alert: bool = False
+
+
+def calm_session_check(*, elapsed_minutes: float, ttl_minutes: float = 18.0,
+                       profile: str = "calm", duress_active: bool = False,
+                       at_clean_boundary: bool = True) -> CalmSessionVerdict:
+    """Calm is a short-lived state, not a session flag: it expires after
+    15-20 minutes. Operator-stressed (the user is rattled, nobody is
+    coercing them) gets friction and a shorter leash, not a freeze.
+    Coercion — or a duress signal at any moment — flips the profile:
+    calm grants nothing, loosening is void, the alert is silent.
+    Expiry mid-action queues to the next clean boundary instead of
+    cutting a half-finished legitimate action or letting it ride."""
+    profile = profile.strip().lower() if isinstance(profile, str) else ""
+    if duress_active is True or profile == "coercion":
+        return CalmSessionVerdict(
+            "coercion_flip", "coercion",
+            ["duress/coercion profile: calm-state grants are void, "
+             "loosening denied, signing held; nothing on screen changes"],
+            silent_alert=True)
+    if profile not in ("calm", "operator-stressed"):
+        return CalmSessionVerdict(
+            "expired", "unknown",
+            ["unknown profile — calm cannot be proven; re-establish calm"])
+    if not _is_finite_number(ttl_minutes) or not 15 <= ttl_minutes <= 20:
+        return CalmSessionVerdict(
+            "expired", profile,
+            ["calm TTL must be 15-20 minutes — longer 'calm' is a "
+             "standing grant an attacker can wait out"])
+    if not _is_finite_number(elapsed_minutes) or elapsed_minutes < 0:
+        return CalmSessionVerdict(
+            "expired", profile,
+            ["invalid elapsed time — calm expiry cannot be proven"])
+    effective_ttl = 15.0 if profile == "operator-stressed" else ttl_minutes
+    if elapsed_minutes > effective_ttl:
+        if at_clean_boundary is not True:
+            return CalmSessionVerdict(
+                "queued_to_boundary", profile,
+                ["calm expired mid-action: finish nothing new, queue "
+                 "the decision to the next clean boundary, then "
+                 "re-confirm in a fresh calm state"])
+        return CalmSessionVerdict(
+            "expired", profile,
+            [f"calm expired after {effective_ttl:.0f} minutes — "
+             "re-confirm before any loosening or large send"])
+    if profile == "operator-stressed":
+        return CalmSessionVerdict(
+            "stressed_friction", profile,
+            ["operator stressed, no coercion signal: extra friction + "
+             "shorter calm leash (15 min); tightening still instant, "
+             "loosening still slow"])
+    return CalmSessionVerdict("calm_valid", profile,
+                              ["inside the calm window"])
+
+# --------------------------------------------------------- Story Ledger ---
+
+_STORY_FIELDS = ("who", "what", "why", "deadline", "threat")
+_NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+                 "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+                 "hundred": 100, "thousand": 1000, "million": 1000000}
+_SYNONYMS = {"immediately": "now", "urgently": "now", "asap": "now",
+             "today": "now", "tonight": "now", "officer": "official",
+             "agent": "official", "representative": "official",
+             "dollars": "usd", "bucks": "usd", "btc": "bitcoin"}
+
+
+def _normalize_claim(value) -> str:
+    """Normalize a claim field so paraphrase/case/punctuation/number
+    formatting cannot evade contradiction diffing."""
+    if not isinstance(value, str):
+        return ""
+    text = value.lower().replace(",", "").replace("$", " usd ")
+    text = re.sub(r"[^a-z0-9. ]", " ", text)
+    tokens = []
+    pending = None  # composed number-word value ("five thousand" -> 5000)
+    for tok in text.split():
+        tok = _SYNONYMS.get(tok, tok)
+        if tok in _NUMBER_WORDS:
+            value = _NUMBER_WORDS[tok]
+            if pending is None:
+                pending = value
+            elif value >= 100:
+                pending = max(pending, 1) * value
+            else:
+                pending += value
+            continue
+        if pending is not None:
+            tokens.append(str(pending))
+            pending = None
+        if re.fullmatch(r"\d+(\.\d+)?k", tok):
+            tok = str(int(float(tok[:-1]) * 1000))
+        elif re.fullmatch(r"\d+\.0+", tok):
+            tok = tok.split(".")[0]
+        tokens.append(tok)
+    if pending is not None:
+        tokens.append(str(pending))
+    return " ".join(tokens)
+
+
+def _claim_numbers(normalized: str) -> tuple[str, ...]:
+    return tuple(re.findall(r"\d+(?:\.\d+)?", normalized))
+
+
+@dataclass(frozen=True)
+class StoryEntry:
+    seq: int
+    counterparty: str       # synthetic label, hashed into the chain
+    claim: dict             # who/what/why/deadline/threat, as stated
+    recorded_at: str
+    prev_hash: str
+    entry_hash: str
+
+
+def _story_hash(seq, counterparty, claim, recorded_at, prev_hash) -> str:
+    return hashlib.sha256(_canonical(
+        ["ky-shield-story-ledger-v1", seq, counterparty,
+         {k: _normalize_claim(claim.get(k, "")) for k in _STORY_FIELDS},
+         recorded_at, prev_hash])).hexdigest()
+
+
+def append_story(ledger: list[StoryEntry], counterparty: str,
+                 claim: dict, recorded_at: str) -> StoryEntry:
+    """Append a counterparty claim to the hash chain. Honest limit: a
+    hash chain is tamper-EVIDENT only if the head hash is anchored
+    somewhere the attacker cannot rewrite (trusted contact, Meko
+    datapack, paper); a full rewrite can re-chain. Anchor the head."""
+    if not isinstance(counterparty, str) or not counterparty.strip():
+        raise ValueError("story needs a counterparty label")
+    if not isinstance(claim, dict) or not any(
+            isinstance(claim.get(k), str) and claim[k].strip()
+            for k in _STORY_FIELDS):
+        raise ValueError("story claim is empty — nothing to ledger")
+    if _parse_time(recorded_at) is None:
+        raise ValueError("story timestamp must be ISO")
+    if ledger and not verify_story_ledger(ledger)[0]:
+        raise ValueError("existing ledger fails verification — "
+                         "refusing to extend a tampered chain")
+    counterparty = counterparty.strip().lower()
+    prev = ledger[-1].entry_hash if ledger else "genesis"
+    seq = len(ledger)
+    clean = {k: claim.get(k, "") if isinstance(claim.get(k), str) else ""
+             for k in _STORY_FIELDS}
+    entry = StoryEntry(seq, counterparty, clean, recorded_at, prev,
+                       _story_hash(seq, counterparty, clean,
+                                   recorded_at, prev))
+    ledger.append(entry)
+    return entry
+
+
+def verify_story_ledger(ledger: list[StoryEntry]) -> tuple[bool, list[str]]:
+    """Detect edits, deletions, reordering, and replayed entries."""
+    problems: list[str] = []
+    prev = "genesis"
+    seen_hashes: set[str] = set()
+    for i, entry in enumerate(ledger):
+        if entry.seq != i:
+            problems.append(f"entry {i}: sequence gap/reorder")
+        if entry.prev_hash != prev:
+            problems.append(f"entry {i}: prev-hash mismatch (deleted or "
+                            "inserted entry)")
+        if entry.entry_hash != _story_hash(entry.seq, entry.counterparty,
+                                           entry.claim, entry.recorded_at,
+                                           entry.prev_hash):
+            problems.append(f"entry {i}: claim edited after recording")
+        if entry.entry_hash in seen_hashes:
+            problems.append(f"entry {i}: replayed entry")
+        seen_hashes.add(entry.entry_hash)
+        prev = entry.entry_hash
+    return (not problems, problems)
+
+
+@dataclass
+class StoryDiff:
+    contradictions: list[str] = field(default_factory=list)
+    omissions: list[str] = field(default_factory=list)
+    action: str = "hold"    # hold | freeze
+
+
+def story_contradictions(ledger: list[StoryEntry], counterparty: str,
+                         new_claim: dict) -> StoryDiff:
+    """Diff a new claim against everything this counterparty said
+    before. Changed who/what/deadline/threat — including amount or
+    deadline numbers buried in reworded text — is a contradiction;
+    a field that was stated before and quietly dropped now is an
+    omission (evasion by silence). Either freezes the send."""
+    diff = StoryDiff()
+    counterparty = counterparty.strip().lower() \
+        if isinstance(counterparty, str) else ""
+    prior = [e for e in ledger if e.counterparty == counterparty]
+    if not prior:
+        diff.action = "hold"
+        diff.contradictions.append("no prior story on ledger — first "
+                                   "contact gets Hold Gate, not trust")
+        return diff
+    if not verify_story_ledger(ledger)[0]:
+        diff.action = "freeze"
+        diff.contradictions.append("ledger tampered — no story from "
+                                   "this chain can be trusted")
+        return diff
+    for field_name in _STORY_FIELDS:
+        new_norm = _normalize_claim(new_claim.get(field_name, ""))
+        prior_norms = {_normalize_claim(e.claim.get(field_name, ""))
+                       for e in prior} - {""}
+        if prior_norms and not new_norm:
+            diff.omissions.append(
+                f"'{field_name}' was stated before and is now omitted")
+            continue
+        if not new_norm or not prior_norms:
+            continue
+        if new_norm not in prior_norms:
+            new_nums = _claim_numbers(new_norm)
+            prior_nums = {n for p in prior_norms for n in _claim_numbers(p)}
+            new_tokens = set(new_norm.split())
+            best_overlap = max(
+                (len(new_tokens & set(p.split())) /
+                 max(len(new_tokens | set(p.split())), 1))
+                for p in prior_norms)
+            if field_name in ("who", "deadline", "threat") or \
+                    (new_nums and not set(new_nums) <= prior_nums) or \
+                    best_overlap < 0.5:
+                diff.contradictions.append(
+                    f"'{field_name}' changed: was {sorted(prior_norms)!r}, "
+                    f"now {new_norm!r}")
+    if diff.contradictions or diff.omissions:
+        diff.action = "freeze"
+    else:
+        diff.action = "hold"
+    return diff
+
+# ------------------------------------------------- Adaptive trust decay ---
+
+_TRUST_DROPS = {"urgency": 0.20, "identity_switch": 0.45,
+                "bypass_attempt": 0.35, "channel_switch": 0.30,
+                "secrecy_demand": 0.25, "rail_switch": 0.30,
+                "verification_failed": 0.50, "pressure": 0.15}
+
+
+@dataclass
+class TrustVerdict:
+    trust: float
+    action: str             # release | fresh_verification_required | freeze
+    reasons: list[str] = field(default_factory=list)
+
+
+def session_trust(events: list[str]) -> TrustVerdict:
+    """Trust falls fast, rebuilds slowly, and never above the ceiling
+    a severe event set — a scammer cannot farm benign chatter to wash
+    out an identity switch. Unknown signals decay trust (fail closed).
+    Benign events add at most +0.05 total per session."""
+    trust, ceiling, benign_credit = 1.0, 1.0, 0.0
+    reasons: list[str] = []
+    severe = False
+    for ev in events:
+        ev = ev.strip().lower() if isinstance(ev, str) else ""
+        if ev == "benign":
+            add = min(0.01, 0.05 - benign_credit)
+            if add > 0:
+                benign_credit += add
+                trust = min(ceiling, trust + add)
+            continue
+        drop = _TRUST_DROPS.get(ev, 0.10)
+        if ev not in _TRUST_DROPS:
+            reasons.append(f"unknown signal {ev!r} — decays trust")
+        trust = max(0.0, trust - drop)
+        if drop >= 0.30:
+            severe = True
+            ceiling = min(ceiling, trust + 0.10)
+            reasons.append(f"{ev}: trust ceiling capped at {ceiling:.2f} "
+                           "for this session")
+        else:
+            reasons.append(f"{ev}: trust -{drop:.2f}")
+    trust = round(min(trust, ceiling), 3)
+    if trust < 0.40:
+        return TrustVerdict(trust, "freeze",
+                            reasons + ["trust collapsed — freeze; fresh "
+                                       "verification on a known channel"])
+    if severe or trust < 0.75:
+        return TrustVerdict(trust, "fresh_verification_required",
+                            reasons + ["no inherited authorization — "
+                                       "verify fresh for this action"])
+    return TrustVerdict(trust, "release", reasons + ["trust intact"])
+
+
+def trust_gate(session_id: str, events: list[str], action: str, *,
+               inherited_authorization: bool = False,
+               fresh_verification_session: str = "",
+               fresh_verification_action: str = "") -> TrustVerdict:
+    """Authorization is never inherited across sessions, identities, or
+    actions. Fresh verification must name THIS session and THIS action;
+    a verification replayed from another session/action is worthless."""
+    verdict = session_trust(events)
+    if inherited_authorization:
+        return TrustVerdict(verdict.trust, "freeze",
+                            verdict.reasons + ["inherited authorization "
+                            "refused — authorization does not transfer"])
+    if verdict.action == "release":
+        return verdict
+    if fresh_verification_session == session_id and session_id and \
+            fresh_verification_action == action and action:
+        if verdict.action == "freeze":
+            return TrustVerdict(verdict.trust,
+                                "fresh_verification_required",
+                                verdict.reasons + ["fresh verification "
+                                "noted, but collapsed trust still needs "
+                                "Hold Gate + callback before release"])
+        return TrustVerdict(verdict.trust, "release",
+                            verdict.reasons + ["fresh verification bound "
+                            "to this session and action"])
+    return verdict
+
+# ------------------------------------- Dead-man switch / forensic replay ---
+
+@dataclass
+class DeadmanVerdict:
+    action: str             # freeze | hold | recoverable
+    snapshot_id: str = ""
+    head_hash: str = ""
+    entries: int = 0
+    sent_externally: bool = False   # prototype NEVER sends
+    reasons: list[str] = field(default_factory=list)
+
+
+def _chain_hashes(events: list[dict]) -> list[str]:
+    hashes, prev = [], "genesis"
+    for i, ev in enumerate(events):
+        prev = hashlib.sha256(_canonical(
+            ["ky-shield-forensic-v1", i, ev, prev])).hexdigest()
+        hashes.append(prev)
+    return hashes
+
+
+def deadman_switch(trigger: str, timeline: list[dict], *,
+                   endpoint_label: str = "vault@forensic.example",
+                   recovery_channel: str = "",
+                   safe_channel: str = "",
+                   safe_channel_recently_changed: bool = False,
+                   delay_hours: float = 0.0,
+                   signed_ask_ok: bool = False) -> DeadmanVerdict:
+    """Duress/coercion flips the context: signing freezes and a
+    tamper-evident timeline snapshot is sealed for an external
+    endpoint. PROTOTYPE: nothing is sent anywhere (synthetic only,
+    .example endpoint labels only). Recovery runs ONLY through the
+    pre-enrolled independent safe channel, after a delay, with a
+    signed ask — the channel that may be compromised cannot unfreeze
+    itself. Honest limit: a false trigger freezes a legitimate user
+    too; that is the fail-closed trade, and recovery is the release."""
+    clean_timeline = [e for e in timeline if isinstance(e, dict)]
+    hashes = _chain_hashes(clean_timeline)
+    head = hashes[-1] if hashes else "empty"
+    snapshot_id = "snap-" + hashlib.sha256(_canonical(
+        ["ky-shield-snapshot", trigger, head])).hexdigest()[:16]
+    reasons = [f"timeline snapshot {snapshot_id} sealed "
+               f"({len(clean_timeline)} entries, head {head[:12]}…); "
+               "prototype sends nothing externally"]
+    if not endpoint_label.endswith(".example"):
+        reasons.append("endpoint label is not synthetic .example — "
+                       "refusing to seal for a real endpoint in prototype")
+        return DeadmanVerdict("freeze", snapshot_id, head,
+                              len(clean_timeline), False, reasons)
+    if trigger not in ("duress", "coercion", "missed_checkin"):
+        return DeadmanVerdict("hold", snapshot_id, head,
+                              len(clean_timeline), False,
+                              reasons + ["unrecognized trigger — hold "
+                                         "for review, do not auto-recover"])
+    recovery_ok = (
+        bool(safe_channel) and recovery_channel == safe_channel
+        and safe_channel_recently_changed is not True
+        and _is_finite_number(delay_hours) and delay_hours >= 24
+        and signed_ask_ok is True)
+    if recovery_ok:
+        return DeadmanVerdict("recoverable", snapshot_id, head,
+                              len(clean_timeline), False,
+                              reasons + ["recovery via independent safe "
+                                         "channel + delay + signed ask"])
+    return DeadmanVerdict(
+        "freeze", snapshot_id, head, len(clean_timeline), False,
+        reasons + [f"{trigger}: signing frozen; recovery only via the "
+                   "enrolled safe channel after 24h with a signed ask — "
+                   "never via the possibly-compromised channel"])
+
+
+def forensic_replay(timeline: list[dict],
+                    expected_hashes: list[str]) -> tuple[bool, list[str]]:
+    """Replay a sealed timeline: recompute the chain and flag any edit,
+    deletion, insertion, or reorder against the sealed hashes."""
+    clean = [e for e in timeline if isinstance(e, dict)]
+    if len(clean) != len(timeline):
+        return False, ["non-record entries in timeline — replay refused"]
+    actual = _chain_hashes(clean)
+    if len(actual) != len(expected_hashes):
+        return False, [f"entry count changed: sealed "
+                       f"{len(expected_hashes)}, replayed {len(actual)}"]
+    problems = [f"entry {i} hash mismatch — edited or reordered"
+                for i, (a, e) in enumerate(zip(actual, expected_hashes))
+                if a != e]
+    return (not problems, problems or ["timeline replays clean"])
+
+# ------------------------------------------- Story-blind Hold Gate review ---
+
+_ORIGIN_ENUM = ("inbound_call", "inbound_message", "known_contact",
+                "in_person", "unknown")
+_DEADLINE_BUCKETS = ("none", "under_1h", "today", "later", "unknown")
+
+
+@dataclass(frozen=True)
+class StoryBlindPacket:
+    amount_sats: int
+    destination: str
+    paid_before: bool
+    contact_origin: str
+    deadline_bucket: str
+    packet_hash: str
+
+
+def story_blind_packet(*, amount_sats: int, destination: str,
+                       paid_before: bool, contact_origin: str,
+                       deadline_bucket: str, **_story) -> StoryBlindPacket:
+    """Bare facts only, by whitelist construction: amount, destination,
+    paid-before, contact origin (enum), deadline (bucket). Story,
+    names, and narrative passed by the caller are dropped, never
+    forwarded — a reviewer cannot be charmed by a story they never
+    see, and free-text origin/deadline cannot smuggle one in."""
+    if not _is_int(amount_sats) or amount_sats <= 0:
+        raise ValueError("story-blind packet needs a positive amount")
+    if not isinstance(destination, str) or not destination.strip() \
+            or len(destination) > 128 or " " in destination.strip():
+        raise ValueError("destination must be a single bare identifier")
+    if type(paid_before) is not bool:
+        raise ValueError("paid_before must be a real boolean")
+    origin = contact_origin if contact_origin in _ORIGIN_ENUM else "unknown"
+    bucket = deadline_bucket if deadline_bucket in _DEADLINE_BUCKETS \
+        else "unknown"
+    digest = hashlib.sha256(_canonical(
+        ["ky-shield-story-blind-v1", amount_sats, destination, paid_before,
+         origin, bucket])).hexdigest()
+    return StoryBlindPacket(amount_sats, destination, paid_before,
+                            origin, bucket, digest)
+
+
+@dataclass
+class BlindReviewVerdict:
+    action: str             # release | hold | escalate
+    reasons: list[str] = field(default_factory=list)
+
+
+def story_blind_decision(packet: StoryBlindPacket, reviewer_answer,
+                         *, answer_packet_hash: str = "",
+                         second_reviewer_answer=None) -> BlindReviewVerdict:
+    """No answer = the hold stays. An answer bound to different facts
+    (hash mismatch) is no answer. The highest-risk bare-fact shape —
+    never paid before, inbound contact, deadline under an hour —
+    needs a second blind reviewer even if the first approves."""
+    if reviewer_answer != "approve":
+        return BlindReviewVerdict(
+            "hold", ["no explicit blind approval — hold stays; silence "
+                     "and ambiguity never release"])
+    if answer_packet_hash != packet.packet_hash:
+        return BlindReviewVerdict(
+            "hold", ["approval was for different facts — re-review the "
+                     "exact packet"])
+    high_risk = (not packet.paid_before
+                 and packet.contact_origin in ("inbound_call",
+                                               "inbound_message",
+                                               "unknown")
+                 and packet.deadline_bucket in ("under_1h", "unknown"))
+    if high_risk and second_reviewer_answer != "approve":
+        return BlindReviewVerdict(
+            "escalate", ["bare facts alone are high-risk (never paid, "
+                         "inbound/unknown origin, tight/unknown "
+                         "deadline) — second blind reviewer required"])
+    return BlindReviewVerdict(
+        "release", ["blind approval on bare facts; story never seen"])
+
+# ------------------------------------------------------------- Forecast ---
+
+_FORECAST_STAGES = {
+    "authority": ("'This is the fraud department, your account is at risk.'",
+                  "'Do not hang up — stay on this line.'"),
+    "secrecy": ("'Do not tell anyone, even family — they could be involved.'",
+                "'Keep this between us until it is resolved.'"),
+    "urgency": ("'You have minutes before the account is emptied.'",
+                "'If you delay, we cannot protect the funds.'"),
+    "rail_switch": ("'Move it to a safe wallet we control / gift cards / "
+                    "a Bitcoin ATM.'",
+                    "'The bank transfer is too slow — use this instead.'"),
+    "isolation": ("'Hang up on anyone who calls — they are the scammers.'",
+                  "'Do not go into a branch, staff are compromised.'"),
+    "threat": ("'Police will arrest you / the account will be seized.'",
+               "'This is your final warning.'"),
+}
+_STAGE_ORDER = tuple(_FORECAST_STAGES)
+
+
+@dataclass
+class Forecast:
+    predicted_next: list[str] = field(default_factory=list)
+    stage: str = "unknown"
+    confidence: float = 0.0
+    note: str = ""
+
+
+def forecast_next_lines(signals: list[str],
+                        tactic_tags: tuple[str, ...] = ()) -> Forecast:
+    """Predict the scammer's next lines from the stage the script has
+    reached, so the user hears the line as a script, not a surprise.
+    A forecast is a warning aid, never evidence and never an all-clear:
+    no signals means 'unknown', not 'safe' — and a manipulated signal
+    set can only ever extend a hold (see extend_hold_one_tap)."""
+    seen = {s.strip().lower() for s in signals if isinstance(s, str)}
+    tag_stage = {"authority-impersonation": "authority",
+                 "secrecy-isolation": "secrecy",
+                 "urgency-pressure": "urgency",
+                 "rail-switch": "rail_switch",
+                 "fear-threat": "threat"}
+    seen |= {tag_stage[t] for t in tactic_tags if t in tag_stage}
+    reached = [s for s in _STAGE_ORDER if s in seen]
+    if not reached:
+        return Forecast([], "unknown", 0.0,
+                        "no script stage recognized — unknown is not "
+                        "safe; Hold Gate rules still apply")
+    stage = reached[-1]
+    idx = _STAGE_ORDER.index(stage)
+    nxt = _STAGE_ORDER[idx + 1] if idx + 1 < len(_STAGE_ORDER) else None
+    predicted = list(_FORECAST_STAGES[nxt]) if nxt else [
+        "'Send a little more to release the rest.' (repeat/extraction)"]
+    confidence = round(min(0.85, 0.35 + 0.15 * len(reached)), 2)
+    return Forecast(predicted, stage, confidence,
+                    "prediction from common script stages — a warning "
+                    "aid, never evidence, never an all-clear")
+
+
+def extend_hold_one_tap(current_hold_minutes: int,
+                        forecast: Forecast) -> int:
+    """One tap extends the hold. It can never shorten or release one —
+    forecast manipulation (planted calm signals) gains an attacker
+    nothing."""
+    base = current_hold_minutes if _is_int(current_hold_minutes) \
+        and current_hold_minutes > 0 else 60
+    extra = 240 if forecast.confidence >= 0.5 else 60
+    return max(base, min(1440, base + extra))
+
+# ------------------------------------------------- Passive duress signals ---
+
+@dataclass
+class PassiveDuressVerdict:
+    action: str             # normal | watch | silent_hold
+    visible_message: str = ""
+    duress_revealed: bool = False   # always False: no visible duress UI
+    sole_proof: bool = False        # always False: inference only
+    reasons: list[str] = field(default_factory=list)
+
+
+def _deviation(baseline: float, current: float) -> float | None:
+    if not (_is_finite_number(baseline) and _is_finite_number(current)) \
+            or baseline <= 0 or current < 0:
+        return None
+    return abs(current - baseline) / baseline
+
+
+def passive_duress_check(baseline: dict, current: dict) -> PassiveDuressVerdict:
+    """Typing-cadence / hesitation / correction-rate deviation from the
+    user's own baseline. Two or more signal families deviating hard
+    yields a silent, believable hold ('processing delay') with no
+    visible duress UI. Honest limits: this is inference — injury,
+    fatigue, a new keyboard, or stress all move these signals, so it
+    is never sole proof of duress, never accuses, and only ever delays
+    (reversible), never punishes. Thin or zero-variance baselines
+    (poisonable) yield 'watch', not a hold."""
+    families = ("cadence_ms", "hesitation_rate", "correction_rate")
+    samples = baseline.get("samples") if isinstance(baseline, dict) else None
+    if not _is_int(samples) or samples < 20:
+        return PassiveDuressVerdict(
+            "watch", "", False, False,
+            ["baseline too thin (<20 samples) — no inference drawn"])
+    deviating, invalid = [], []
+    for fam in families:
+        dev = _deviation(baseline.get(fam), current.get(fam)
+                         if isinstance(current, dict) else None)
+        if dev is None:
+            invalid.append(fam)
+        elif dev >= 0.60:
+            deviating.append(fam)
+    if invalid and len(deviating) < 2:
+        return PassiveDuressVerdict(
+            "watch", "", False, False,
+            ["missing/invalid signal families (" + ", ".join(invalid)
+             + ") — insufficient data, no inference drawn"])
+    if len(deviating) >= 2:
+        return PassiveDuressVerdict(
+            "silent_hold", "Processing delay — please wait.", False, False,
+            [f"{len(deviating)} signal families deviate hard from "
+             "baseline (" + ", ".join(deviating) + ") — silent "
+             "believable hold; inference only, corroborate before "
+             "treating as duress"])
+    if deviating:
+        return PassiveDuressVerdict(
+            "watch", "", False, False,
+            ["one signal family deviates — watch only; false positives "
+             "are common and this is never sole proof"])
+    return PassiveDuressVerdict("normal", "", False, False,
+                                ["cadence within baseline"])
+
+# ------------------------------------------- Memory-write signing/quarantine ---
+
+_SECRET_PATTERNS = ("seed phrase", "recovery phrase", "private key",
+                    "mnemonic", "xprv", "password is", "pin is")
+
+
+@dataclass(frozen=True)
+class MemoryWrite:
+    record_id: str
+    writer_id: str
+    payload: dict
+    nonce: str
+    expires_at: str
+    signature: str          # synthetic HMAC stand-in, demo material only
+
+
+def _memory_write_canonical(w: MemoryWrite) -> bytes:
+    return _canonical(["ky-shield-memory-write-v1", w.record_id,
+                       w.writer_id,
+                       json.dumps(w.payload, sort_keys=True,
+                                  separators=(",", ":"), default=str),
+                       w.nonce, w.expires_at])
+
+
+def sign_memory_write(record_id: str, writer_id: str, payload: dict,
+                      nonce: str, expires_at: str,
+                      demo_signing_material: str) -> MemoryWrite:
+    """Model a signed memory write. SYNTHETIC HMAC stand-in only:
+    production signs with the writer's enrolled key and the shield
+    verifies with the public key, holding no private keys itself."""
+    if not all(isinstance(s, str) and s.strip()
+               for s in (record_id, writer_id)):
+        raise ValueError("memory write needs record and writer ids")
+    if not isinstance(payload, dict) or not payload:
+        raise ValueError("memory write payload must be a non-empty dict")
+    if not isinstance(nonce, str) or len(nonce) < 4:
+        raise ValueError("memory write nonce too short")
+    if _parse_time(expires_at) is None:
+        raise ValueError("memory write expiry must be ISO")
+    unsigned = MemoryWrite(record_id, writer_id, payload, nonce,
+                           expires_at, "")
+    sig = hmac.new(demo_signing_material.encode(),
+                   _memory_write_canonical(unsigned),
+                   hashlib.sha256).hexdigest()
+    return MemoryWrite(record_id, writer_id, payload, nonce,
+                       expires_at, sig)
+
+
+@dataclass
+class MemoryWriteVerdict:
+    action: str             # adopted | quarantined
+    reasons: list[str] = field(default_factory=list)
+
+
+def admit_memory_write(write: MemoryWrite, *, expected_writer: str,
+                       now: str, demo_verification_material: str,
+                       seen_nonces: set[str] | None = None
+                       ) -> MemoryWriteVerdict:
+    """Unsigned, mismatched, wrong-writer, replayed, expired, or
+    secret-bearing memory writes are QUARANTINED — held aside for
+    review, never adopted into attacker memory. Memory poisoning
+    must not be able to write itself into the shield."""
+    reasons: list[str] = []
+    expected = hmac.new(demo_verification_material.encode(),
+                        _memory_write_canonical(write),
+                        hashlib.sha256).hexdigest()
+    if not isinstance(write.signature, str) or not write.signature or \
+            not hmac.compare_digest(expected, write.signature):
+        reasons.append("unsigned or signature mismatch")
+    if not expected_writer or write.writer_id != expected_writer:
+        reasons.append("writer is not the enrolled writer for this record")
+    now_dt, exp_dt = _parse_time(now), _parse_time(write.expires_at)
+    if now_dt is None or exp_dt is None:
+        reasons.append("unparseable timestamp — freshness unproven")
+    elif now_dt > exp_dt:
+        reasons.append("memory write expired — stale writes quarantine")
+    if seen_nonces is None:
+        reasons.append("nonce store required — replay cannot be excluded")
+    elif write.nonce in seen_nonces:
+        reasons.append("nonce replay")
+    blob = json.dumps(write.payload, default=str).lower() \
+        if isinstance(write.payload, dict) else ""
+    if any(p in blob for p in _SECRET_PATTERNS):
+        reasons.append("payload appears to carry a secret — secrets "
+                       "never enter memory")
+    if reasons:
+        return MemoryWriteVerdict("quarantined", reasons)
+    seen_nonces.add(write.nonce)
+    return MemoryWriteVerdict("adopted",
+                              ["signed write from enrolled writer; "
+                               "nonce consumed"])
+
+# ------------------------------------- Session-bound canary attribution ---
+
+@dataclass(frozen=True)
+class SessionCanary:
+    tag: str
+    session_hash: str       # salted hash of the minting session id
+    artifact: str
+    campaign_id: str = ""
+    expires_day: float = 0.0
+
+
+def mint_session_canary(tag: str, session_id: str, campaign_id: str = "",
+                        now_day: float = 0.0,
+                        ttl_days: float = 30.0) -> SessionCanary:
+    """Canary bound to the session that minted it. The artifact carries
+    a session hash, never the raw session id."""
+    if not _valid_slug(tag) or len(tag) < 4:
+        raise ValueError("canary tag must be a slug of 4+ characters")
+    if not isinstance(session_id, str) or len(session_id) < 4:
+        raise ValueError("session id too short to bind")
+    if not (_is_finite_number(now_day) and _is_finite_number(ttl_days)
+            and ttl_days > 0):
+        raise ValueError("invalid canary clock/ttl")
+    session_hash = hashlib.sha256(_canonical(
+        ["ky-shield-canary-session", session_id])).hexdigest()[:12]
+    return SessionCanary(
+        tag, session_hash, f"canary-{tag}-{session_hash}@decoy.example",
+        campaign_id, now_day + ttl_days)
+
+
+@dataclass
+class AttributionVerdict:
+    tripped: bool
+    attributed: bool
+    note: str = ""
+
+
+def canary_attribution(canary: SessionCanary, observed: list[str],
+                       *, claiming_session_id: str,
+                       now_day: float) -> AttributionVerdict:
+    """A trip is attributed only to the minting session. The same
+    artifact surfacing under a different session still trips (someone
+    reused it) but attribution is withheld — a planted canary must
+    not frame another session or campaign. Expired canaries do not
+    attribute at all."""
+    artifact_seen = any(isinstance(o, str)
+                        and canary.artifact.lower() in o.lower()
+                        for o in observed)
+    if not artifact_seen:
+        return AttributionVerdict(False, False, "canary untouched")
+    if not _is_finite_number(now_day) or now_day > canary.expires_day:
+        return AttributionVerdict(True, False,
+                                  "trip on expired canary — noted, "
+                                  "never attributed")
+    claiming_hash = hashlib.sha256(_canonical(
+        ["ky-shield-canary-session", claiming_session_id])
+    ).hexdigest()[:12] if isinstance(claiming_session_id, str) else ""
+    if claiming_hash != canary.session_hash:
+        return AttributionVerdict(
+            True, False, "canary reused, but claiming session is not "
+            "the minting session — attribution withheld (planted-canary "
+            "framing resisted); corroborate before warning")
+    return AttributionVerdict(
+        True, True, "trip attributed to minting session"
+        + (f" / campaign {canary.campaign_id}" if canary.campaign_id
+           else "") + "; corroborate before warning others")

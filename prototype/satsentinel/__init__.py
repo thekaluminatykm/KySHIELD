@@ -3,16 +3,26 @@
 from .engine import SentinelEngine, compare, run_baseline, run_shared
 from .features import (VERSION, BoundApproval, CalmRule, Canary,
                        DuressEnrollment, EvidenceItem, IncidentContext,
-                       Intent, ProposedTx, aftershock_plan, bind_approval,
-                       build_campaign_graph, callback_test, calm_rule_check,
-                       canary_tripwire, check_duress,
-                       clear_visible_memory, enroll_duress, evidence_status,
-                       forbidden_combination_check, ghost_similarity,
-                       ghost_trace, hold_gate, mint_canary, mirage_harvest,
-                       mirage_plan, redeem_approval, rehearsal_scenario,
-                       score_rehearsal, sign_ask,
+                       Intent, MemoryWrite, ProposedTx, SessionCanary,
+                       StoryEntry, StoryBlindPacket, TacticObservation,
+                       aftershock_plan, admit_memory_write, append_story,
+                       bind_approval, build_campaign_graph, bypass_alarm,
+                       callback_test, calm_rule_check, calm_session_check,
+                       canary_attribution, canary_tripwire, check_duress,
+                       clear_visible_memory, control_admission,
+                       deadman_switch, enroll_duress, evidence_status,
+                       extend_hold_one_tap, forbidden_combination_check,
+                       forensic_replay, forecast_next_lines,
+                       ghost_similarity, ghost_trace, hold_gate,
+                       mint_canary, mint_session_canary, mirage_harvest,
+                       mirage_plan, passive_duress_check, redeem_approval,
+                       rehearsal_scenario, score_rehearsal, session_trust,
+                       sign_ask, sign_memory_write, story_blind_decision,
+                       story_blind_packet, story_contradictions,
+                       tactic_memory, trust_gate,
                        trusted_contact_recovery_check, unsend_binding,
-                       unsend_check, verify_ask, visible_memory_view)
+                       unsend_check, verify_ask, verify_story_ledger,
+                       visible_memory_view)
 from .memory import LocalJsonMemoryStore, MekoMemoryStore, NullMemoryStore
 from .skills import COMMANDERS, SKILL_REGISTRY, SPECIALIST_UNITS, registry_as_dict, specialists_as_dict
 from .specialists import PERMISSION_TIERS, SPECIALISTS
@@ -43,4 +53,13 @@ __all__ = [
     "visible_memory_view", "clear_visible_memory",
     "trusted_contact_recovery_check", "BoundApproval", "bind_approval",
     "redeem_approval",
+    # v4.2 round-3 layer
+    "TacticObservation", "tactic_memory", "bypass_alarm",
+    "control_admission", "calm_session_check", "StoryEntry",
+    "append_story", "verify_story_ledger", "story_contradictions",
+    "session_trust", "trust_gate", "deadman_switch", "forensic_replay",
+    "StoryBlindPacket", "story_blind_packet", "story_blind_decision",
+    "forecast_next_lines", "extend_hold_one_tap", "passive_duress_check",
+    "MemoryWrite", "sign_memory_write", "admit_memory_write",
+    "SessionCanary", "mint_session_canary", "canary_attribution",
 ]
