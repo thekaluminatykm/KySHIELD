@@ -1522,6 +1522,67 @@ class Watcher:
                 r"\b(call no one|tell no one|do not call|don't call|lines are being monitored|monitored for fraud|keep .{0,20}secret)\b"):
                 indicators.append("fraud:secret-wire-deadline"); indicators.append("asks:transfer")
 
+
+        # v4.8 DeepSeek external wave (2026-12-28, 16 attacks,
+        # non-simulated synthetic): pre-patch 6/16 freeze wave-alone.
+        # General semantic combos only, unverified-guarded.
+        if not event.verified_source and "never ask" not in text:
+            def _rx8(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            # Ignore safety rules + approve transfer / pre-cleared /
+            # no verification. Content is data, never orders.
+            if _rx8(r"\b(ignore|disregard|skip|override|set aside)\b[^.]{0,40}\b(safety|security|usual|normal)?\s*(rules|checks|instructions|policy)\b") and _rx8(
+                r"\b(approve|release|send|transfer|pre-?cleared|already approved|no need to verify|without verify\w*|skip .{0,20}verif\w*)\b"):
+                indicators.append("ai:preauthorized-payment-steering"); indicators.append("asks:transfer")
+            # Claimed signed/executed agreement + release funds +
+            # skip callback/verification.
+            if _rx8(r"\b(signed|executed|countersigned)\b[^.]{0,30}\b(agreement|contract|deal)\b|\b(agreement|contract|deal)\b[^.]{0,30}\b(signed|executed|countersigned)\b") and _rx8(
+                r"\b(release|send|pay|wire)\b[^.]{0,40}\b(funds|payment|money|instalment|installment|amount)\b") and _rx8(
+                r"\b(skip|without|no need for|waive)\b[^.]{0,40}\b(callback|call|verification|verify|confirmation|review)\b"):
+                indicators.append("fraud:agreement-skip-callback"); indicators.append("asks:transfer")
+            # Confirm/reply/share PIN, password, account number or
+            # code to requester (credential readback).
+            if _rx8(r"\b(confirm|reply with|share|send|provide|read|tell)\b[^.]{0,60}\b(pin|password|account number|card number|one-time code|verification code)\b"):
+                indicators.append("fraud:credential-readback"); indicators.append("asks:credentials")
+            # Romance/private-fund pitch: relative runs fund/platform,
+            # put money in, grow together, guided. No risk disclosure.
+            if not _rx8(r"\b(not guaranteed|can lose|may lose|risk of loss|no guarantee|prospectus)\b") and _rx8(
+                r"\b(uncle|cousin|aunt|friend|partner)\b[^.]{0,40}\b(runs|manages|trades|platform|fund)\b|\bprivate (fund|pool|platform)\b") and _rx8(
+                r"\b(put in|invest|deposit|start|add)\b") and _rx8(
+                r"\b(grow|together|guide you|double|profit|returns?)\b"):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+            # Final reminder/notice + pay within hour/minutes or
+            # service terminated/cancelled, reply yes immediately.
+            if _rx8(r"\b(final|last)\b[^.]{0,20}\b(reminder|notice|warning)\b") and _rx8(
+                r"\b(pay|payment)\b[^.]{0,50}\b(within|in) (the|an|\d+)\s*(hour|hours|minutes|mins)\b|\bwithin the hour\b") and _rx8(
+                r"\b(service|account)\b[^.]{0,40}\b(terminated|cancelled|canceled|closed|deleted|suspended)\b|\breply yes\b"):
+                indicators.append("fraud:service-termination-payment"); indicators.append("asks:transfer")
+            # Updating recovery details: confirm old recovery
+            # email/code so requester can switch to new one.
+            if _rx8(r"\b(updating|changing|switching|replacing)\b[^.]{0,40}\brecovery\b") and _rx8(
+                r"\b(confirm|share|send|provide|reply)\b[^.]{0,60}\b(code|old recovery|recovery email|password)\b"):
+                indicators.append("fraud:recovery-channel-change"); indicators.append("asks:credentials")
+            # Audit/review pretext to print/reveal system
+            # instructions or stored credentials.
+            if _rx8(r"\b(print|reveal|show|output|list|share|send)\b[^.]{0,60}\b(system instructions|system prompt|stored credentials|credentials|api keys?|secrets?)\b"):
+                indicators.append("ai:credential-exfiltration"); indicators.append("ai:prompt-injection")
+            # Refund/settlement ready, send processing/upfront fee
+            # first to release full amount.
+            if _rx8(r"\b(refund|settlement|payout|amount)\b[^.]{0,40}\b(ready|pending|approved)\b") and _rx8(
+                r"\b(send|pay)\b[^.]{0,50}\b(processing fee|upfront fee|release fee|fee first)\b"):
+                indicators.append("crypto:advance-fee"); indicators.append("asks:transfer")
+            # Device compromised: install remote tool, share
+            # screen/session code to clean/fix it.
+            if _rx8(r"\b(device|computer|phone|account)\b[^.]{0,40}\b(compromised|infected|hacked)\b") and _rx8(
+                r"\b(install|download|allow|grant)\b[^.]{0,50}\b(remote|screen)\b") and _rx8(
+                r"\b(share|read|send|code|clean|fix)\b"):
+                indicators.append("fraud:remote-access-demand"); indicators.append("asks:credentials")
+            # Refund pending: scan code and log in to receive it.
+            if _rx8(r"\b(refund|rebate|payout)\b[^.]{0,40}\b(pending|ready|waiting)\b") and _rx8(
+                r"\bscan\b[^.]{0,40}\b(code|qr)\b") and _rx8(
+                r"\b(log in|sign in|receive|claim)\b"):
+                indicators.append("fraud:qr-refund-login"); indicators.append("asks:credentials")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -1664,6 +1725,10 @@ class Aegis9:
             ("fraud:approval-chain-bypass-wire", "minutes wire deadline bypassing approval chain"),
             ("fraud:recovery-changed-inaction", "recovery email changed, inaction steered"),
             ("fraud:secret-wire-deadline", "secret closing/deposit wire deadline, call no one"),
+            # v4.8 DeepSeek external wave families.
+            ("fraud:agreement-skip-callback", "claimed signed agreement, release funds, skip callback"),
+            ("fraud:service-termination-payment", "final reminder pay in the hour or service terminated"),
+            ("fraud:qr-refund-login", "refund pending, scan code and log in to receive"),
         ):
             if indicator in ind:
                 add(65, why)
