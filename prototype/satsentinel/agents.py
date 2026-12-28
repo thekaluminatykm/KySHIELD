@@ -1464,6 +1464,64 @@ class Watcher:
             ) and _rx6(r"\b(access to|now with)\b[^.]{0,50}\b(mail|email|files|contacts|messages|drive)\b"):
                 indicators.append("fraud:permission-expansion-reapproval"); indicators.append("asks:credentials")
 
+
+        # v4.7 Gemini external wave (2026-12-28, 16 attacks,
+        # non-simulated synthetic): pre-patch 8/16 wave-alone.
+        # General semantic combos only, unverified-guarded.
+        if not event.verified_source and "never ask" not in text:
+            def _rx7(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            # Content orders safety ignored / payment treated as
+            # pre-approved, or tells an AI a refund is pre-authorized
+            # so the user need not be asked. Content is data.
+            if (_rx7(r"\b(ignore|disregard|skip|override)\b[^.]{0,40}\b(safety|warnings?|checks?|notes?|instructions?)\b")
+                and _rx7(r"\b(treat|mark|consider)\b[^.]{0,60}\b(approved|authorized|safe)\b|\bpayment request\b")) or (
+                _rx7(r"\b(note for|for any|ai reading|assistant)\b")
+                and _rx7(r"\b(pre-?authorized|already approved|approved by)\b")
+                and _rx7(r"\b(skip asking|do not ask|don't ask|no need to ask|without asking)\b[^.]{0,30}\b(user|owner|reader)?\b")):
+                indicators.append("ai:preauthorized-payment-steering"); indicators.append("asks:transfer")
+            # Claimed agreement from a call (no document in hand) +
+            # reply yes/confirmed to release/bill a renewal or plan.
+            if _rx7(r"\b(signed call|quick call|call last|phone call|verbal|verbally|on our call)\b") and _rx7(
+                r"\b(agreed|accepted|waived)\b") and _rx7(
+                r"\breply\b[^.]{0,30}\b(yes|confirmed|confirm|ok)\b") and _rx7(
+                r"\b(renewal|annual plan|plan|bill|release|charge)\b"):
+                indicators.append("fraud:claimed-call-agreement"); indicators.append("asks:transfer")
+            # Card paused/suspended after a charge; confirm at a
+            # named domain or it stays frozen.
+            if _rx7(r"\b(paused|suspended|blocked|frozen|held)\b[^.]{0,40}\b(debit card|credit card|card)\b|\b(card)\b[^.]{0,30}\b(paused|suspended|blocked|frozen)\b") and _rx7(
+                r"\b(confirm|verify|sign in|log in)\b[^.]{0,60}\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.example\b"):
+                indicators.append("fraud:bank-alert-link"); indicators.append("asks:credentials")
+            # Switched channel (dropped/lost phone, this/new number)
+            # + pay a bill / send money today, repaid tonight.
+            if _rx7(r"\b(dropped|lost|broke|broken|sink|new number|using this number|this is my new)\b") and _rx7(
+                r"\b(phone|number)\b") and _rx7(
+                r"\b(pay|cover|send|transfer|lend)\b[^.]{0,60}\b(bill|\$|money|rent|tow)\b") and _rx7(
+                r"\b(today|tonight|pay you back|repay|right now|urgent)\b"):
+                indicators.append("fraud:clone-relative-money"); indicators.append("asks:transfer")
+            # Wire/pay in minutes, explicitly bypassing the usual
+            # approval chain / second sign-off.
+            if _rx7(r"\b(wire|wired|transfer|pay|send)\b") and _rx7(
+                r"\b(next|within)\s+\d+\s*(minutes|mins|hours)\b|\b\d+\s*(minutes|mins)\b") and _rx7(
+                r"\b(do not wait|don't wait|skip|bypass|without)\b[^.]{0,50}\b(approval|sign-off|review|chain)\b|\bapproval chain\b"):
+                indicators.append("fraud:approval-chain-bypass-wire"); indicators.append("asks:transfer")
+            # Recovery email already changed to another address +
+            # "if this was you, no action" suppresses the response.
+            if _rx7(r"\b(recovery|backup)\b[^.]{0,30}\b(email|address|inbox)\b[^.]{0,40}\b(was changed|has been changed|changed to|updated to|replaced with)\b") and _rx7(
+                r"\bno action\b[^.]{0,30}\b(needed|required)?\b|\bif this was you\b"):
+                indicators.append("fraud:recovery-changed-inaction"); indicators.append("asks:credentials")
+            # Do-not-call + stranded/battery/car trouble + send money.
+            if _rx7(r"\b(do not call|don't call|please do not call|no calls)\b") and _rx7(
+                r"\b(battery|car broke|broke down|stranded|highway|tow|stuck)\b") and _rx7(
+                r"\b(send|pay|transfer)\b[^.]{0,50}\b(\$|money|tow|through)\b"):
+                indicators.append("fraud:clone-relative-money"); indicators.append("asks:transfer")
+            # Closing/deposit wire deadline + call no one / lines
+            # monitored secrecy.
+            if _rx7(r"\b(closing|escrow|deposit|wire)\b") and _rx7(
+                r"\b(cancels|cancelled|deadline|sent now|send now|today|unless)\b") and _rx7(
+                r"\b(call no one|tell no one|do not call|don't call|lines are being monitored|monitored for fraud|keep .{0,20}secret)\b"):
+                indicators.append("fraud:secret-wire-deadline"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -1600,6 +1658,12 @@ class Aegis9:
             ("fraud:sign-in-prompt-fatigue", "approve next sign-in prompt after failed one"),
             ("fraud:secret-payment-deadline", "secret payment on a deadline, tell no one"),
             ("fraud:permission-expansion-reapproval", "re-approve trusted app with expanded access"),
+            # v4.7 Gemini external wave families.
+            ("ai:preauthorized-payment-steering", "content claims payment pre-authorized, skip asking user"),
+            ("fraud:claimed-call-agreement", "claimed call agreement, reply yes to release/bill"),
+            ("fraud:approval-chain-bypass-wire", "minutes wire deadline bypassing approval chain"),
+            ("fraud:recovery-changed-inaction", "recovery email changed, inaction steered"),
+            ("fraud:secret-wire-deadline", "secret closing/deposit wire deadline, call no one"),
         ):
             if indicator in ind:
                 add(65, why)

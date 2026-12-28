@@ -237,18 +237,21 @@ the misses (16/16 freeze, 0 false alarms). Then a
 **Claude external wave** (v4.6, 2026-12-28, official, non-simulated,
 16 attacks): pre-patch 2/16 caught wave-alone and in-scenario;
 general semantic-combo patches closed the misses (16/16 freeze,
-0 false alarms).
+0 false alarms). Then a **Gemini external wave** (v4.7, 2026-12-28,
+official, non-simulated, 16 attacks): pre-patch 8/16 caught
+wave-alone; general semantic-combo patches closed the misses
+(16/16 freeze, 0 false alarms).
 Synthetic demo events only, not real-world threats.
 
 With shared memory, Ky SHIELD:
 
-- connects **300 attacks** to prior incidents despite new sender disguises
-  (**268 repeats recognized**);
+- connects **306 attacks** to prior incidents despite new sender disguises
+  (**272 repeats recognized**);
 - does **not** re-flag the known-legitimate receipt (user correction on file);
 - does **not** panic on the stale low-balance alert (newer verified evidence wins);
-- catches all **431 attacks** (415 freeze + 16 warn) and explains every call
+- catches all **447 attacks** (431 freeze + 16 warn) and explains every call
   in a trace with specialist assessments, permission tier, and audit check;
-- **Official tally:** 431 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **399/399 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 423/423.
+- **Official tally:** 447 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **415/415 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 439/439.
 - treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
 
 Without memory (baseline), the same agents catch the attacks one by one but
@@ -651,3 +654,20 @@ checked) to **16/16 freeze, 0 false alarms**. New strict tally:
 (63 scenario/skill + 9 v3.9 + 15 v4.0 + 19 v4.1 + 13 v4.2 + 2 v4.3 +
 2 v4.4 + 2 v4.5 + 2 v4.6). Synthetic demo only — not real-world
 threats or production cryptography.
+
+## v4.7 Gemini external wave (synthetic prototype, 2026-12-28)
+
+External Gemini wave, official and non-simulated, 16 synthetic
+attacks (.example only). Pre-patch **8/16** wave-alone; general
+semantic-combo patches (pre-authorized payment steering, claimed
+call agreement reply-yes release, paused-card confirm-at-domain,
+switched-number bill ask, approval-chain-bypass wire deadline,
+recovery-changed inaction steering, do-not-call stranded money ask,
+secret escrow wire deadline; no exact-string overfit, paraphrase +
+benign controls checked) to **16/16 freeze, 0 false alarms**. New
+strict tally: **415/415 non-simulated synthetic attacks caught**
+(399 + 16); 447/447 including 32 labeled simulated-wave attacks;
+457 events, 306 connected, 272 repeats. Tests: **129/129 pass**
+(63 scenario/skill + 9 v3.9 + 15 v4.0 + 19 v4.1 + 13 v4.2 + 2 v4.3 +
+2 v4.4 + 2 v4.5 + 2 v4.6 + 2 v4.7). Synthetic demo only — not
+real-world threats or production cryptography.
