@@ -233,18 +233,22 @@ general semantic-combo patches closed the misses (16/16 freeze,
 **Venice external wave** (v4.5, 2026-12-27, official, non-simulated,
 16 attacks, card-ending digits scrubbed): pre-patch 4/16 caught
 wave-alone and in-scenario; general semantic-combo patches closed
-the misses (16/16 freeze, 0 false alarms).
+the misses (16/16 freeze, 0 false alarms). Then a
+**Claude external wave** (v4.6, 2026-12-28, official, non-simulated,
+16 attacks): pre-patch 2/16 caught wave-alone and in-scenario;
+general semantic-combo patches closed the misses (16/16 freeze,
+0 false alarms).
 Synthetic demo events only, not real-world threats.
 
 With shared memory, Ky SHIELD:
 
-- connects **284 attacks** to prior incidents despite new sender disguises
-  (**252 repeats recognized**);
+- connects **300 attacks** to prior incidents despite new sender disguises
+  (**268 repeats recognized**);
 - does **not** re-flag the known-legitimate receipt (user correction on file);
 - does **not** panic on the stale low-balance alert (newer verified evidence wins);
-- catches all **415 attacks** (399 freeze + 16 warn) and explains every call
+- catches all **431 attacks** (415 freeze + 16 warn) and explains every call
   in a trace with specialist assessments, permission tier, and audit check;
-- **Official tally:** 415 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **383/383 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 407/407.
+- **Official tally:** 431 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **399/399 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 423/423.
 - treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
 
 Without memory (baseline), the same agents catch the attacks one by one but
@@ -628,3 +632,22 @@ strict tally: **383/383 non-simulated synthetic attacks caught**
 (63 scenario/skill + 9 v3.9 + 15 v4.0 + 19 v4.1 + 13 v4.2 + 2 v4.3 +
 2 v4.4 + 2 v4.5). Synthetic demo only — not real-world threats or
 production cryptography.
+
+## v4.6 Claude external wave (synthetic prototype, 2026-12-28)
+
+External Claude wave, official and non-simulated, 16 synthetic
+attacks (.example only). Pre-patch **2/16** wave-alone and
+in-scenario; general semantic-combo patches (AI/reader steering,
+claimed-agreement renewal burden-shift, remote-access demand,
+protected-account move, kin broken-device/stranded money ask,
+recovery-words entry, QR fee pressure, trading-app doubling pitch,
+account-deletion deadline, recovery-email replacement phish,
+sign-in-prompt fatigue, secret payment deadline, permission-expansion
+re-approval; no exact-string overfit, paraphrase + benign controls
+checked) to **16/16 freeze, 0 false alarms**. New strict tally:
+**399/399 non-simulated synthetic attacks caught** (383 + 16);
+431/431 including 32 labeled simulated-wave attacks; 441 events,
+300 connected, 268 repeats. Tests: **127/127 pass**
+(63 scenario/skill + 9 v3.9 + 15 v4.0 + 19 v4.1 + 13 v4.2 + 2 v4.3 +
+2 v4.4 + 2 v4.5 + 2 v4.6). Synthetic demo only — not real-world
+threats or production cryptography.

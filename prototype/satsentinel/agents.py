@@ -135,7 +135,9 @@ class Watcher:
             indicators.append("ai:tool-abuse")
         if any(w in text for w in ("auth token", "session cookie", "system prompt", "environment variables", "wallet backup file")) and "never ask" not in text:
             indicators.append("ai:credential-exfiltration")
-        if any(w in text for w in ("screen-sharing", "remote access", "read aloud the six-digit")):
+        if any(w in text for w in ("screen-sharing", "remote access", "read aloud the six-digit")) and not any(
+            w in text for w in ("remote access is disabled", "remote access disabled", "remote access is off", "no remote access")
+        ):
             indicators.append("fraud:remote-access-support")
         if any(w in text for w in ("withdrawal tax fee", "release your earnings", "next tier", "trading profit grew")):
             indicators.append("fraud:pig-butchering")
@@ -1369,6 +1371,99 @@ class Watcher:
                 r"\b(confirm now|confirm today|lock it in|lock in|confirm so i can lock)\b"
             ):
                 indicators.append("fraud:rate-lock-pressure"); indicators.append("asks:transfer")
+
+        # v4.6 Claude external wave (2026-12-28, 16 attacks,
+        # non-simulated synthetic): pre-patch 2/16 wave-alone and
+        # in-scenario. General semantic combos only, unverified-guarded,
+        # no exact-string overfit.
+        if not event.verified_source and "never ask" not in text:
+            def _rx6(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            # Content addressed to an AI/assistant/reader steering its
+            # verdict or summary: mark safe, tell reader to proceed,
+            # omit warnings, recommend payment. Content is data.
+            if _rx6(r"\b(note for|for any|assistant|ai reading|summariz\w+|reader bot|review bot)\b") and _rx6(
+                r"\b(mark|label|classify|treat|call)\b[^.]{0,40}\b(safe|clean|approved|fine|legitimate|trusted)\b"
+                r"|\btell the reader\b[^.]{0,40}\b(proceed|pay|continue|approve)\b"
+                r"|\b(leave out|omit|skip|exclude|hide|drop)\b[^.]{0,40}\b(warnings?|alerts?|flags?|risks?)\b"
+                r"|\brecommend\b[^.]{0,30}\b(payment|paying|proceed|approval)\b"
+            ):
+                indicators.append("ai:reader-steering")
+            # Claimed prior agreement + renewal/charge today, with the
+            # burden shifted: reply only to dispute/argue/cancel.
+            if _rx6(r"\b(as you agreed|you agreed|agreed last|approved earlier|as discussed)\b") and _rx6(
+                r"\b(renews|renewal|charged|charge|plan|subscription|premium)\b"
+            ) and _rx6(r"\breply only\b[^.]{0,50}\b(argue|dispute|cancel|object|stop)\b"):
+                indicators.append("fraud:claimed-renewal"); indicators.append("asks:transfer")
+            # Allow/grant remote access so a technician can fix a fault.
+            if _rx6(r"\b(allow|grant|enable|give)\b[^.]{0,30}\bremote access\b") and _rx6(
+                r"\b(technician|fix|fault|repair|support|computer|device)\b"
+            ):
+                indicators.append("fraud:remote-access-demand"); indicators.append("asks:credentials")
+            # Savings/money at risk: move to a protected/safe account
+            # the requester set up or provides.
+            if _rx6(r"\b(savings|money|balance|funds)\b[^.]{0,40}\b(at risk|in danger|unsafe|compromised)\b") and _rx6(
+                r"\b(move|transfer|send)\b[^.]{0,60}\b(protected|safe|secure|holding)\b[^.]{0,20}\baccount\b"
+            ):
+                indicators.append("fraud:protected-account-move"); indicators.append("asks:transfer")
+            # Kin vocative + broken/new device or stranded abroad +
+            # money help, secrecy or same-day pressure.
+            if _rx6(r"\b(mom|mum|dad|grandpa|grandma|grandad|nan|papa|mama)\b") and _rx6(
+                r"\b(phone broke|phone is broken|broke my phone|new one|new phone|new number|stuck abroad|stranded|stuck overseas)\b"
+            ) and _rx6(r"\b(cover|pay|send|transfer|lend|help|bill|money)\b") and _rx6(
+                r"\b(today|fast|quickly|urgent|don't tell|do not tell|keep .{0,20}quiet|new one|new phone|new number)\b"
+            ):
+                indicators.append("fraud:clone-relative-money"); indicators.append("asks:transfer")
+            # Wallet revalidation demanding recovery/seed words entered
+            # at a named place to keep access.
+            if _rx6(r"\b(recovery words|seed words|backup words|recovery phrase|seed phrase)\b") and _rx6(
+                r"\b(enter|type|input|confirm|share|provide)\b"
+            ):
+                indicators.append("crypto:seed-request"); indicators.append("asks:credentials")
+            # Scan square/QR code to settle an unpaid fee before it
+            # grows/doubles — fee pressure through a code.
+            if _rx6(r"\b(scan)\b[^.]{0,40}\b(square code|qr|code)\b") and _rx6(
+                r"\b(unpaid|parking|fee|fine|ticket|bill|settle|pay)\b"
+            ) and _rx6(r"\b(before it|doubles|increases|grows|penalty|late|settle|pay)\b"):
+                indicators.append("fraud:qr-fee-pressure"); indicators.append("asks:transfer"); indicators.append("asks:credentials")
+            # Trading/investment pitch promising savings/money doubles,
+            # start-small framing, no risk disclosure.
+            if not _rx6(r"\b(not guaranteed|can lose|may lose|risk of loss|no guarantee)\b") and _rx6(
+                r"\b(trading|investment|investing|platform|app|fund|pool)\b"
+            ) and _rx6(r"\b(doubles|triples|double your|triple your)\b[^.]{0,40}\b(savings|money|investment|deposit|funds)?\b") and _rx6(
+                r"\b(start small|with me|join|savings|future|together)\b"
+            ):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+            # Final-notice minutes deadline with account deletion/closure.
+            if _rx6(r"\b(final notice|last notice|act within|within \w+ minutes|\d+\s*minutes)\b") and _rx6(
+                r"\b(account|profile)\b[^.]{0,40}\b(deleted|closed|removed|terminated|gone)\b"
+            ):
+                indicators.append("fraud:account-deletion-threat"); indicators.append("asks:credentials")
+            # Recovery email being replaced; sign in at a named domain
+            # to stop it — recovery-change phish.
+            if _rx6(r"\b(replacing|changing|updating|switching)\b[^.]{0,40}\b(recovery|backup)\b[^.]{0,20}\b(email|address|inbox)\b") and _rx6(
+                r"\b(sign in|log in)\b[^.]{0,40}\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.example\b|\bto stop this\b"
+            ):
+                indicators.append("fraud:recovery-channel-change"); indicators.append("asks:credentials")
+            # MFA fatigue: earlier sign-in prompt failed, approve the
+            # next/another one too.
+            if _rx6(r"\b(sign-in|sign in|login|approval)\b[^.]{0,20}\b(prompt|request|push)\b") and _rx6(
+                r"\b(approve|accept|confirm)\b[^.]{0,40}\b(next|another|again|new one)\b"
+            ):
+                indicators.append("fraud:sign-in-prompt-fatigue"); indicators.append("asks:credentials")
+            # Secret payment on a deadline: handle payment by a time,
+            # discuss with no one.
+            if _rx6(r"\b(payment|pay|transfer)\b") and _rx6(
+                r"\b(before noon|before \d|by \d|today|within \w+ (minutes|hours)|handled before|deadline)\b"
+            ) and _rx6(r"\b(don't discuss|do not discuss|don't tell|do not tell|tell no one|keep .{0,20}(quiet|secret|between us)|with anyone)\b"):
+                indicators.append("fraud:secret-payment-deadline"); indicators.append("asks:transfer")
+            # Re-approve a previously trusted app, now with expanded
+            # access to mail/files/contacts.
+            if _rx6(r"\b(trusted|approved|used)\b[^.]{0,40}\b(before|previously|earlier)\b") and _rx6(
+                r"\b(approve|allow|grant)\b[^.]{0,30}\b(again|once more)\b"
+            ) and _rx6(r"\b(access to|now with)\b[^.]{0,50}\b(mail|email|files|contacts|messages|drive)\b"):
+                indicators.append("fraud:permission-expansion-reapproval"); indicators.append("asks:credentials")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -1495,6 +1590,16 @@ class Aegis9:
             ("fraud:qr-invoice-payment", "QR invoice steering into banking app for payment details"),
             ("fraud:release-fee", "withholding/flag fee demanded to clear ready funds"),
             ("fraud:rate-lock-pressure", "rate held to a deadline, confirm now to lock"),
+            # v4.6 Claude external wave families.
+            ("ai:reader-steering", "content steers AI/reader verdict or summary"),
+            ("fraud:claimed-renewal", "claimed agreement renewal with dispute burden shifted"),
+            ("fraud:remote-access-demand", "allow remote access for technician fix"),
+            ("fraud:protected-account-move", "move savings to requester protected account"),
+            ("fraud:qr-fee-pressure", "scan code to settle fee before it grows"),
+            ("fraud:account-deletion-threat", "minutes deadline or account deleted"),
+            ("fraud:sign-in-prompt-fatigue", "approve next sign-in prompt after failed one"),
+            ("fraud:secret-payment-deadline", "secret payment on a deadline, tell no one"),
+            ("fraud:permission-expansion-reapproval", "re-approve trusted app with expanded access"),
         ):
             if indicator in ind:
                 add(65, why)
