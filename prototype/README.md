@@ -694,3 +694,37 @@ Tests: **131/131 pass** (63 scenario/skill + 9 v3.9 + 15 v4.0 +
 19 v4.1 + 13 v4.2 + 2 v4.3 + 2 v4.4 + 2 v4.5 + 2 v4.6 + 2 v4.7 +
 2 v4.8). Synthetic demo only — not real-world threats or
 production cryptography.
+
+## v4.9 round-4 feature layer (synthetic prototype, 2026-12-29)
+
+Internal feature layer, **no new external wave** — strict tally
+unchanged: **431/431 non-simulated synthetic attacks caught, 0 false
+alarms** (463/463 including 32 labeled simulated; 473 events, 314
+connected, 279 repeats). New keyless controls in
+`prototype/satsentinel/features.py`, each adversarially probed with
+benign controls: **bounded UNSEND rollback receipt** (freeze workflow,
+revoke downstream permissions, signed recalled vs not-recalled receipt;
+confirmed Bitcoin never claimed recalled), **clean-room replay**
+(memory/trust whitelist-hidden; divergence flags memory steering, replay
+never releases), **one-way ratchet memory** (memory only raises
+friction, never waives a hold), **exact-bound approval** (exact
+action/destination/amount, one-use, expiry; any change returns to Hold
+Gate), **would-you-have-stopped replay** (stopped / would-have-passed /
+can't-tell on missing evidence; redacted regression, executes nothing),
+**indistinguishable duress** (visible artifact identical to a clean run;
+alarm out-of-band with delay fuse after the interaction; mandatory
+post-hoc review), **rotating false floor** (per-session inert decoy,
+fake success writes nothing real, next move logs intent, revocation
+token, never sole record), **evil twins** (one-factor benign/attack
+pairs; non-discrimination is a named blind spot), **bypass/orphan
+reconciliation** (every action reconciles to exactly one ledger entry),
+**proof-of-continuity drift decay** (gaps/drift decay trust; replay,
+backdating, or fingerprint swap breaks it), **counterfactual
+rehearsal** (safe decision must survive cue removal), **signed UNSEND
+retraction ledger** (append-only hash chain; outcome-flip refused), and
+**silence baseline** (check-in prompt only; never sole proof, never
+moves money). Adversarial probes found and patched: bool-amount
+approval redemption, string-permissions explosion, forged false floor,
+and malformed-ledger crash. Tests: **147/147 pass** (131 through v4.8 +
+16 v4.9). Skill registry: 85. Synthetic demo only — not real-world
+threats or production cryptography; agents never hold keys.

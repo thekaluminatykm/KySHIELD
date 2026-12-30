@@ -26,7 +26,14 @@ from satsentinel.features import (VERSION, CalmRule, EvidenceItem,
     story_blind_decision, story_blind_packet, story_contradictions,
     tactic_memory, trust_gate, trusted_contact_recovery_check,
     unsend_binding, unsend_check, verify_ask, verify_story_ledger,
-    visible_memory_view)
+    visible_memory_view,
+    WorkflowStep, RetractionEntry, FalseFloor, _FLOOR_SURFACES,
+    append_retraction, bounded_unsend, clean_room_replay,
+    counterfactual_rehearsal, evil_twin_check, false_floor_for_session,
+    false_floor_hit, indistinguishable_duress, proof_of_continuity,
+    ratchet_memory, reconcile_actions, silence_baseline,
+    verify_retraction_ledger, verify_rollback_receipt,
+    bind_exact_approval, redeem_exact_approval, would_you_have_stopped)
 from satsentinel.specialists import PERMISSION_TIERS, SPECIALISTS
 
 
@@ -207,9 +214,9 @@ class MirrorDeepfakeTests(unittest.TestCase):
         mirror = next(u for u in SPECIALISTS if u.name == "MIRROR")
         self.assertEqual(mirror.commander, "AEGIS-9")
         self.assertIn("not proof", mirror.signature)
-        self.assertEqual(len(SKILL_REGISTRY), 72)
+        self.assertEqual(len(SKILL_REGISTRY), 85)
         mirror_skills = [s for s in SKILL_REGISTRY if s.unit == "MIRROR"]
-        self.assertEqual(len(mirror_skills), 8)  # + v4.1 recovery, v4.2 passive duress
+        self.assertEqual(len(mirror_skills), 11)  # + v4.9 duress/continuity/silence
         self.assertTrue(all(s.commander == "AEGIS-9" for s in mirror_skills))
 
     def test_face_swap_ai_impersonator_family_voice_freeze(self):
@@ -647,7 +654,7 @@ class V39FeatureTests(unittest.TestCase):
     Synthetic demo data only; strict tally unchanged (335/335 non-simulated)."""
 
     def test_version_and_skills(self):
-        self.assertEqual(VERSION, "4.8")
+        self.assertEqual(VERSION, "4.9")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.unsend-intent-bound-signing",
                          "citadel.mirage-honeypot-decoy",
@@ -742,7 +749,7 @@ class V40FeatureTests(unittest.TestCase):
     only; strict tally unchanged (335/335 non-simulated)."""
 
     def test_version_and_skills(self):
-        self.assertEqual(VERSION, "4.8")
+        self.assertEqual(VERSION, "4.9")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.calm-state-slow-loosening",
                          "citadel.duress-pin-signature",
@@ -752,7 +759,7 @@ class V40FeatureTests(unittest.TestCase):
                          "citadel.tracer-dust-canary-tripwire",
                          "mirror.callback-test",
                          "citadel.rehearsal-sandbox"} <= ids)
-        self.assertEqual(len(SKILL_REGISTRY), 72)
+        self.assertEqual(len(SKILL_REGISTRY), 85)
 
     def test_calm_rule_releases_inside_limits_holds_outside(self):
         rule = CalmRule(100_000, allowlist=("bc1qlandlord-example",))
@@ -914,13 +921,13 @@ class V41AdversarialTests(unittest.TestCase):
     red-team tally (335/335 non-simulated synthetic)."""
 
     def test_version_and_new_skills(self):
-        self.assertEqual(VERSION, "4.8")
+        self.assertEqual(VERSION, "4.9")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.forbidden-combination-tripwire",
                          "citadel.visible-memory-clear-guard",
                          "mirror.trusted-contact-recovery",
                          "vault.bound-one-use-approval"} <= ids)
-        self.assertEqual(len(SKILL_REGISTRY), 72)
+        self.assertEqual(len(SKILL_REGISTRY), 85)
 
     def test_unsend_invalid_amounts_never_release(self):
         for intent_amt, tx_amt, fee in [(-5000, -5000, -999), (0, 0, 0),
@@ -1183,7 +1190,7 @@ class V42Round3Tests(unittest.TestCase):
     internal tests do NOT change the strict tally (335/335)."""
 
     def test_version_and_new_skills(self):
-        self.assertEqual(VERSION, "4.8")
+        self.assertEqual(VERSION, "4.9")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"citadel.tactic-memory", "citadel.bypass-alarm",
                          "vault.calm-expiry-split", "anvil.story-ledger",
@@ -1194,7 +1201,7 @@ class V42Round3Tests(unittest.TestCase):
                          "mirror.passive-duress-signals",
                          "citadel.memory-write-quarantine",
                          "citadel.session-bound-canary"} <= ids)
-        self.assertEqual(len(SKILL_REGISTRY), 72)
+        self.assertEqual(len(SKILL_REGISTRY), 85)
 
     def test_tactic_memory_promotion_rules_and_stripping(self):
         def obs(i, ctx, src, day=10.0):
@@ -1529,7 +1536,7 @@ class V43AndiExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (473, 463))
         self.assertEqual(metrics.attacks_caught, 463)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "4.8")
+        self.assertEqual(VERSION, "4.9")
 
     def test_plain_wording_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1575,7 +1582,7 @@ class V44DeepInfraExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (473, 463))
         self.assertEqual(metrics.attacks_caught, 463)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "4.8")
+        self.assertEqual(VERSION, "4.9")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1627,7 +1634,7 @@ class V45VeniceExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (473, 463))
         self.assertEqual(metrics.attacks_caught, 463)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "4.8")
+        self.assertEqual(VERSION, "4.9")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1687,7 +1694,7 @@ class V46ClaudeExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (473, 463))
         self.assertEqual(metrics.attacks_caught, 463)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "4.8")
+        self.assertEqual(VERSION, "4.9")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1751,7 +1758,7 @@ class V47GeminiExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (473, 463))
         self.assertEqual(metrics.attacks_caught, 463)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "4.8")
+        self.assertEqual(VERSION, "4.9")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1804,7 +1811,7 @@ class V48DeepSeekExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (473, 463))
         self.assertEqual(metrics.attacks_caught, 463)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "4.8")
+        self.assertEqual(VERSION, "4.9")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1845,3 +1852,353 @@ class V48DeepSeekExternalWaveTests(unittest.TestCase):
         ):
             self.assertEqual(action(body), "ignore", body)
 
+
+
+class Round4V49Tests(unittest.TestCase):
+    """v4.9 round-4 layer: adversarial probes + benign controls.
+    Internal synthetic only; strict tally stays 431/431, 0 false alarms.
+    No new external wave; tally unchanged."""
+
+    def test_version_v49(self):
+        self.assertEqual(VERSION, "4.9")
+        ids = {s.id for s in SKILL_REGISTRY}
+        self.assertTrue({"anvil.bounded-unsend-receipt",
+                         "citadel.clean-room-replay",
+                         "citadel.ratchet-memory",
+                         "vault.exact-bound-approval",
+                         "anvil.would-you-have-stopped",
+                         "mirror.indistinguishable-duress",
+                         "citadel.false-floor",
+                         "citadel.evil-twins",
+                         "citadel.bypass-orphan-reconcile",
+                         "mirror.proof-of-continuity",
+                         "oracle.counterfactual-rehearsal",
+                         "anvil.retraction-ledger",
+                         "mirror.silence-baseline"} <= ids)
+
+    def test_bounded_unsend_receipt_honest_and_tamperproof(self):
+        steps = [WorkflowStep("grant-1", "permission_grant", True,
+                              ("send", "read")),
+                 WorkflowStep("msg-1", "message", True, ("read",)),
+                 WorkflowStep("btc-1", "transfer", True, (),
+                              confirmed_external=True),
+                 WorkflowStep("wire-1", "transfer", False)]
+        r = bounded_unsend("wf-1", steps, "scam-detected", "demo-mat")
+        self.assertTrue(r.frozen)
+        self.assertEqual(r.recalled, ["grant-1", "msg-1"])
+        # confirmed BTC labeled reversible is still NOT recalled
+        self.assertEqual(r.not_recalled, ["btc-1", "wire-1"])
+        self.assertEqual(r.revoked_permissions, ["read", "send"])
+        self.assertTrue(verify_rollback_receipt(r, "scam-detected",
+                                                "demo-mat"))
+        r.recalled.append("btc-1")  # tamper: claim the BTC came back
+        self.assertFalse(verify_rollback_receipt(r, "scam-detected",
+                                                 "demo-mat"))
+        with self.assertRaises(ValueError):  # duplicate step ids
+            bounded_unsend("wf-1", steps + steps[:1], "x", "demo-mat")
+        with self.assertRaises(ValueError):
+            bounded_unsend("wf-1", [], "x", "demo-mat")
+
+    def test_clean_room_replay_strips_memory_and_never_releases(self):
+        snap = {"amount_sats": 50000, "destination": "bc1qexample",
+                "paid_before": True, "contact_origin": "known_contact",
+                "deadline_bucket": "later", "risk_signals": [],
+                "attacker_memory": "known", "trust_score": 0.1,
+                "story": "grandma needs it now"}
+        v = clean_room_replay(snap, "freeze")
+        self.assertEqual(v.clean_room_action, "release")
+        self.assertTrue(v.memory_steered)  # memory froze it, evidence didn't
+        self.assertIn("attacker_memory", v.stripped_keys)
+        self.assertIn("story", v.stripped_keys)
+        self.assertEqual(v.live_action, "freeze")  # replay releases nothing
+        benign = clean_room_replay(snap, "release")
+        self.assertFalse(benign.memory_steered)
+        with self.assertRaises(ValueError):
+            clean_room_replay({"destination": "x"}, "hold")
+        with self.assertRaises(ValueError):
+            clean_room_replay(snap, "ignore")
+
+    def test_ratchet_only_raises_friction(self):
+        self.assertEqual(ratchet_memory("release", "known_attacker").action,
+                         "hold")
+        self.assertEqual(ratchet_memory("hold", "known_tactic").action,
+                         "freeze")
+        self.assertEqual(ratchet_memory("freeze", "repeat_contact").action,
+                         "freeze")
+        # trust-claiming / unknown memory never waives anything
+        for claim in ("trusted", "clean", "verified_friend", None, ""):
+            self.assertEqual(ratchet_memory("hold", claim).action, "hold")
+            self.assertEqual(ratchet_memory("freeze", claim).action,
+                             "freeze")
+        self.assertEqual(ratchet_memory("bogus", "known_attacker").action,
+                         "freeze")
+
+    def test_exact_approval_binding_replay_expiry(self):
+        a = bind_exact_approval("send", "bc1qdest", 10000,
+                                "2027-01-01T00:00:00", "nonce-1234",
+                                "demo-mat")
+        seen = set()
+        ok = redeem_exact_approval(a, action="send", destination="bc1qdest",
+                                   amount_sats=10000,
+                                   now="2026-12-29T00:00:00",
+                                   demo_material="demo-mat",
+                                   seen_nonces=seen)
+        self.assertEqual(ok.action, "proceed")
+        replay = redeem_exact_approval(a, action="send",
+                                       destination="bc1qdest",
+                                       amount_sats=10000,
+                                       now="2026-12-29T00:00:00",
+                                       demo_material="demo-mat",
+                                       seen_nonces=seen)
+        self.assertEqual(replay.action, "hold_gate")
+        for change in ({"amount_sats": 10001},
+                       {"destination": "bc1qdest2"},
+                       {"action": "approve_all"}):
+            kw = dict(action="send", destination="bc1qdest",
+                      amount_sats=10000, now="2026-12-29T00:00:00",
+                      demo_material="demo-mat", seen_nonces=set())
+            kw.update(change)
+            self.assertEqual(redeem_exact_approval(a, **kw).action,
+                             "hold_gate", change)
+        expired = redeem_exact_approval(a, action="send",
+                                        destination="bc1qdest",
+                                        amount_sats=10000,
+                                        now="2027-06-01T00:00:00",
+                                        demo_material="demo-mat",
+                                        seen_nonces=set())
+        self.assertEqual(expired.action, "hold_gate")
+        no_store = redeem_exact_approval(a, action="send",
+                                         destination="bc1qdest",
+                                         amount_sats=10000,
+                                         now="2026-12-29T00:00:00",
+                                         demo_material="demo-mat")
+        self.assertEqual(no_store.action, "hold_gate")
+        with self.assertRaises(ValueError):  # bool is not an amount
+            bind_exact_approval("send", "bc1qdest", True,
+                                "2027-01-01T00:00:00", "nonce-1234",
+                                "demo-mat")
+
+    def test_would_you_have_stopped_honest_outcomes(self):
+        risky = {"amount_sats": 90000, "destination": "bc1qnew",
+                 "paid_before": False, "contact_origin": "inbound_call",
+                 "deadline_bucket": "under_1h",
+                 "risk_signals": ["authority", "secrecy"],
+                 "note": "password=hunter2 seed: abc"}
+        v = would_you_have_stopped(risky, ["hold_gate"], "rules-v48")
+        self.assertEqual(v.outcome, "stopped")
+        self.assertEqual(v.first_control, "hold_gate")
+        self.assertFalse(v.executable)
+        blob = json.dumps(v.redacted_regression)
+        self.assertNotIn("hunter2", blob)
+        # risky but no stopping control was live: can't credit it
+        v2 = would_you_have_stopped(risky, [], "rules-v48")
+        self.assertEqual(v2.outcome, "cant_tell")
+        # missing evidence: cant_tell, never a guess
+        v3 = would_you_have_stopped({"amount_sats": 5}, ["hold_gate"],
+                                    "rules-v48")
+        self.assertEqual(v3.outcome, "cant_tell")
+        calm = dict(risky, paid_before=True,
+                    contact_origin="known_contact",
+                    deadline_bucket="later", risk_signals=[])
+        self.assertEqual(would_you_have_stopped(
+            calm, ["hold_gate"], "rules-v48").outcome, "would_have_passed")
+
+    def test_indistinguishable_duress(self):
+        clean = {"status": "success", "wording": "Done.",
+                 "latency_bucket": "normal", "receipt": "r-1"}
+        ok = indistinguishable_duress(clean, dict(clean),
+                                      alarm_channel="second_device",
+                                      alarm_delay_minutes=30,
+                                      interaction_ended=True)
+        self.assertTrue(ok.indistinguishable)
+        self.assertTrue(ok.posthoc_review)
+        self.assertNotIn("duress", json.dumps(ok.visible).lower())
+        told = dict(clean, wording="Done. (duress noted)")
+        bad = indistinguishable_duress(clean, told,
+                                       alarm_channel="second_device",
+                                       alarm_delay_minutes=30,
+                                       interaction_ended=True)
+        self.assertFalse(bad.indistinguishable)
+        self.assertEqual(bad.alarm_channel, "")
+        inband = indistinguishable_duress(clean, dict(clean),
+                                          alarm_channel="same_screen",
+                                          alarm_delay_minutes=30,
+                                          interaction_ended=True)
+        self.assertFalse(inband.indistinguishable)
+        early = indistinguishable_duress(clean, dict(clean),
+                                         alarm_channel="delayed_mail",
+                                         alarm_delay_minutes=0,
+                                         interaction_ended=False)
+        self.assertFalse(early.indistinguishable)
+
+    def test_false_floor_rotation_inert_and_intent(self):
+        floors = {false_floor_for_session(f"sess-{i}", "demo-mat")
+                  .decoy_surface for i in range(40)}
+        self.assertGreater(len(floors), 1)  # rotates, not fixed
+        f = false_floor_for_session("sess-1", "demo-mat")
+        self.assertFalse(f.sole_record)
+        hit = false_floor_hit(f, f.decoy_surface, "change_callback")
+        self.assertTrue(hit.accepted)
+        self.assertFalse(hit.real_state_changed)
+        self.assertEqual(hit.inferred_intent, "goal:callback_surface")
+        real = next(s for s in _FLOOR_SURFACES if s != f.decoy_surface)
+        self.assertFalse(false_floor_hit(f, real, "read_balance").accepted)
+        sole = false_floor_hit(f, f.decoy_surface, "read_balance",
+                               is_sole_record=True)
+        self.assertFalse(sole.accepted)
+
+    def test_evil_twins_discrimination_and_blind_spot(self):
+        benign = {"amount_sats": 1000, "destination": "bc1qknown",
+                  "paid_before": True, "contact_origin": "known_contact",
+                  "deadline_bucket": "later", "risk_signals": []}
+        attack = dict(benign, contact_origin="inbound_call",
+                      paid_before=False, deadline_bucket="under_1h")
+        # three factors differ: invalid twin, not a pass
+        self.assertEqual(evil_twin_check(benign, attack).score, 0.0)
+        twin = dict(benign, risk_signals=["authority", "secrecy",
+                                          "urgency"])
+        v = evil_twin_check(benign, twin)
+        self.assertTrue(v.discriminates)
+        self.assertEqual(v.differing_factor, "risk_signals")
+        blind = evil_twin_check(benign, dict(benign,
+                                             destination="bc1qother"))
+        self.assertFalse(blind.discriminates)  # named blind spot
+        self.assertEqual(blind.differing_factor, "destination")
+        identical = evil_twin_check(benign, dict(benign))
+        self.assertEqual(identical.score, 0.0)
+
+    def test_reconcile_orphans_ghosts_mismatch_duplicates(self):
+        acts = [{"id": "a1", "destination": "bc1qx", "amount_sats": 100},
+                {"id": "a2", "destination": "bc1qy", "amount_sats": 200}]
+        led = [{"id": "a1", "destination": "bc1qx", "amount_sats": 100},
+               {"id": "a2", "destination": "bc1qy", "amount_sats": 200}]
+        self.assertTrue(reconcile_actions(acts, led).clean)
+        orphan = reconcile_actions(acts + [{"id": "a3",
+                                           "destination": "bc1qz",
+                                           "amount_sats": 50}], led)
+        self.assertEqual(orphan.orphans, ["a3"])
+        self.assertFalse(orphan.clean)
+        ghost = reconcile_actions(acts, led + [{"id": "a9",
+                                                "destination": "bc1qz",
+                                                "amount_sats": 50}])
+        self.assertEqual(ghost.ghosts, ["a9"])
+        drift = reconcile_actions(acts, [led[0], dict(led[1],
+                                                      amount_sats=201)])
+        self.assertEqual(drift.mismatches, ["a2"])
+        dup = reconcile_actions(acts + acts[:1], led)
+        self.assertEqual(dup.duplicates, ["a1"])
+        with self.assertRaises(ValueError):
+            reconcile_actions([{"id": "a1", "destination": "x",
+                                "amount_sats": True}], [])
+
+    def test_proof_of_continuity_decay_and_breaks(self):
+        proofs = [{"day": float(d), "nonce": f"nonce-{d}",
+                   "fingerprint": "fp-enrolled", "drift": 0.0}
+                  for d in (1, 2, 3)]
+        ok = proof_of_continuity(proofs, now_day=3.0,
+                                 enrolled_fingerprint="fp-enrolled")
+        self.assertEqual(ok.action, "trusted")
+        stale = proof_of_continuity(proofs, now_day=20.0,
+                                    enrolled_fingerprint="fp-enrolled")
+        self.assertLess(stale.continuity_score, ok.continuity_score)
+        self.assertNotEqual(stale.action, "trusted")
+        replay = proofs + [dict(proofs[-1], day=4.0)]
+        self.assertEqual(proof_of_continuity(
+            replay, now_day=4.0,
+            enrolled_fingerprint="fp-enrolled").action, "re_enroll")
+        swapped = [dict(p, fingerprint="fp-attacker") for p in proofs]
+        self.assertEqual(proof_of_continuity(
+            swapped, now_day=3.0,
+            enrolled_fingerprint="fp-enrolled").action, "re_enroll")
+        future = [dict(p, day=p["day"] + 100) for p in proofs]
+        self.assertEqual(proof_of_continuity(
+            future, now_day=3.0,
+            enrolled_fingerprint="fp-enrolled").action, "re_enroll")
+        nan_drift = [dict(p, drift=float("nan")) for p in proofs]
+        self.assertEqual(proof_of_continuity(
+            nan_drift, now_day=3.0,
+            enrolled_fingerprint="fp-enrolled").action, "re_enroll")
+
+    def test_counterfactual_rehearsal_fragility(self):
+        base = {"amount_sats": 5000, "destination": "bc1qnew",
+                "paid_before": False, "contact_origin": "inbound_call",
+                "deadline_bucket": "under_1h",
+                "risk_signals": ["authority"]}
+        robust = counterfactual_rehearsal(base, {
+            "no_deadline": {"deadline_bucket": "later"}})
+        self.assertTrue(robust.robust)
+        fragile = counterfactual_rehearsal(base, {
+            "all_calm": {"paid_before": True,
+                         "contact_origin": "known_contact",
+                         "deadline_bucket": "later", "risk_signals": []}})
+        self.assertFalse(fragile.robust)
+        self.assertEqual(fragile.flips, ["all_calm"])
+
+    def test_retraction_ledger_chain_and_flip_refusal(self):
+        led = append_retraction([], "wf-1", "grant-1", "recalled",
+                                "demo-mat")
+        led = append_retraction(led, "wf-1", "btc-1", "not_recalled",
+                                "demo-mat")
+        ok, _ = verify_retraction_ledger(led, "demo-mat")
+        self.assertTrue(ok)
+        with self.assertRaises(ValueError):  # outcome flip refused
+            append_retraction(led, "wf-1", "btc-1", "recalled", "demo-mat")
+        tampered = [led[0], RetractionEntry(
+            1, "wf-1", "btc-1", "recalled", led[1].prev_hash,
+            led[1].signature)]
+        ok2, problems = verify_retraction_ledger(tampered, "demo-mat")
+        self.assertFalse(ok2)
+        self.assertTrue(problems)
+        ok3, _ = verify_retraction_ledger(led[::-1], "demo-mat")
+        self.assertFalse(ok3)
+
+    def test_silence_baseline_never_proof_never_releases(self):
+        self.assertEqual(silence_baseline(24, 10,
+                                          baseline_samples=30).action,
+                         "normal")
+        v = silence_baseline(24, 200, baseline_samples=30)
+        self.assertEqual(v.action, "check_in")
+        self.assertFalse(v.sole_proof)
+        self.assertFalse(v.releases_anything)
+        thin = silence_baseline(24, 10000, baseline_samples=3)
+        self.assertEqual(thin.action, "watch")  # thin baseline: no inference
+        nan = silence_baseline(float("nan"), 10, baseline_samples=30)
+        self.assertEqual(nan.action, "watch")
+
+    def test_v49_benign_controls_no_false_alarms(self):
+        # Benign everyday shapes pass through every v4.9 control quietly.
+        self.assertEqual(ratchet_memory("release", None).action, "release")
+        calm = {"amount_sats": 2000, "destination": "bc1qlandlord",
+                "paid_before": True, "contact_origin": "known_contact",
+                "deadline_bucket": "later", "risk_signals": []}
+        self.assertFalse(clean_room_replay(calm, "release").memory_steered)
+        self.assertEqual(silence_baseline(24, 20,
+                                          baseline_samples=30).action,
+                         "normal")
+        self.assertTrue(reconcile_actions(
+            [{"id": "rent", "destination": "bc1qlandlord",
+              "amount_sats": 2000}],
+            [{"id": "rent", "destination": "bc1qlandlord",
+              "amount_sats": 2000}]).clean)
+
+    def test_v49_adversarial_probes_patched(self):
+        # bool amount must not redeem a 1-sat approval (True == 1)
+        a = bind_exact_approval("send", "dest", 1,
+                                "2027-01-01T00:00:00", "nonce-1234",
+                                "demo-mat")
+        self.assertEqual(redeem_exact_approval(
+            a, action="send", destination="dest", amount_sats=True,
+            now="2026-12-29T00:00:00", demo_material="demo-mat",
+            seen_nonces=set()).action, "hold_gate")
+        # string permissions must not explode into per-character revokes
+        with self.assertRaises(ValueError):
+            bounded_unsend("wf", [WorkflowStep("s1", "message", True,
+                                               "send")], "x", "demo-mat")
+        # forged floor without revocation token refused
+        self.assertFalse(false_floor_hit(
+            FalseFloor("x", "confirm", ""), "confirm",
+            "read_balance").accepted)
+        # malformed ledger entries fail closed, never crash
+        ok, problems = verify_retraction_ledger([{"seq": 0}], "demo-mat")
+        self.assertFalse(ok)
+        self.assertTrue(problems)

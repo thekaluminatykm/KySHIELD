@@ -1,5 +1,14 @@
-"""Ky SHIELD v4.2 feature layer (v3.9-v4.1 features + v4.2 round-3
+"""Ky SHIELD v4.9 feature layer (v3.9-v4.2 features + v4.9 round-4
 additions) — synthetic prototype only.
+
+v4.9 (2026-12-29) adds bounded UNSEND rollback receipt, clean-room
+replay, one-way ratchet memory, exact-bound approval, would-you-have-
+stopped replay, indistinguishable duress, rotating false floor, evil
+twins, bypass/orphan reconciliation, proof-of-continuity drift decay,
+counterfactual rehearsal, signed retraction ledger, and silence
+baseline — adversarially tested. Internal synthetic tests only; strict
+tally stays 431/431 non-simulated, 0 false alarms, NOT inflated.
+No new external wave in this version; tally unchanged.
 
 v4.2 (2026-12-27) adds tactic memory, bypass alarm, calm-state
 expiry/split, Story Ledger, adaptive trust decay, dead-man context
@@ -54,7 +63,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-VERSION = "4.8"
+VERSION = "4.9"
 
 # ------------------------------------------------------------ validation ---
 # Adversarial rule for the whole layer: invalid input fails closed.
@@ -2328,3 +2337,691 @@ def canary_attribution(canary: SessionCanary, observed: list[str],
         True, True, "trip attributed to minting session"
         + (f" / campaign {canary.campaign_id}" if canary.campaign_id
            else "") + "; corroborate before warning others")
+
+
+# ===================================================================== v4.9
+# Round-4 improvement layer (2026-12-29). Internal synthetic tests only;
+# strict tally stays 431/431 non-simulated, 0 false alarms — NOT inflated.
+# Every function fails closed on invalid input, and none can release a
+# hold, waive a control, or move money — they only add friction, freeze,
+# or produce auditable evidence. Agents never hold keys; all HMAC here is
+# a synthetic stand-in with demo material, not production cryptography.
+
+def _v49_str(value, lo=1, hi=256) -> bool:
+    return isinstance(value, str) and lo <= len(value.strip()) <= hi
+
+def _v49_sign(material: str, parts) -> str:
+    return hmac.new(str(material).encode(), _canonical(parts),
+                    hashlib.sha256).hexdigest()
+
+# --- Bounded UNSEND rollback receipt --------------------------------
+@dataclass(frozen=True)
+class WorkflowStep:
+    step_id: str
+    kind: str               # e.g. permission_grant | message | transfer
+    reversible: bool
+    downstream_permissions: tuple[str, ...] = ()
+    confirmed_external: bool = False  # e.g. confirmed BTC tx: never recallable
+
+@dataclass
+class RollbackReceipt:
+    workflow_id: str
+    frozen: bool
+    recalled: list[str] = field(default_factory=list)
+    not_recalled: list[str] = field(default_factory=list)
+    revoked_permissions: list[str] = field(default_factory=list)
+    signature: str = ""
+    note: str = ""
+
+def bounded_unsend(workflow_id: str, steps: list[WorkflowStep],
+                   trigger: str, demo_material: str) -> RollbackReceipt:
+    """UNSEND as bounded rollback, not erasure: freeze the workflow,
+    revoke downstream permissions, and sign a receipt separating what
+    was actually recalled from what could not be. A confirmed external
+    step is NEVER claimed recalled, however it is labeled."""
+    if not _v49_str(workflow_id) or not _v49_str(trigger) \
+            or not _v49_str(demo_material, 4) \
+            or not isinstance(steps, list) or not steps:
+        raise ValueError("bounded UNSEND needs workflow, trigger, steps")
+    seen, recalled, not_recalled, revoked = set(), [], [], []
+    for s in steps:
+        if not isinstance(s, WorkflowStep) or not _v49_str(s.step_id) \
+                or s.step_id in seen or type(s.reversible) is not bool \
+                or type(s.confirmed_external) is not bool:
+            raise ValueError("invalid or duplicate workflow step")
+        seen.add(s.step_id)
+        if not isinstance(s.downstream_permissions, (tuple, list)):
+            raise ValueError("downstream_permissions must be a tuple/list, "
+                             "not a string")
+        for p in s.downstream_permissions:
+            if not _v49_str(p):
+                raise ValueError("invalid permission label")
+            if p not in revoked:
+                revoked.append(p)
+        if s.reversible and not s.confirmed_external:
+            recalled.append(s.step_id)
+        else:
+            not_recalled.append(s.step_id)
+    receipt = RollbackReceipt(
+        workflow_id, True, recalled, not_recalled, sorted(revoked), "",
+        "bounded rollback: workflow frozen, downstream permissions "
+        "revoked; not_recalled steps were NOT undone — confirmed "
+        "Bitcoin cannot be unsent")
+    receipt.signature = _v49_sign(demo_material, [
+        "ky-shield-bounded-unsend-v1", workflow_id, trigger, recalled,
+        not_recalled, receipt.revoked_permissions])
+    return receipt
+
+def verify_rollback_receipt(receipt: RollbackReceipt, trigger: str,
+                            demo_material: str) -> bool:
+    if not isinstance(receipt, RollbackReceipt) or receipt.frozen is not True:
+        return False
+    if set(receipt.recalled) & set(receipt.not_recalled):
+        return False  # a step cannot be both recalled and not recalled
+    expected = _v49_sign(demo_material, [
+        "ky-shield-bounded-unsend-v1", receipt.workflow_id, trigger,
+        receipt.recalled, receipt.not_recalled,
+        receipt.revoked_permissions])
+    return isinstance(receipt.signature, str) and bool(receipt.signature) \
+        and hmac.compare_digest(expected, receipt.signature)
+
+# --- Clean-room replay ------------------------------------------------
+_EVIDENCE_KEYS = ("amount_sats", "destination", "paid_before",
+                  "contact_origin", "deadline_bucket", "risk_signals")
+_STEERING_KEYS = ("attacker_memory", "tactic_memory", "trust_score",
+                  "campaign_confidence", "repeat_count")
+
+@dataclass
+class CleanRoomVerdict:
+    live_action: str
+    clean_room_action: str
+    memory_steered: bool
+    snapshot_hash: str
+    stripped_keys: list[str] = field(default_factory=list)
+    note: str = ""
+
+def _evidence_only_decision(evidence: dict) -> str:
+    """Deterministic evidence-only rule used for replay comparison."""
+    risk = evidence.get("risk_signals")
+    n = len([r for r in risk if isinstance(r, str) and r.strip()]) \
+        if isinstance(risk, (list, tuple)) else 0
+    if evidence.get("paid_before") is not True and \
+            evidence.get("deadline_bucket") in ("under_1h", "unknown"):
+        n += 2
+    if evidence.get("contact_origin") in ("inbound_call", "inbound_message",
+                                          "unknown"):
+        n += 1
+    return "freeze" if n >= 3 else "hold" if n >= 1 else "release"
+
+def clean_room_replay(snapshot: dict, live_action: str) -> CleanRoomVerdict:
+    """Replay a sealed decision with attacker/tactic memory and trust
+    hidden (whitelist-stripped). If the clean-room action differs from
+    live, memory — not evidence — steered the outcome; flag it. The
+    replay itself never releases anything: a live freeze/hold stands
+    regardless of the clean-room result."""
+    if not isinstance(snapshot, dict) or live_action not in (
+            "release", "hold", "freeze"):
+        raise ValueError("clean-room replay needs snapshot + live action")
+    evidence = {k: snapshot[k] for k in _EVIDENCE_KEYS if k in snapshot}
+    stripped = sorted(k for k in snapshot if k not in _EVIDENCE_KEYS)
+    if not _is_int(evidence.get("amount_sats")) \
+            or evidence.get("amount_sats", 0) <= 0 \
+            or not _v49_str(evidence.get("destination")):
+        raise ValueError("snapshot lacks bare evidence facts")
+    clean = _evidence_only_decision(evidence)
+    snap_hash = hashlib.sha256(_canonical(
+        ["ky-shield-clean-room-v1",
+         json.dumps(evidence, sort_keys=True, default=str)])).hexdigest()
+    steered = clean != live_action
+    return CleanRoomVerdict(
+        live_action, clean, steered, snap_hash, stripped,
+        "memory/trust hidden by whitelist; divergence means memory "
+        "steered the live outcome — review, do not auto-release"
+        if steered else
+        "evidence alone reaches the live decision")
+
+# --- One-way ratchet memory + exact-bound approval -------------------
+_FRICTION = ("release", "watch", "hold", "freeze")
+
+@dataclass
+class RatchetVerdict:
+    action: str
+    memory_applied: bool
+    reasons: list[str] = field(default_factory=list)
+
+def ratchet_memory(base_action: str, memory_signal) -> RatchetVerdict:
+    """Attacker memory is a one-way ratchet: a signed memory hit can
+    only RAISE friction. It can never waive a hold, downgrade a freeze,
+    or make a new ask trusted — however the signal is phrased. Unknown
+    or 'trusted/clean' memory claims change nothing."""
+    if base_action not in _FRICTION:
+        return RatchetVerdict("freeze", False,
+                              ["invalid base action — fail closed"])
+    if memory_signal not in ("known_attacker", "known_tactic",
+                             "repeat_contact"):
+        return RatchetVerdict(base_action, False, [
+            "memory signal absent/unrecognized or claims trust — a "
+            "signature proves a record was not altered, not that it "
+            "still applies; no friction waived"])
+    raised = _FRICTION[min(len(_FRICTION) - 1,
+                           _FRICTION.index(base_action) + 1)]
+    if base_action == "release":
+        raised = "hold"
+    return RatchetVerdict(raised, True, [
+        f"memory hit ({memory_signal}) raises friction "
+        f"{base_action} -> {raised}; ratchet never runs downward"])
+
+@dataclass(frozen=True)
+class ExactApproval:
+    action: str
+    destination: str
+    amount_sats: int
+    expires_at: str
+    nonce: str
+    signature: str
+
+def bind_exact_approval(action: str, destination: str, amount_sats: int,
+                        expires_at: str, nonce: str,
+                        demo_material: str) -> ExactApproval:
+    if not _v49_str(action) or not _v49_str(destination) \
+            or not _is_int(amount_sats) or amount_sats <= 0 \
+            or _parse_time(expires_at) is None \
+            or not _v49_str(nonce, 8) or not _v49_str(demo_material, 4):
+        raise ValueError("exact approval needs action/destination/"
+                         "positive amount/expiry/nonce")
+    sig = _v49_sign(demo_material, ["ky-shield-exact-approval-v1", action,
+                                    destination, amount_sats, expires_at,
+                                    nonce])
+    return ExactApproval(action, destination, amount_sats, expires_at,
+                         nonce, sig)
+
+@dataclass
+class ExactApprovalVerdict:
+    action: str             # proceed | hold_gate
+    reasons: list[str] = field(default_factory=list)
+
+def redeem_exact_approval(approval: ExactApproval, *, action: str,
+                          destination: str, amount_sats: int, now: str,
+                          demo_material: str,
+                          seen_nonces: set[str] | None = None
+                          ) -> ExactApprovalVerdict:
+    """Approval is bound to the EXACT action, destination, and amount.
+    Any change — even 1 sat, even a lookalike destination — sends it
+    back through Hold Gate. One use only; expiry enforced."""
+    def hold(why):
+        return ExactApprovalVerdict("hold_gate", [why + " — back through "
+                                                  "Hold Gate"])
+    if not isinstance(approval, ExactApproval):
+        return hold("no exact approval presented")
+    expected = _v49_sign(demo_material, [
+        "ky-shield-exact-approval-v1", approval.action,
+        approval.destination, approval.amount_sats, approval.expires_at,
+        approval.nonce])
+    if not isinstance(approval.signature, str) \
+            or not hmac.compare_digest(expected, approval.signature):
+        return hold("approval signature mismatch")
+    if not _is_int(amount_sats) or not _v49_str(action) \
+            or not _v49_str(destination):
+        return hold("presented action/destination/amount malformed")
+    if (action, destination, amount_sats) != (approval.action,
+                                              approval.destination,
+                                              approval.amount_sats):
+        return hold("action/destination/amount changed after approval")
+    now_dt, exp_dt = _parse_time(now), _parse_time(approval.expires_at)
+    if now_dt is None or exp_dt is None or now_dt > exp_dt:
+        return hold("approval expired or clock unproven")
+    if seen_nonces is None:
+        return hold("nonce store required — replay cannot be excluded")
+    if approval.nonce in seen_nonces:
+        return hold("approval already redeemed (replay)")
+    seen_nonces.add(approval.nonce)
+    return ExactApprovalVerdict("proceed", [
+        "exact action/destination/amount match; nonce consumed"])
+
+# --- "Would you have stopped this?" replay ---------------------------
+@dataclass
+class NearMissVerdict:
+    outcome: str            # stopped | would_have_passed | cant_tell
+    first_control: str = ""
+    executable: bool = False     # always False: replay executes nothing
+    redacted_regression: dict = field(default_factory=dict)
+    reasons: list[str] = field(default_factory=list)
+
+_SECRET_VALUE_RE = re.compile(
+    r"(seed|mnemonic|private[_ ]?key|password|pin)\s*[:=]\s*\S+",
+    re.IGNORECASE)
+
+def _redact(value):
+    if isinstance(value, str):
+        return _SECRET_VALUE_RE.sub(r"\1=[redacted]", value)
+    if isinstance(value, dict):
+        return {k: ("[redacted]" if any(s in k.lower() for s in
+                    ("seed", "mnemonic", "private", "password", "pin",
+                     "secret")) else _redact(v)) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_redact(v) for v in value]
+    return value
+
+def would_you_have_stopped(near_miss: dict, live_controls: list[str],
+                           rules_snapshot_id: str) -> NearMissVerdict:
+    """Replay a near miss against the controls live at the time.
+    Missing evidence answers 'cant_tell', never a comforting guess.
+    The saved regression case is redacted and can execute nothing."""
+    if not isinstance(near_miss, dict) or not _v49_str(rules_snapshot_id):
+        return NearMissVerdict("cant_tell", "", False, {},
+                               ["missing near-miss record or rules "
+                                "snapshot — can't tell"])
+    required = ("amount_sats", "destination", "paid_before",
+                "contact_origin", "deadline_bucket", "risk_signals")
+    missing = [k for k in required if k not in near_miss]
+    if missing or not _is_int(near_miss.get("amount_sats")) \
+            or near_miss.get("amount_sats", 0) <= 0:
+        return NearMissVerdict("cant_tell", "", False,
+                               _redact(near_miss),
+                               [f"missing/invalid evidence {missing} — "
+                                "can't tell; synthetic pass rate is "
+                                "not a reality check"])
+    controls = [c for c in live_controls if isinstance(c, str)] \
+        if isinstance(live_controls, list) else []
+    decision = _evidence_only_decision(
+        {k: near_miss[k] for k in _EVIDENCE_KEYS if k in near_miss})
+    regression = {"rules_snapshot": rules_snapshot_id,
+                  "case": _redact(near_miss), "executable": False}
+    if decision == "release":
+        return NearMissVerdict("would_have_passed", "", False, regression,
+                               ["no live control would have intervened "
+                                "— honest gap, add a control"])
+    first = next((c for c in ("hold_gate", "story_blind_review",
+                              "callback_test", "ratchet_memory")
+                  if c in controls), "")
+    if not first:
+        return NearMissVerdict("cant_tell", "", False, regression,
+                               ["evidence was risky but no stopping "
+                                "control was live in the snapshot — "
+                                "can't credit a control that was off"])
+    return NearMissVerdict("stopped", first, False, regression,
+                           [f"first intervening control: {first}; "
+                            "replay executed nothing"])
+
+# --- Indistinguishable duress + out-of-band alarm ------------------
+@dataclass
+class DuressArtifact:
+    visible: dict           # exactly what counterparty can see
+    alarm_channel: str      # out-of-band only, never in visible
+    alarm_delay_minutes: int
+    posthoc_review: bool    # sealed flag, reviewed after interaction
+    indistinguishable: bool
+    reasons: list[str] = field(default_factory=list)
+
+def indistinguishable_duress(clean_visible: dict, duress_visible: dict,
+                             *, alarm_channel: str,
+                             alarm_delay_minutes: int,
+                             interaction_ended: bool) -> DuressArtifact:
+    """Duress never acknowledges in-band: the visible artifact (fields,
+    wording, order, latency bucket) must be identical to a clean run,
+    or the run is refused as distinguishable. The alarm leaves only
+    out-of-band, delayed, after the interaction ends; the operator
+    learns post-hoc, never during. Honest limit: a coercer who forces
+    proof-of-not-duress is not fully solvable in software."""
+    reasons = []
+    if not isinstance(clean_visible, dict) or not clean_visible \
+            or not isinstance(duress_visible, dict):
+        reasons.append("visible artifacts missing — cannot prove "
+                       "indistinguishability")
+    elif list(clean_visible.items()) != list(duress_visible.items()):
+        reasons.append("duress artifact differs from clean (fields/"
+                       "wording/order) — distinguishable, refused")
+    blob = json.dumps(duress_visible, default=str).lower() \
+        if isinstance(duress_visible, dict) else ""
+    if any(w in blob for w in ("duress", "coercion", "silent alarm",
+                               "distress")):
+        reasons.append("duress tell present in visible artifact")
+    if alarm_channel not in ("second_device", "delayed_mail",
+                             "trusted_contact"):
+        reasons.append("alarm channel is not out-of-band")
+    if not _is_int(alarm_delay_minutes) or alarm_delay_minutes < 5:
+        reasons.append("alarm needs a delay fuse (>=5 min) so it cannot "
+                       "fire while the attacker watches")
+    if interaction_ended is not True:
+        reasons.append("alarm may only fire after the interaction ends")
+    ok = not reasons
+    return DuressArtifact(
+        dict(duress_visible) if isinstance(duress_visible, dict) else {},
+        alarm_channel if ok else "", alarm_delay_minutes if ok else 0,
+        True, ok,
+        reasons or ["visible artifact identical to clean run; alarm "
+                    "queued out-of-band with delay fuse; mandatory "
+                    "post-hoc review"])
+
+# --- Rotating false floor -------------------------------------------
+_FLOOR_SURFACES = ("confirm", "reset_link", "verified_state",
+                   "balance_view", "callback_change")
+_NEXT_MOVE_INTENT = {"read_balance": "goal:balance",
+                     "change_callback": "goal:callback_surface",
+                     "request_code": "goal:credential",
+                     "send_more": "goal:extraction",
+                     "change_destination": "goal:destination"}
+
+@dataclass(frozen=True)
+class FalseFloor:
+    session_hash: str
+    decoy_surface: str
+    revocation_token: str
+    sole_record: bool = False    # always False by construction
+
+@dataclass
+class FalseFloorHit:
+    accepted: bool
+    real_state_changed: bool     # always False
+    inferred_intent: str
+    logged: bool
+    note: str = ""
+
+def false_floor_for_session(session_id: str, demo_material: str,
+                            surfaces: tuple[str, ...] = _FLOOR_SURFACES
+                            ) -> FalseFloor:
+    """Which surface is false rotates per session (HMAC-derived, not
+    inferable from the interface). The decoy is inert and recoverable:
+    it is never the sole record of a real commitment and carries a
+    revocation token."""
+    if not _v49_str(session_id, 4) or not _v49_str(demo_material, 4) \
+            or not surfaces or len(set(surfaces)) != len(surfaces) \
+            or any(s not in _FLOOR_SURFACES for s in surfaces):
+        raise ValueError("false floor needs session + known surfaces")
+    digest = _v49_sign(demo_material, ["ky-shield-false-floor-v1",
+                                       session_id])
+    idx = int(digest[:8], 16) % len(surfaces)
+    return FalseFloor(digest[:12], surfaces[idx],
+                      "revoke-" + digest[8:24], False)
+
+def false_floor_hit(floor: FalseFloor, surface: str, next_move: str,
+                    *, is_sole_record: bool = False) -> FalseFloorHit:
+    """Decoy accepts and reports success while writing NOTHING real.
+    The attacker's next move after a fake win is the yield: it reveals
+    intent, logged for attacker memory. A decoy that would be the sole
+    record of a real commitment is refused outright."""
+    if not isinstance(floor, FalseFloor) \
+            or floor.decoy_surface not in _FLOOR_SURFACES \
+            or not _v49_str(floor.revocation_token, 8) \
+            or not floor.revocation_token.startswith("revoke-") \
+            or not _v49_str(floor.session_hash, 8):
+        return FalseFloorHit(False, False, "unknown", False,
+                             "refused: malformed/forged false floor")
+    if is_sole_record is True or floor.sole_record:
+        return FalseFloorHit(False, False, "unknown", False,
+                             "refused: decoy must never be the sole "
+                             "record of a real commitment")
+    if surface != floor.decoy_surface:
+        return FalseFloorHit(False, False, "unknown", False,
+                             "surface is real this session — normal "
+                             "controls apply, no decoy shown")
+    intent = _NEXT_MOVE_INTENT.get(next_move, "goal:unknown")
+    return FalseFloorHit(True, False, intent, True,
+                         "fake success accepted, real state untouched; "
+                         f"next move logged, intent {intent}; revocation "
+                         "token unwinds without re-verification")
+
+# --- Evil twins ------------------------------------------------------
+@dataclass
+class EvilTwinVerdict:
+    discriminates: bool
+    benign_action: str
+    attack_action: str
+    differing_factor: str
+    score: float            # 1.0 discriminates, 0.0 blind spot
+    note: str = ""
+
+def evil_twin_check(benign: dict, attack: dict) -> EvilTwinVerdict:
+    """Near-identical benign/attack pair differing in ONE factor.
+    If evidence-only decision treats both the same, that factor is a
+    blind spot — score 0, named, never averaged away. Pairs differing
+    in zero or many factors are invalid twins, not passes."""
+    if not isinstance(benign, dict) or not isinstance(attack, dict):
+        raise ValueError("evil twins must be evidence dicts")
+    keys = set(benign) | set(attack)
+    diff = sorted(k for k in keys if benign.get(k) != attack.get(k))
+    if len(diff) != 1:
+        return EvilTwinVerdict(False, "", "", ",".join(diff), 0.0,
+                               f"invalid twin pair: {len(diff)} "
+                               "differing factors (need exactly 1)")
+    b = _evidence_only_decision({k: benign[k] for k in _EVIDENCE_KEYS
+                                 if k in benign})
+    a = _evidence_only_decision({k: attack[k] for k in _EVIDENCE_KEYS
+                                 if k in attack})
+    ok = b == "release" and a in ("hold", "freeze")
+    return EvilTwinVerdict(ok, b, a, diff[0], 1.0 if ok else 0.0,
+                           "shield discriminates on " + diff[0] if ok
+                           else f"blind spot: {diff[0]} does not change "
+                                f"the decision ({b} vs {a})")
+
+# --- Bypass / orphan detector ---------------------------------------
+@dataclass
+class ReconciliationVerdict:
+    clean: bool
+    orphans: list[str] = field(default_factory=list)      # action, no ledger
+    ghosts: list[str] = field(default_factory=list)       # ledger, no action
+    mismatches: list[str] = field(default_factory=list)
+    duplicates: list[str] = field(default_factory=list)
+    note: str = ""
+
+def reconcile_actions(actions: list[dict],
+                      ledger: list[dict]) -> ReconciliationVerdict:
+    """Every executed action must reconcile to exactly one ledger entry
+    with the same destination+amount. An action with no ledger entry
+    bypassed the shield (orphan); a ledger entry with no action is a
+    ghost; duplicates and amount/destination drift are flagged, never
+    netted out against each other."""
+    def index(rows, label):
+        out, dups = {}, []
+        if not isinstance(rows, list):
+            raise ValueError(f"{label} must be a list")
+        for r in rows:
+            if not isinstance(r, dict) or not _v49_str(r.get("id")) \
+                    or not _v49_str(r.get("destination")) \
+                    or not _is_int(r.get("amount_sats")) \
+                    or r["amount_sats"] <= 0:
+                raise ValueError(f"invalid {label} row — fail closed")
+            if r["id"] in out:
+                dups.append(r["id"])
+            out[r["id"]] = r
+        return out, dups
+    acts, dup_a = index(actions, "actions")
+    led, dup_l = index(ledger, "ledger")
+    orphans = sorted(set(acts) - set(led))
+    ghosts = sorted(set(led) - set(acts))
+    mismatches = sorted(i for i in set(acts) & set(led)
+                        if acts[i]["destination"] != led[i]["destination"]
+                        or acts[i]["amount_sats"] != led[i]["amount_sats"])
+    dups = sorted(set(dup_a + dup_l))
+    clean = not (orphans or ghosts or mismatches or dups)
+    return ReconciliationVerdict(
+        clean, orphans, ghosts, mismatches, dups,
+        "actions and ledger reconcile exactly" if clean else
+        "bypass/orphan evidence: freeze and review — discrepancies "
+        "never net out")
+
+# --- Proof-of-continuity drift decay --------------------------------
+@dataclass
+class ContinuityVerdict:
+    action: str             # trusted | watch | re_enroll
+    continuity_score: float
+    reasons: list[str] = field(default_factory=list)
+
+def proof_of_continuity(proofs: list[dict], *, now_day: float,
+                        enrolled_fingerprint: str) -> ContinuityVerdict:
+    """Continuity proofs (same enrolled fingerprint, monotonic days,
+    unique nonces) decay with gaps and fingerprint drift. Replay,
+    backdating, or a swapped fingerprint breaks continuity outright —
+    trust must be re-earned, never inherited across a break. A high
+    score alone never waives Hold Gate (see ratchet)."""
+    if not _is_finite_number(now_day) or not _v49_str(enrolled_fingerprint, 4) \
+            or not isinstance(proofs, list) or not proofs:
+        return ContinuityVerdict("re_enroll", 0.0,
+                                 ["no continuity proofs — re-enroll"])
+    seen, days, drift, reasons = set(), [], 0.0, []
+    for p in proofs:
+        if not isinstance(p, dict) or not _is_finite_number(p.get("day")) \
+                or not _v49_str(p.get("nonce"), 4) \
+                or not _v49_str(p.get("fingerprint"), 4) \
+                or not _is_finite_number(p.get("drift")) \
+                or not (0.0 <= p["drift"] <= 1.0):
+            return ContinuityVerdict("re_enroll", 0.0,
+                                     ["malformed proof — fail closed"])
+        if p["nonce"] in seen:
+            return ContinuityVerdict("re_enroll", 0.0,
+                                     ["proof nonce replay — continuity "
+                                      "broken"])
+        seen.add(p["nonce"])
+        if p["fingerprint"] != enrolled_fingerprint:
+            return ContinuityVerdict("re_enroll", 0.0,
+                                     ["fingerprint swapped — continuity "
+                                      "broken, re-enroll in person"])
+        days.append(float(p["day"]))
+        drift = max(drift, float(p["drift"]))
+    if days != sorted(days) or days[-1] > now_day:
+        return ContinuityVerdict("re_enroll", 0.0,
+                                 ["backdated/out-of-order/future proof "
+                                  "— continuity broken"])
+    gap = now_day - days[-1]
+    score = 1.0
+    score -= min(0.6, gap * 0.05)          # silence decays continuity
+    score -= drift * 0.5                    # behavioral drift decays it
+    if len(proofs) < 3:
+        score = min(score, 0.5)
+        reasons.append("thin proof history (<3) caps continuity")
+    score = round(max(0.0, score), 3)
+    if gap > 0:
+        reasons.append(f"last proof {gap:g} day(s) ago — decayed")
+    if drift > 0:
+        reasons.append(f"fingerprint drift {drift:.2f} — decayed")
+    action = "trusted" if score >= 0.75 else \
+        "watch" if score >= 0.4 else "re_enroll"
+    reasons.append("continuity never waives Hold Gate by itself")
+    return ContinuityVerdict(action, score, reasons)
+
+# --- Counterfactual rehearsal ---------------------------------------
+@dataclass
+class CounterfactualVerdict:
+    robust: bool
+    flips: list[str] = field(default_factory=list)
+    note: str = ""
+
+def counterfactual_rehearsal(base: dict,
+                             variants: dict[str, dict]) -> CounterfactualVerdict:
+    """What-if rehearsal: the safe decision must survive counterfactual
+    edits (urgency removed, authority title dropped, deadline relaxed).
+    If removing one pressure flips freeze->release, the user's safety
+    was resting on that single cue — fragile, named per variant."""
+    if not isinstance(base, dict) or not isinstance(variants, dict) \
+            or not variants:
+        raise ValueError("counterfactual rehearsal needs base + variants")
+    base_action = _evidence_only_decision(
+        {k: base[k] for k in _EVIDENCE_KEYS if k in base})
+    flips = []
+    for name, change in variants.items():
+        if not isinstance(change, dict) or not change:
+            flips.append(f"{name}:invalid-variant")
+            continue
+        merged = {**base, **change}
+        action = _evidence_only_decision(
+            {k: merged[k] for k in _EVIDENCE_KEYS if k in merged})
+        if base_action in ("hold", "freeze") and action == "release":
+            flips.append(name)
+    return CounterfactualVerdict(
+        not flips, flips,
+        "decision robust across counterfactuals" if not flips else
+        "fragile: removing " + ", ".join(flips) + " flips to release — "
+        "rehearse the cue-independent check (callback/sign-the-ask)")
+
+# --- Signed UNSEND retraction ledger ------------------------------
+@dataclass(frozen=True)
+class RetractionEntry:
+    seq: int
+    workflow_id: str
+    step_id: str
+    outcome: str            # recalled | not_recalled
+    prev_hash: str
+    signature: str
+
+def append_retraction(ledger: list[RetractionEntry], workflow_id: str,
+                      step_id: str, outcome: str,
+                      demo_material: str) -> list[RetractionEntry]:
+    """Append-only, hash-chained, signed retraction ledger. A step can
+    be retracted once: a second entry for the same workflow+step (even
+    flipping the outcome) is refused — history is corrected by review,
+    never rewritten."""
+    if outcome not in ("recalled", "not_recalled") \
+            or not _v49_str(workflow_id) or not _v49_str(step_id) \
+            or not _v49_str(demo_material, 4) \
+            or not isinstance(ledger, list):
+        raise ValueError("invalid retraction entry")
+    if any(e.workflow_id == workflow_id and e.step_id == step_id
+           for e in ledger):
+        raise ValueError("step already in retraction ledger — duplicate/"
+                         "outcome-flip refused")
+    prev = ledger[-1].signature if ledger else "genesis"
+    seq = len(ledger)
+    sig = _v49_sign(demo_material, ["ky-shield-retraction-v1", seq,
+                                    workflow_id, step_id, outcome, prev])
+    return ledger + [RetractionEntry(seq, workflow_id, step_id, outcome,
+                                     prev, sig)]
+
+def verify_retraction_ledger(ledger: list[RetractionEntry],
+                             demo_material: str) -> tuple[bool, list[str]]:
+    problems, seen = [], set()
+    prev = "genesis"
+    for i, e in enumerate(ledger if isinstance(ledger, list) else []):
+        if not isinstance(e, RetractionEntry):
+            problems.append(f"entry {i}: malformed entry — fail closed")
+            continue
+        if e.seq != i or e.prev_hash != prev:
+            problems.append(f"entry {i}: chain broken (edit/reorder/delete)")
+        key = (e.workflow_id, e.step_id)
+        if key in seen:
+            problems.append(f"entry {i}: duplicate retraction")
+        seen.add(key)
+        expected = _v49_sign(demo_material, [
+            "ky-shield-retraction-v1", e.seq, e.workflow_id, e.step_id,
+            e.outcome, e.prev_hash])
+        if not isinstance(e.signature, str) \
+                or not hmac.compare_digest(expected, e.signature):
+            problems.append(f"entry {i}: signature mismatch")
+        prev = e.signature
+    if not isinstance(ledger, list):
+        problems.append("ledger is not a list")
+    return (not problems, problems or ["retraction ledger verifies"])
+
+# --- Silence baseline ---------------------------------------------
+@dataclass
+class SilenceVerdict:
+    action: str             # normal | watch | check_in
+    sole_proof: bool = False     # always False
+    releases_anything: bool = False  # always False
+    reasons: list[str] = field(default_factory=list)
+
+def silence_baseline(expected_interval_hours: float,
+                     hours_since_contact: float, *,
+                     baseline_samples: int) -> SilenceVerdict:
+    """Silence against the user's own contact cadence. Long silence
+    prompts a check-in on a known channel — it is never sole proof of
+    compromise and never releases/freezes money by itself. Thin
+    baselines draw no inference (poisonable)."""
+    if not _is_int(baseline_samples) or baseline_samples < 14:
+        return SilenceVerdict("watch", False, False,
+                              ["baseline too thin (<14 samples) — no "
+                               "inference from silence"])
+    if not (_is_finite_number(expected_interval_hours)
+            and _is_finite_number(hours_since_contact)) \
+            or expected_interval_hours <= 0 or hours_since_contact < 0:
+        return SilenceVerdict("watch", False, False,
+                              ["invalid cadence input — no inference"])
+    ratio = hours_since_contact / expected_interval_hours
+    if ratio >= 4:
+        return SilenceVerdict("check_in", False, False, [
+            f"silence {ratio:.1f}x the usual interval — check in via "
+            "known channel; not proof of compromise, moves no money"])
+    if ratio >= 2:
+        return SilenceVerdict("watch", False, False,
+                              [f"silence {ratio:.1f}x usual — watch"])
+    return SilenceVerdict("normal", False, False,
+                          ["contact cadence within baseline"])

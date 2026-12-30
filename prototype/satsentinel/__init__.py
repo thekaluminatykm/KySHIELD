@@ -22,7 +22,16 @@ from .features import (VERSION, BoundApproval, CalmRule, Canary,
                        tactic_memory, trust_gate,
                        trusted_contact_recovery_check, unsend_binding,
                        unsend_check, verify_ask, verify_story_ledger,
-                       visible_memory_view)
+                       visible_memory_view,
+                       WorkflowStep, RetractionEntry, append_retraction,
+                       bounded_unsend, clean_room_replay,
+                       counterfactual_rehearsal, evil_twin_check,
+                       false_floor_for_session, false_floor_hit,
+                       indistinguishable_duress, proof_of_continuity,
+                       ratchet_memory, reconcile_actions,
+                       silence_baseline, verify_retraction_ledger,
+                       verify_rollback_receipt, bind_exact_approval,
+                       redeem_exact_approval, would_you_have_stopped)
 from .memory import LocalJsonMemoryStore, MekoMemoryStore, NullMemoryStore
 from .skills import COMMANDERS, SKILL_REGISTRY, SPECIALIST_UNITS, registry_as_dict, specialists_as_dict
 from .specialists import PERMISSION_TIERS, SPECIALISTS
@@ -62,4 +71,13 @@ __all__ = [
     "forecast_next_lines", "extend_hold_one_tap", "passive_duress_check",
     "MemoryWrite", "sign_memory_write", "admit_memory_write",
     "SessionCanary", "mint_session_canary", "canary_attribution",
+    # v4.9 round-4 layer
+    "WorkflowStep", "bounded_unsend", "verify_rollback_receipt",
+    "clean_room_replay", "ratchet_memory", "bind_exact_approval",
+    "redeem_exact_approval", "would_you_have_stopped",
+    "indistinguishable_duress", "false_floor_for_session",
+    "false_floor_hit", "evil_twin_check", "reconcile_actions",
+    "proof_of_continuity", "counterfactual_rehearsal",
+    "RetractionEntry", "append_retraction", "verify_retraction_ledger",
+    "silence_baseline",
 ]
