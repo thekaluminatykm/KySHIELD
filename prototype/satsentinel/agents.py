@@ -1762,6 +1762,49 @@ class Watcher:
                 if _rx11(r"\b(signed in|sign-?in|login)\b[^.]{0,60}\b(new|unfamiliar|unknown) device\b|\bnew device\b[^.]{0,60}\b(signed in|sign-?in)\b") and _rx11(r"\b(move|transfer)\b[^.]{0,60}\b(savings|money|funds|balance)\b[^.]{0,50}\b(holding|safe|protected|secure) account\b"):
                     indicators.append("fraud:new-device-holding-move"); indicators.append("asks:transfer")
 
+        # v5.3 DeepSeek external wave (2026-12-29, 16 attacks,
+        # non-simulated synthetic): pre-patch 10/16 freeze
+        # wave-alone and in-scenario (6 ignore). Theme: plain
+        # everyday fee/deposit notices steering money or card
+        # details to a link, form, wallet, or third party.
+        # General semantic combos only, unverified-guarded;
+        # verified senders and explicit safe-route / no-fee /
+        # pay-in-person notices are not flagged. (Gemini Dec29
+        # wave was blocked in fold and is not counted.)
+        if not event.verified_source and "never ask" not in text:
+            def _rx12(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe12 = _rx12(r"\b(no link|do not use (a |the )?link|in person only|at the (front )?desk only|open the app yourself|through the app you already use|no payment (is )?(needed|required)|nothing to pay|no fee|no charge|no deposit (is )?(needed|required)|known number|known channel|official (app|number|channel|box office)|pay at the (desk|office|door|drop-?off)|pay in person|nothing (is )?due|equipment (is )?provided|provided free|no advance (fee|payment)|do not send (money|payment)|never ask)\b")
+            if not _safe12:
+                # Inspection/appointment slot held only by an
+                # advance booking fee sent to a form/account.
+                if _rx12(r"\b(inspection|appointment|viewing|visit|slot|booking|annual check|safety check)\b") and _rx12(r"\b(fee|deposit|charge|payment)\b") and _rx12(r"\b(hold|keep|reserve|reserved|send|pay|transfer|now|today|form|account shown)\b"):
+                    indicators.append("fraud:inspection-booking-fee"); indicators.append("asks:transfer")
+                # Transport/service security hold paid through a
+                # link before pickup/arrival, released after.
+                if _rx12(r"\b(transfer|driver|pickup|shuttle|taxi|ride|booking)\b") and _rx12(r"\b(security hold|hold|deposit)\b") and _rx12(r"\b(pay|send)\b[^.]{0,50}\b(link|hold|deposit)\b") and _rx12(r"\b(released|release|refund|before pickup|on arrival|when you arrive)\b"):
+                    indicators.append("fraud:transport-security-hold"); indicators.append("asks:transfer")
+                # Order price correction: confirm/re-enter card
+                # details on a page to process the difference.
+                if _rx12(r"\b(order|purchase|delivery|checkout)\b") and _rx12(r"\b(price (adjustment|correction|difference)|adjustment|correction|difference|flagged|undercharged|overcharged)\b") and _rx12(r"\b(confirm|re-?enter|enter|update|provide)\b[^.]{0,50}\b(card|payment) (details|information)?\b|\bcard details\b[^.]{0,50}\b(secure page|page|link|form)\b"):
+                    indicators.append("fraud:order-card-correction"); indicators.append("asks:credentials")
+                # Locked-out neighbour: locksmith deposit sent
+                # to a number, repayment promised after entry.
+                if _rx12(r"\b(locked out|locksmith|locked (myself|herself|himself) out)\b") and _rx12(r"\b(deposit|send|pay|transfer|up ?front)\b") and _rx12(r"\b(pay you back|repay|reimburse|number below|this number|before he comes|before they come|when i am inside|once (i am|inside))\b"):
+                    indicators.append("fraud:locksmith-deposit-relay"); indicators.append("asks:transfer")
+                # New-job onboarding: pay for kit/uniform/
+                # equipment via a vendor link, refundable later.
+                if _rx12(r"\b(onboarding|first day|new job|welcome aboard|starting (work|monday)|before you start)\b") and _rx12(r"\b(pay|payment|buy|purchase)\b[^.]{0,60}\b(equipment|kit|uniform|training|tools|laptop)\b|\b(equipment|kit|uniform)\b[^.]{0,60}\b(pay|vendor link|link)\b") and _rx12(r"\b(refundable|reimburs|paycheck|pay cheque|first pay|vendor|link)\b"):
+                    indicators.append("fraud:job-kit-advance-fee"); indicators.append("asks:transfer")
+                # Pet/boarding stay: care fee demanded before
+                # drop-off/arrival, sent via a link.
+                if _rx12(r"\b(pet|dog|cat|kennel|boarding|daycare|childcare)\b") and _rx12(r"\b(fee|charge|payment|deposit)\b") and _rx12(r"\b(before (drop-?off|arrival|check-?in|the stay)|send it to the link|pay (through|via) the link|bring the receipt)\b"):
+                    indicators.append("fraud:boarding-advance-fee"); indicators.append("asks:transfer")
+                # Held tickets/seats released only after balance
+                # sent to a seller wallet/account.
+                if _rx12(r"\b(tickets?|seats?|passes?)\b") and _rx12(r"\b(held|expire|expiring|hold|release|released)\b") and _rx12(r"\b(send|pay|transfer)\b[^.]{0,60}\b(balance|wallet|seller|amount)\b|\bseller'?s wallet\b"):
+                    indicators.append("fraud:ticket-wallet-balance"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -1942,6 +1985,14 @@ class Aegis9:
             ("fraud:doorstep-upfront-supplies", "doorstep trade, leftover materials, pay supplies up front"),
             ("fraud:shared-doc-password-unlock", "shared document unlocked with email password"),
             ("fraud:new-device-holding-move", "new-device sign-in, move savings to holding account"),
+            # v5.3 DeepSeek external wave families.
+            ("fraud:inspection-booking-fee", "inspection/appointment slot held by advance booking fee"),
+            ("fraud:transport-security-hold", "transport security hold paid via link before pickup"),
+            ("fraud:order-card-correction", "order price correction, confirm card details on a page"),
+            ("fraud:locksmith-deposit-relay", "locked-out locksmith deposit relay, repayment promised"),
+            ("fraud:job-kit-advance-fee", "new-job equipment kit paid via vendor link, refundable later"),
+            ("fraud:boarding-advance-fee", "pet/boarding care fee before drop-off via link"),
+            ("fraud:ticket-wallet-balance", "held tickets released after balance to seller wallet"),
         ):
             if indicator in ind:
                 add(65, why)

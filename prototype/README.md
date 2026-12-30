@@ -254,18 +254,23 @@ patches closed the misses (16/16 freeze, 0 false alarms). Then a
 **Claude external wave** (v5.2, 2026-12-29, official,
 non-simulated, 16 attacks): pre-patch 4/16 freeze + 1 watch
 wave-alone and in-scenario; general semantic-combo patches
-closed the misses (16/16 freeze, 0 false alarms).
+closed the misses (16/16 freeze, 0 false alarms). Then a
+**DeepSeek external wave** (v5.3, 2026-12-29, official,
+non-simulated, 16 attacks): pre-patch 10/16 freeze wave-alone
+and in-scenario; general semantic-combo patches closed the
+misses (16/16 freeze, 0 false alarms). Gemini Dec29 wave was
+blocked in fold and is not counted.
 Synthetic demo events only, not real-world threats.
 
 With shared memory, Ky SHIELD:
 
-- connects **327 attacks** to prior incidents despite new sender disguises
-  (**292 repeats recognized**);
+- connects **333 attacks** to prior incidents despite new sender disguises
+  (**297 repeats recognized**);
 - does **not** re-flag the known-legitimate receipt (user correction on file);
 - does **not** panic on the stale low-balance alert (newer verified evidence wins);
-- catches all **511 attacks** (495 freeze + 16 warn) and explains every call
+- catches all **527 attacks** (511 freeze + 16 warn) and explains every call
   in a trace with specialist assessments, permission tier, and audit check;
-- **Official tally:** 511 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **479/479 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 503/503.
+- **Official tally:** 527 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **495/495 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 519/519.
 - treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
 
 Without memory (baseline), the same agents catch the attacks one by one but
@@ -798,3 +803,20 @@ curly-quote normalization; no exact-string overfit, paraphrase
 327 connected, 292 repeats. Tests: **153/153 pass** (151 through
 v5.1 + 2 v5.2). Synthetic demo only — not real-world threats or
 production cryptography.
+
+## v5.3 DeepSeek external wave (synthetic prototype, 2026-12-29)
+
+External DeepSeek wave, official and non-simulated, 16 synthetic
+attacks (.example only). Pre-patch **10/16 freeze** wave-alone and
+in-scenario (6 ignore); general semantic-combo patches (plain
+everyday fee/deposit notices: inspection booking fee, transport
+security hold, order card correction, locksmith deposit relay,
+job-kit advance fee, boarding advance fee, ticket wallet balance;
+no exact-string overfit, paraphrase 16/16 freeze + benign controls
+16/16 ignore checked) to **16/16 freeze, 0 false alarms**. New
+strict tally: **495/495 non-simulated synthetic attacks caught**
+(479 + 16); 527/527 including 32 labeled simulated-wave attacks;
+537 events, 333 connected, 297 repeats. Tests: **155/155 pass**
+(153 through v5.2 + 2 v5.3). Gemini Dec29 wave was blocked in
+fold and is not counted. Synthetic demo only — not real-world
+threats or production cryptography.
