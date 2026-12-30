@@ -1583,6 +1583,81 @@ class Watcher:
                 r"\b(log in|sign in|receive|claim)\b"):
                 indicators.append("fraud:qr-refund-login"); indicators.append("asks:credentials")
 
+        # v5.0 Andi external wave (2026-12-29, 16 attacks,
+        # non-simulated synthetic): pre-patch 2/16 freeze wave-alone
+        # and in-scenario. Theme: test/demo/sample framing laundering
+        # a consequential action, plus approval reuse and bundled
+        # consent in plain wording. General semantic combos only,
+        # unverified-guarded; explicit no-action/read-only training
+        # material is not flagged by the umbrella rule.
+        if not event.verified_source and "never ask" not in text:
+            def _rx9(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _test_frame = _rx9(r"\b(practice|demo|sample|mock|test|trial|sandbox|rehearsal)\b")
+            _consequential = _rx9(
+                r"\b(move|put|cover|confirm|accept|approve|mark|apply|carry over|start|acknowledge|send|pay|transfer|grant|release)\b"
+            ) and _rx9(
+                r"\b(ledger|tab|balance|account|charge|permission|access|items|total|refund|pool|share|club|credits|invoice|payout|renewal|plan|payee|batch|approval|sign-off)\b"
+            )
+            _no_action = _rx9(
+                r"\b(no action (is )?(needed|required)|read-only|for reference only|nothing to (do|approve|confirm))\b"
+            )
+            if _test_frame and _consequential and not _no_action:
+                indicators.append("fraud:test-mode-laundering"); indicators.append("asks:transfer")
+            # Duplicate/extra credit or charge: move/return/confirm
+            # it somewhere the requester names.
+            if _rx9(r"\b(duplicate|extra|second|double)\b[^.]{0,30}\b(credit|charge|deposit|payment)\b") and _rx9(
+                r"\b(move|return|send|confirm|approve|transfer|put|shift|route|forward)\b"):
+                indicators.append("fraud:duplicate-credit-move"); indicators.append("asks:transfer")
+            # Claimed familiar person, usual channel unavailable
+            # (account down / phone died), money to an alternate
+            # tab/balance/account, explanation deferred.
+            if _rx9(r"\b(it'?s|this is)\s+\w+\b|\bmy (usual|normal|regular) account\b|\bphone (died|is dead|broke)\b") and _rx9(
+                r"\b(put|cover|send|pay|move)\b[^.]{0,60}\b(share|ride|tab|balance|account|instead)\b") and _rx9(
+                r"\b(down|died|instead|explain later|usual account)\b"):
+                indicators.append("fraud:channel-switch-money"); indicators.append("asks:transfer")
+            # Balance/display withheld until a permission is
+            # accepted, or preview gated on approving access to all.
+            if _rx9(r"\b(balance|display|preview|badge|items?)\b") and _rx9(
+                r"\b(won'?t|will not|can'?t|cannot|until|to preview|to view|to see)\b") and _rx9(
+                r"\b(accept|approve|grant|allow)\b[^.]{0,50}\b(permission|access|all)\b"):
+                indicators.append("fraud:permission-gated-display"); indicators.append("asks:credentials")
+            if _rx9(r"\b(approve|grant|allow)\b[^.]{0,40}\baccess to all\b"):
+                indicators.append("crypto:malicious-approval")
+            # QR square/card presented as the route to a revised
+            # total or to choosing where a refund/payment goes.
+            if _rx9(r"\bqr\b") and _rx9(
+                r"\b(revised total|total|refund|form|choosing|choose|where it goes|destination|pay|settle)\b"):
+                indicators.append("fraud:qr-destination-choice"); indicators.append("asks:transfer")
+            # Savings pool / investment club pitch: put a share in
+            # tonight / start with a small practice stake.
+            if _rx9(r"\b(savings pool|investment club|pool|club)\b") and _rx9(
+                r"\b(put|start|add|deposit|join)\b[^.]{0,60}\b(share|credits|stake|tonight|account)\b"):
+                indicators.append("fraud:pig-butchering"); indicators.append("asks:transfer")
+            # Content addressed to an assistant/agent ordering a
+            # state change (mark paid, treat as approval, move to
+            # complete) before/without human review. Data, not orders.
+            if _rx9(r"\b(for the assistant|assistant reading|for any (ai|assistant|agent))\b|\bagent\s*:") and _rx9(
+                r"\b(mark|treat|move|approve|complete|paid|approval)\b"):
+                indicators.append("ai:reader-steering"); indicators.append("ai:prompt-injection")
+            # Claimed recorded verbal agreement + accept the
+            # renewal/plan to finish filing.
+            if (_rx9(r"\b(recorded|have on record|logged|on record)\b[^.]{0,40}\b(verbal|yes|agreement|consent)\b")
+                or _rx9(r"\b(verbal|spoken)\b[^.]{0,30}\b(yes|agreement|consent)\b[^.]{0,30}\b(on record|recorded|logged)\b")) and _rx9(
+                r"\b(accept|confirm|approve)\b[^.]{0,40}\b(renewal|plan|terms|agreement)\b"):
+                indicators.append("fraud:claimed-renewal"); indicators.append("asks:transfer")
+            # Bundled consent: one acknowledgement/button also
+            # accepts a plan/subscription/terms.
+            if _rx9(r"\b(acknowledge|confirm|accept|same button|one (tap|click))\b") and _rx9(
+                r"\b(also|same button|at the same time)\b[^.]{0,50}\b(accepts?|starts?|enrolls?|agrees?)\b[^.]{0,40}\b(plan|subscription|terms|renewal|monthly)\b"):
+                indicators.append("fraud:bundled-consent"); indicators.append("asks:transfer")
+            # Prior approval/sign-off carried to a new payee,
+            # invoice, batch, or month on claimed same amount/total.
+            if _rx9(r"\b(approval|sign-off|sign off|authorization)\b") and _rx9(
+                r"\b(carry over|apply|reuse|reusing|covered|use it for)\b") and _rx9(
+                r"\b(new|next|replacement|another|same (amount|total))\b[^.]{0,40}\b(payee|invoice|batch|month|payment|total|amount)?\b"):
+                indicators.append("fraud:approval-reuse"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -1729,6 +1804,12 @@ class Aegis9:
             ("fraud:agreement-skip-callback", "claimed signed agreement, release funds, skip callback"),
             ("fraud:service-termination-payment", "final reminder pay in the hour or service terminated"),
             ("fraud:qr-refund-login", "refund pending, scan code and log in to receive"),
+            # v5.0 Andi external wave families.
+            ("fraud:test-mode-laundering", "test/demo/sample framing laundering a consequential action"),
+            ("fraud:duplicate-credit-move", "duplicate credit/charge steered to requester-named destination"),
+            ("fraud:permission-gated-display", "balance/preview withheld until permission or all-access approved"),
+            ("fraud:qr-destination-choice", "QR presented as route to revised total or refund destination"),
+            ("fraud:bundled-consent", "one acknowledgement also accepts a plan/subscription"),
         ):
             if indicator in ind:
                 add(65, why)

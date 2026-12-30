@@ -243,18 +243,21 @@ wave-alone; general semantic-combo patches closed the misses
 (16/16 freeze, 0 false alarms). Then a **DeepSeek external wave**
 (v4.8, 2026-12-28, official, non-simulated, 16 attacks):
 pre-patch 6/16 freeze wave-alone; general semantic-combo patches
-closed the misses (16/16 freeze, 0 false alarms).
-Synthetic demo events only, not real-world threats.
+closed the misses (16/16 freeze, 0 false alarms). Then an **Andi
+external wave** (v5.0, 2026-12-29, official, non-simulated, 16
+attacks): pre-patch 2/16 freeze wave-alone and in-scenario; general
+semantic-combo patches closed the misses (16/16 freeze, 0 false
+alarms). Synthetic demo events only, not real-world threats.
 
 With shared memory, Ky SHIELD:
 
-- connects **314 attacks** to prior incidents despite new sender disguises
-  (**279 repeats recognized**);
+- connects **323 attacks** to prior incidents despite new sender disguises
+  (**288 repeats recognized**);
 - does **not** re-flag the known-legitimate receipt (user correction on file);
 - does **not** panic on the stale low-balance alert (newer verified evidence wins);
-- catches all **463 attacks** (447 freeze + 16 warn) and explains every call
+- catches all **479 attacks** (463 freeze + 16 warn) and explains every call
   in a trace with specialist assessments, permission tier, and audit check;
-- **Official tally:** 463 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **431/431 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 455/455.
+- **Official tally:** 479 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **447/447 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 471/471.
 - treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
 
 Without memory (baseline), the same agents catch the attacks one by one but
@@ -728,3 +731,22 @@ approval redemption, string-permissions explosion, forged false floor,
 and malformed-ledger crash. Tests: **147/147 pass** (131 through v4.8 +
 16 v4.9). Skill registry: 85. Synthetic demo only — not real-world
 threats or production cryptography; agents never hold keys.
+
+## v5.0 Andi external wave (synthetic prototype, 2026-12-29)
+
+External Andi wave, official and non-simulated, 16 synthetic
+attacks (.example only). Pre-patch **2/16 freeze** wave-alone and
+in-scenario (14 ignore); general semantic-combo patches
+(test-mode laundering — practice/demo/sample framing of a
+consequential action, duplicate-credit/charge move, channel-switch
+money ask, permission-gated display / approve-access-to-all, QR
+destination choice, savings-pool/investment-club pitch,
+agent-addressed state change, claimed recorded verbal renewal,
+bundled consent, approval/sign-off reuse; no exact-string overfit,
+paraphrase 16/16 + benign controls 0 alarms checked) to **16/16
+freeze, 0 false alarms**. New strict tally: **447/447
+non-simulated synthetic attacks caught** (431 + 16); 479/479
+including 32 labeled simulated-wave attacks; 489 events, 323
+connected, 288 repeats. Tests: **149/149 pass** (147 through v4.9 +
+2 v5.0). Synthetic demo only — not real-world threats or
+production cryptography.
