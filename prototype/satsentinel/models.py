@@ -34,7 +34,7 @@ class Event:
 
     @property
     def text(self) -> str:
-        return f"{self.sender} {self.subject} {self.body} {self.requested_action} {self.destination}".lower()
+        return f"{self.sender} {self.subject} {self.body} {self.requested_action} {self.destination}".lower().replace("\u2019", "'").replace("\u2018", "'")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

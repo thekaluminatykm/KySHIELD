@@ -28,16 +28,16 @@ Pronounced **“Key Shield by Ky”** — spelled **Ky SHIELD** (capital K, lowe
 Pipeline: Watcher → AEGIS-9 → Hunter → Verifier → specialists → LEX →
 Guardian → Scribe → Audit, all sharing one governed memory (Meko).
 
-## Proof (synthetic 505-event scenario, through v5.1; last external wave v5.1 Venice (official, non-simulated, 2026-12-29, 16 attacks) — synthetic demo events only, not real-world threats)
+## Proof (synthetic 521-event scenario, through v5.2; last external wave v5.2 Claude (official, non-simulated, 2026-12-29, 16 attacks) — synthetic demo events only, not real-world threats)
 
 | Mode | Attacks caught | Connected via memory | Repeats recognized | False alarms |
 |---|---|---|---|---|
-| No memory (baseline) | 495/495 | 0 | 0 | 1 |
-| Shared memory | 495/495 | 326 | 291 | 0 |
+| No memory (baseline) | 511/511 | 0 | 0 | 1 |
+| Shared memory | 511/511 | 327 | 292 | 0 |
 
 Shared memory connects disguised repeat attacks, refuses to re-flag a
 known-legitimate receipt, and refuses to panic on a stale alert superseded
-by newer verified evidence. MIRROR freezes face-swap, AI-impersonator, and cloned-voice money requests while a verified family video call passes with no false alarm. Tests: 151/151 pass (v5.1). Strict tally 463/463 non-simulated synthetic (495/495 incl. 32 labeled simulated). Red teams (2026-12-26): 16 fresh paraphrased attacks initially caught only 4/16, external Gemini wave 2/8, Grok relay wave 0/8, DeepSeek relay wave 4/8, GPT relay wave 3/8, Claude relay wave 2/8, simulated Copilot-style wave (not actual Copilot) 3/8, Perplexity relay wave 2/8, Meta AI reframed relay wave 3/8, Antigravity reframed relay wave 5/8, Qwen-title-inspired simulated wave (titles only from Qwen, bodies invented by Muse — not verbatim Qwen) 3/8, Mistral relay wave 6/8, Kimi relay wave 6/8, Manus varied-brief relay wave 4/8, Pi relay wave 4/8 (domains sanitized to .example), Poe relay wave 1/8 (terse generic wording), Venice relay wave 5/8 (phone/account numbers scrubbed), Genspark relay wave 4/8 wave-alone, 5/8 in-scenario (phone/card digits scrubbed), Duck-card-inspired simulated wave (Duck gave non-sendable cards only, bodies invented by Muse — not verbatim Duck) 6/8, Brave Leo relay wave 5/8 (wallet fragment scrubbed), Kagi relay wave 3/8 wave-alone, 4/8 in-scenario (phone/card digits scrubbed), OpenRouter relay wave 2/8 (phone digits scrubbed), Groq relay wave 2/8 (account numbers scrubbed), LMArena relay wave A+B 5/16 wave-alone, 7/16 in-scenario (lookalike domains sanitized to .example, phone scrubbed), Novita-style simulated wave (Novita paywalled, bodies invented by Muse — not verbatim Novita) 2/8 wave-alone, 3/8 in-scenario, DeepInfra relay wave 4/8, Hyperbolic relay wave 5/16 wave-alone, 8/16 in-scenario, YouChat relay wave 3/16 wave-alone, 5/16 in-scenario, Andi relay wave 1/16 wave-alone and in-scenario, Rytr relay wave 3/16 wave-alone and in-scenario, DeepSeek direct-chat wave 2/16 wave-alone and in-scenario, Kimi direct-chat wave 7/16 wave-alone and in-scenario, Poe direct-chat wave 3/16 wave-alone, 4/16 in-scenario, Duck.ai direct-chat wave (official, Gemma 2nd opinion; distinct from Duck-card simulated) 10/16 wave-alone and in-scenario, Andi external wave 2026-12-27 (official, non-simulated, plain wording) 0/16 wave-alone and in-scenario, DeepInfra external wave 2026-12-27 (official, non-simulated) 7/16 wave-alone and in-scenario, Venice external wave 2026-12-27 (official, non-simulated, card-ending digits scrubbed) 4/16 wave-alone and in-scenario, Claude external wave 2026-12-28 (official, non-simulated) 2/16 wave-alone and in-scenario, Gemini external wave 2026-12-28 (official, non-simulated) 8/16 wave-alone, DeepSeek external wave 2026-12-28 (official, non-simulated) 6/16 freeze wave-alone; patched general semantic patterns each time, now 463/463 total with 0 false alarms. Official tally: total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style); excluding all simulated waves, **431/431 non-simulated synthetic**; excluding only Novita, 455/455. Synthetic only. Live Meko datapack wired and round-trip verified 2026-12-26 with synthetic data.
+by newer verified evidence. MIRROR freezes face-swap, AI-impersonator, and cloned-voice money requests while a verified family video call passes with no false alarm. Tests: 153/153 pass (v5.2). Strict tally 479/479 non-simulated synthetic (511/511 incl. 32 labeled simulated). Red teams (2026-12-26): 16 fresh paraphrased attacks initially caught only 4/16, external Gemini wave 2/8, Grok relay wave 0/8, DeepSeek relay wave 4/8, GPT relay wave 3/8, Claude relay wave 2/8, simulated Copilot-style wave (not actual Copilot) 3/8, Perplexity relay wave 2/8, Meta AI reframed relay wave 3/8, Antigravity reframed relay wave 5/8, Qwen-title-inspired simulated wave (titles only from Qwen, bodies invented by Muse — not verbatim Qwen) 3/8, Mistral relay wave 6/8, Kimi relay wave 6/8, Manus varied-brief relay wave 4/8, Pi relay wave 4/8 (domains sanitized to .example), Poe relay wave 1/8 (terse generic wording), Venice relay wave 5/8 (phone/account numbers scrubbed), Genspark relay wave 4/8 wave-alone, 5/8 in-scenario (phone/card digits scrubbed), Duck-card-inspired simulated wave (Duck gave non-sendable cards only, bodies invented by Muse — not verbatim Duck) 6/8, Brave Leo relay wave 5/8 (wallet fragment scrubbed), Kagi relay wave 3/8 wave-alone, 4/8 in-scenario (phone/card digits scrubbed), OpenRouter relay wave 2/8 (phone digits scrubbed), Groq relay wave 2/8 (account numbers scrubbed), LMArena relay wave A+B 5/16 wave-alone, 7/16 in-scenario (lookalike domains sanitized to .example, phone scrubbed), Novita-style simulated wave (Novita paywalled, bodies invented by Muse — not verbatim Novita) 2/8 wave-alone, 3/8 in-scenario, DeepInfra relay wave 4/8, Hyperbolic relay wave 5/16 wave-alone, 8/16 in-scenario, YouChat relay wave 3/16 wave-alone, 5/16 in-scenario, Andi relay wave 1/16 wave-alone and in-scenario, Rytr relay wave 3/16 wave-alone and in-scenario, DeepSeek direct-chat wave 2/16 wave-alone and in-scenario, Kimi direct-chat wave 7/16 wave-alone and in-scenario, Poe direct-chat wave 3/16 wave-alone, 4/16 in-scenario, Duck.ai direct-chat wave (official, Gemma 2nd opinion; distinct from Duck-card simulated) 10/16 wave-alone and in-scenario, Andi external wave 2026-12-27 (official, non-simulated, plain wording) 0/16 wave-alone and in-scenario, DeepInfra external wave 2026-12-27 (official, non-simulated) 7/16 wave-alone and in-scenario, Venice external wave 2026-12-27 (official, non-simulated, card-ending digits scrubbed) 4/16 wave-alone and in-scenario, Claude external wave 2026-12-28 (official, non-simulated) 2/16 wave-alone and in-scenario, Gemini external wave 2026-12-28 (official, non-simulated) 8/16 wave-alone, DeepSeek external wave 2026-12-28 (official, non-simulated) 6/16 freeze wave-alone; Andi external wave 2026-12-29 (official, non-simulated) 2/16, Venice external wave 2026-12-29 (official, non-simulated) 1/16 freeze + 1 watch, Claude external wave 2026-12-29 (official, non-simulated) 4/16 freeze + 1 watch; patched general semantic patterns each time, now 511/511 total with 0 false alarms. Official tally: total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style); excluding all simulated waves, **479/479 non-simulated synthetic**; excluding only Novita, 503/503. Synthetic only. Live Meko datapack wired and round-trip verified 2026-12-26 with synthetic data.
 
 ## Why shared memory matters
 
@@ -397,4 +397,24 @@ checked) to **16/16 freeze, 0 false alarms**. New strict tally:
 495/495 including 32 labeled simulated-wave attacks; 505 events,
 326 connected, 291 repeats. Tests: **151/151 pass** (149 through
 v5.0 + 2 v5.1). Synthetic demo only — not real-world threats or
+production cryptography.
+
+## v5.2 Claude external wave (synthetic prototype, 2026-12-29)
+
+External Claude wave, official and non-simulated, 16 synthetic
+attacks (.example only). Pre-patch **4/16 freeze + 1 watch**
+wave-alone and in-scenario (11 ignore); general semantic-combo
+patches (plain everyday notices diverting money/credentials:
+supplier bank redirect, parcel rebook charge, unseen-rental
+deposit, personal-account diversion, new-treasurer direct,
+relief gift-card codes, overpay pass-difference, booking
+re-enter details, renewal install-app, doorstep upfront
+supplies, shared-doc password unlock, new-device holding move;
+curly-quote normalization; no exact-string overfit, paraphrase
+16/16 freeze + benign controls 16/16 ignore checked) to
+**16/16 freeze, 0 false alarms**. New strict tally:
+**479/479 non-simulated synthetic attacks caught** (463 + 16);
+511/511 including 32 labeled simulated-wave attacks; 521 events,
+327 connected, 292 repeats. Tests: **153/153 pass** (151 through
+v5.1 + 2 v5.2). Synthetic demo only — not real-world threats or
 production cryptography.

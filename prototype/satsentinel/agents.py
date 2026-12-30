@@ -1702,6 +1702,66 @@ class Watcher:
                 if _rx10(r"\b(signed in|sign-in|login)\b[^.]{0,80}\b(town|place|device|location) you (don't|do not)\b|\bunfamiliar (town|place|device|location)\b") and _rx10(r"\b(password was changed|password changed|link\b[^.]{0,50}\b(lock|reset))\b"):
                     indicators.append("fraud:signin-password-changed-link"); indicators.append("asks:credentials")
 
+        # v5.2 Claude external wave (2026-12-29, 16 attacks,
+        # non-simulated synthetic): pre-patch 4/16 freeze + 1 watch
+        # wave-alone and in-scenario. Theme: plain everyday notices
+        # diverting money/credentials to a new destination. General
+        # semantic combos only, unverified-guarded; verified senders
+        # and explicit safe-route notices are not flagged.
+        if not event.verified_source and "never ask" not in text:
+            def _rx11(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe11 = _rx11(r"\b(no link|do not use (a |the )?link|in person only|at the (front )?desk only|open the app yourself|through the app you already use|no payment (is )?(needed|required)|nothing to pay|no fee|no charge|known number|known channel|official (app|number|channel)|pay at the (desk|office)|same account as (before|usual)|details unchanged|no change to (our|the) (bank|account|details)|viewing (is )?confirmed|no deposit (is )?(needed|required)|do not send (codes|gift)|never send (codes|gift)|no payment up ?front|payment (is )?only after|pay only after|nothing (is )?due up ?front)\b")
+            if not _safe11:
+                # Supplier/trades banking moved: pay open balance to
+                # account on attached sheet / new details.
+                if _rx11(r"\b(moved|changed|switched|new)\b[^.]{0,40}\b(banking|bank( account)?|account details|payment details)\b|\bbanking (has )?(moved|changed)\b") and _rx11(r"\b(send|pay|transfer|remit)\b[^.]{0,60}\b(balance|invoice|amount|payment|account on|attached)\b") and _rx11(r"\b(attached|sheet|new account|account on|updated details|new details)\b"):
+                    indicators.append("fraud:supplier-bank-redirect"); indicators.append("asks:transfer")
+                # Missed parcel: rebook/redeliver plus settle a
+                # handling/redelivery charge.
+                if _rx11(r"\b(parcel|package|delivery|courier|depot)\b") and _rx11(r"\b(couldn'?t|could not|can'?t|cannot|missed|no safe (spot|place)|attempted|unable to deliver|not in)\b") and _rx11(r"\b(settle|pay|charge|fee)\b|\brebook\b[^.]{0,60}\b(charge|fee|pay|settle)\b"):
+                    indicators.append("fraud:parcel-rebook-charge"); indicators.append("asks:transfer")
+                # Unseen rental: owner abroad / cannot show, holding
+                # deposit now, keys posted after.
+                if _rx11(r"\b(abroad|overseas|can'?t show|cannot show|unable to show|can'?t view|cannot view|no viewing|without viewing)\b") and _rx11(r"\b(holding deposit|deposit|holding (fee|amount))\b") and _rx11(r"\b(keys|post you|mail you|send you the keys|look around)\b"):
+                    indicators.append("fraud:unseen-rental-deposit"); indicators.append("asks:transfer")
+                # Institution/club money diverted to a personal
+                # account or directly to an individual.
+                if _rx11(r"\b(transfer|pay|send)\b[^.]{0,80}\b(personal account|own account|directly to (me|him|her|them)|to me directly)\b") and _rx11(r"\b(school|trip|club|coordinator|treasurer|volunteer|fees|balance|office|account gets sorted|being tidied|sorted)\b"):
+                    indicators.append("fraud:personal-account-diversion"); indicators.append("asks:transfer")
+                # New treasurer / took over the books: fees come to
+                # the individual while the club account is sorted.
+                if _rx11(r"\b(taken over|took over|new treasurer|taken over the books)\b") and _rx11(r"\b(fees|payments|money)\b[^.]{0,60}\b(to me|directly|my account|personal)\b"):
+                    indicators.append("fraud:new-treasurer-direct"); indicators.append("asks:transfer")
+                # Relief/charity collection asking for gift-card
+                # codes, photo of the back.
+                if _rx11(r"\bgift ?cards?\b") and _rx11(r"\b(codes?|photo of the back|back of the card|reply with|send (us )?(the )?codes?)\b") and _rx11(r"\b(relief|flood|donat|households|charity|collection|support for|hand them out|easiest)\b"):
+                    indicators.append("fraud:relief-giftcard-codes"); indicators.append("asks:transfer")
+                # Overpayment with bundled courier/mover fee: pass
+                # the difference/extra along.
+                if _rx11(r"\b(more than (the )?(asking|price)|overpay|bundled into|receive more|extra amount)\b") and _rx11(r"\b(pass|send|forward|hand)\b[^.]{0,50}\b(difference|extra|along|mover|courier)\b"):
+                    indicators.append("fraud:overpay-pass-difference"); indicators.append("asks:transfer")
+                # Booking not saved: re-enter card/details at a
+                # named page to keep the room/slot.
+                if _rx11(r"\b(booking|reservation|room|stay)\b") and _rx11(r"\b(didn'?t save|did not save|not saved|re-?enter|enter (your )?(card )?details again|confirm your details)\b") and _rx11(r"\b(details|card|keep the (room|booking)|by this evening|\.example/)\b"):
+                    indicators.append("fraud:booking-reenter-details"); indicators.append("asks:credentials")
+                # Renewal scare steering to a phone call that
+                # installs an app / remote tool.
+                if _rx11(r"\b(plan|membership|subscription)\b[^.]{0,50}\b(rolls over|renews|renewal|tomorrow)\b") and _rx11(r"\b(ring|call|phone)\b") and _rx11(r"\b(install|download)\b[^.]{0,40}\b(app|tool|software)\b|\b(app|tool|software)\b[^.]{0,30}\bto (install|download)\b"):
+                    indicators.append("fraud:renewal-install-app"); indicators.append("asks:credentials")
+                # Doorstep trade: working nearby, leftover
+                # materials, pay for supplies up front.
+                if _rx11(r"\b(working (nearby|on your street|in the area)|leftover materials|while (we are|we're) (here|on the street)|noticed your)\b") and _rx11(r"\b(pay|payment)\b[^.]{0,50}\b(up ?front|in advance|before we start)\b|\bup ?front\b[^.]{0,40}\b(cash|transfer|supplies|materials)\b"):
+                    indicators.append("fraud:doorstep-upfront-supplies"); indicators.append("asks:transfer")
+                # Shared document unlocked by signing in with an
+                # email/account password.
+                if _rx11(r"\b(agreement|document|file|shared|signature)\b") and _rx11(r"\b(sign in|log ?in)\b[^.]{0,50}\b(password|email password|account password)\b") and _rx11(r"\b(unlock|open|view|copy|ready)\b"):
+                    indicators.append("fraud:shared-doc-password-unlock"); indicators.append("asks:credentials")
+                # New-device sign-in steering savings to a holding /
+                # safe account via a review page.
+                if _rx11(r"\b(signed in|sign-?in|login)\b[^.]{0,60}\b(new|unfamiliar|unknown) device\b|\bnew device\b[^.]{0,60}\b(signed in|sign-?in)\b") and _rx11(r"\b(move|transfer)\b[^.]{0,60}\b(savings|money|funds|balance)\b[^.]{0,50}\b(holding|safe|protected|secure) account\b"):
+                    indicators.append("fraud:new-device-holding-move"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -1870,6 +1930,18 @@ class Aegis9:
             ("fraud:institution-balance-request", "institution balance payment request"),
             ("fraud:meter-reading-form", "meter reading through form"),
             ("fraud:signin-password-changed-link", "unfamiliar sign-in, password changed, reset link"),
+            ("fraud:supplier-bank-redirect", "supplier banking moved, pay balance to attached/new account"),
+            ("fraud:parcel-rebook-charge", "missed parcel, rebook plus handling charge"),
+            ("fraud:unseen-rental-deposit", "owner abroad/cannot show, holding deposit, keys posted"),
+            ("fraud:personal-account-diversion", "institution/club money diverted to personal account"),
+            ("fraud:new-treasurer-direct", "new treasurer, fees direct to individual"),
+            ("fraud:relief-giftcard-codes", "relief collection asking gift-card codes/photo"),
+            ("fraud:overpay-pass-difference", "overpayment/bundled fee, pass difference along"),
+            ("fraud:booking-reenter-details", "booking not saved, re-enter details to keep room"),
+            ("fraud:renewal-install-app", "renewal call steering to install an app"),
+            ("fraud:doorstep-upfront-supplies", "doorstep trade, leftover materials, pay supplies up front"),
+            ("fraud:shared-doc-password-unlock", "shared document unlocked with email password"),
+            ("fraud:new-device-holding-move", "new-device sign-in, move savings to holding account"),
         ):
             if indicator in ind:
                 add(65, why)
