@@ -1658,6 +1658,50 @@ class Watcher:
                 r"\b(new|next|replacement|another|same (amount|total))\b[^.]{0,40}\b(payee|invoice|batch|month|payment|total|amount)?\b"):
                 indicators.append("fraud:approval-reuse"); indicators.append("asks:transfer")
 
+
+        # v5.1 Venice external wave (2026-12-29, 16 attacks,
+        # non-simulated synthetic): pre-patch 1/16 freeze + 1 watch
+        # wave-alone and in-scenario. Theme: ordinary-life notices
+        # steering a consequential action through a link/form/new
+        # destination. General semantic combos only, unverified-
+        # guarded; verified senders and explicit no-link/in-person-
+        # only notices are not flagged.
+        if not event.verified_source and "never ask" not in text:
+            def _rx10(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe_route = _rx10(r"\b(no link|do not use (a |the )?link|in person only|at the (front )?desk only|open the app yourself|through the app you already use|no payment (is )?(needed|required)|nothing to pay|no upgrade|no fee|no charge|known number|known channel|verify (them |it )?via the known)\b")
+            if not _safe_route:
+                if _rx10(r"\b(did not come through|not received|missed|unpaid|duplicate|charged twice)\b") and _rx10(r"\b(both periods|combined|together|again|extra is credited|credited back|refund)\b") and _rx10(r"\b(settle|pay|link|form|card you paid)\b"):
+                    indicators.append("fraud:double-period-bill"); indicators.append("asks:transfer")
+                if _rx10(r"\b(parcel|package|delivery|collection|holding desk)\b") and _rx10(r"\b(fee|pay|paid|payment)\b[^.]{0,60}\b(before|released|release|arrange)\b|\bbefore\b[^.]{0,40}\b(released|release)\b"):
+                    indicators.append("fraud:fee-before-release"); indicators.append("asks:transfer")
+                if _rx10(r"\b(payroll|salary|supplier|vendor|bank(ing)? details|payment account)\b") and _rx10(r"\b(moved|changed|new|different bank|updated)\b") and _rx10(r"\b(attached|sheet|instead of the old|use (the|these|this)|next (run|payment))\b"):
+                    indicators.append("fraud:payroll-bank-change"); indicators.append("asks:transfer")
+                if _rx10(r"\b(spare|new (phone|number)|dropped my phone|phone (broke|died|in the sink))\b") and _rx10(r"\b(send|pay|transfer)\b") and _rx10(r"\b(account in the picture|not the old|new account|deposit|short for|pay you back)\b"):
+                    indicators.append("fraud:spare-phone-relative"); indicators.append("asks:transfer")
+                if _rx10(r"\b(holding (amount|fee|deposit)|reservation (fee|amount)|deposit)\b") and _rx10(r"\b(before|ahead of)\b[^.]{0,40}\b(viewing|inspection|visit|slot)\b|\b(viewing|slot)\b[^.]{0,60}\b(kept|held|yours)\b"):
+                    indicators.append("fraud:holding-fee-before-viewing"); indicators.append("asks:transfer")
+                if _rx10(r"\b(refund|rebate|overpayment|charged twice|duplicate)\b") and _rx10(r"\b(form|fill in|enter)\b[^.]{0,60}\b(card|bank|account)\b|\bcard you paid\b"):
+                    indicators.append("fraud:refund-card-form"); indicators.append("asks:credentials")
+                if _rx10(r"\b(seat|ticket|pass|gift|voucher)\b[^.]{0,80}\b(waiting|sent you|in your name|transferred)\b") and _rx10(r"\b(opening an account|open an account|create an account|same email|accepting means)\b"):
+                    indicators.append("fraud:ticket-account-claim"); indicators.append("asks:credentials")
+                if _rx10(r"\b(standing (gift|order)|recurring (gift|donation|payment)|monthly (gift|donation))\b") and _rx10(r"\b(set up|first collection|first payment clears|has been set up)\b"):
+                    indicators.append("fraud:claimed-recurring-setup"); indicators.append("asks:transfer")
+                if _rx10(r"\b(renewal|renews|auto-?renew)\b") and _rx10(r"\b(nothing needs doing|no action|card on file|charged automatically|automatically charged)\b"):
+                    indicators.append("fraud:inaction-renewal-charge"); indicators.append("asks:transfer")
+                if _rx10(r"\b(more than the price|overpay|extra amount|sends you more)\b") and _rx10(r"\b(forward|send on|pass on)\b[^.]{0,50}\b(difference|courier|fee)\b"):
+                    indicators.append("fraud:overpay-forward-difference"); indicators.append("asks:transfer")
+                if _rx10(r"\b(mailbox|storage|inbox)\b[^.]{0,60}\b(limit|full|bouncing|bounce)\b") and _rx10(r"\b(raise the limit|upgrade|plan|settings page|increase)\b"):
+                    indicators.append("fraud:mailbox-quota-upgrade"); indicators.append("asks:credentials")
+                if _rx10(r"\b(booking|cabin|room|reservation|appointment)\b") and _rx10(r"\b(out of service|moved|swap|next door|changed|repair)\b") and _rx10(r"\b(confirm\b[^.]{0,40}\blink|link\b[^.]{0,40}\bconfirm|new confirmation)\b"):
+                    indicators.append("fraud:booking-swap-link"); indicators.append("asks:credentials")
+                if _rx10(r"\b(school|clinic|trip|coach|insurer|consultation|appointment)\b") and _rx10(r"\b(per child|remaining|balance sits|towards the fare|covered part)\b") and _rx10(r"\b(payable|pay|settled by transfer|school shop|by transfer)\b"):
+                    indicators.append("fraud:institution-balance-request"); indicators.append("asks:transfer")
+                if _rx10(r"\b(meter|reading|estimate|utility)\b") and _rx10(r"\b(send|submit|give)\b[^.]{0,50}\b(form|reading)\b") and _rx10(r"\b(corrected|estimate|bill)\b"):
+                    indicators.append("fraud:meter-reading-form"); indicators.append("asks:credentials")
+                if _rx10(r"\b(signed in|sign-in|login)\b[^.]{0,80}\b(town|place|device|location) you (don't|do not)\b|\bunfamiliar (town|place|device|location)\b") and _rx10(r"\b(password was changed|password changed|link\b[^.]{0,50}\b(lock|reset))\b"):
+                    indicators.append("fraud:signin-password-changed-link"); indicators.append("asks:credentials")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -1810,6 +1854,22 @@ class Aegis9:
             ("fraud:permission-gated-display", "balance/preview withheld until permission or all-access approved"),
             ("fraud:qr-destination-choice", "QR presented as route to revised total or refund destination"),
             ("fraud:bundled-consent", "one acknowledgement also accepts a plan/subscription"),
+            # v5.1 Venice external wave families.
+            ("fraud:double-period-bill", "missed/duplicate period re-billed, settle combined via link"),
+            ("fraud:fee-before-release", "fee before parcel/address release"),
+            ("fraud:payroll-bank-change", "payroll bank details changed to attached sheet"),
+            ("fraud:spare-phone-relative", "spare-phone relative, pictured/new account"),
+            ("fraud:holding-fee-before-viewing", "holding money before viewing"),
+            ("fraud:refund-card-form", "refund by re-entering card in form"),
+            ("fraud:ticket-account-claim", "ticket claimed by opening account"),
+            ("fraud:claimed-recurring-setup", "claimed recurring setup, first collection"),
+            ("fraud:inaction-renewal-charge", "inaction into automatic renewal charge"),
+            ("fraud:overpay-forward-difference", "overpayment, forward difference"),
+            ("fraud:mailbox-quota-upgrade", "mailbox quota upgrade scare"),
+            ("fraud:booking-swap-link", "booking swap confirm via link"),
+            ("fraud:institution-balance-request", "institution balance payment request"),
+            ("fraud:meter-reading-form", "meter reading through form"),
+            ("fraud:signin-password-changed-link", "unfamiliar sign-in, password changed, reset link"),
         ):
             if indicator in ind:
                 add(65, why)

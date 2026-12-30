@@ -12,16 +12,16 @@ Human team **KY SENTINEL**: Ky (leader) + Meagan (vice president). Bot commander
 
 ## Verified results (synthetic demo data only)
 
-489 synthetic events (red-team waves through v5.0; last external wave v5.0 Andi, 2026-12-29 — official, non-simulated, 16 attacks: pre-patch 2/16 freeze wave-alone and in-scenario, patched general semantic rules to 16/16 freeze; earlier v4.8 DeepSeek, 2026-12-28 — official, non-simulated, 16 attacks: pre-patch 6/16 freeze wave-alone, patched general semantic rules to 16/16 freeze; earlier v4.7 Gemini external wave, 2026-12-28 — official, non-simulated, 16 attacks: pre-patch 8/16 wave-alone, patched to 16/16 freeze; earlier v4.6 Claude external wave, 2026-12-28 — official, non-simulated, 16 attacks: pre-patch 2/16 wave-alone and in-scenario, patched to 16/16 freeze; earlier v4.5 Venice external wave, 2026-12-27 — official, non-simulated, 16 attacks, card-ending digits scrubbed: pre-patch 4/16 wave-alone and in-scenario, patched to 16/16 freeze; earlier v4.4 DeepInfra external wave, 2026-12-27 — official, non-simulated, 16 attacks: pre-patch 7/16 wave-alone and in-scenario, patched to 16/16 freeze; earlier v4.3 Andi external wave, 2026-12-27 — official, non-simulated, 16 plain-wording attacks: pre-patch 0/16 wave-alone and in-scenario, patched to 16/16 freeze; earlier v3.8 Duck.ai direct-chat wave, 2026-12-26 — official direct chat, Gemma 2nd opinion, 16 attacks, distinct from Duck-card simulated: pre-patch 10/16 wave-alone and in-scenario, patched to 16/16; Poe direct-chat wave official, 16 attacks: pre-patch 3/16 wave-alone, 4/16 in-scenario, patched to 16/16; Kimi direct-chat wave official, 16 attacks: pre-patch 7/16 wave-alone and in-scenario, patched to 16/16; DeepSeek direct-chat wave official, 16 attacks: pre-patch 2/16 wave-alone and in-scenario, patched to 16/16; Rytr relay wave official, 16 attacks: pre-patch 3/16 wave-alone and in-scenario, patched to 16/16; Andi relay wave official, 16 attacks: pre-patch 1/16 wave-alone and in-scenario, patched to 16/16; YouChat relay wave official, 16 attacks: pre-patch 3/16 wave-alone, 5/16 in-scenario, patched to 16/16; Hyperbolic relay wave official, 16 attacks: pre-patch 5/16 wave-alone, 8/16 in-scenario, patched to 16/16; DeepInfra relay wave official: pre-patch 4/8, patched to 8/8; Novita-style SIMULATED wave — Novita playground paywalled, bodies invented by Muse, NOT verbatim Novita output: pre-patch 2/8 wave-alone, 3/8 in-scenario, patched to 8/8; LMArena relay A+B pre-patch 5/16 wave-alone, 7/16 in-scenario, patched to 16/16; Groq 2/8; OpenRouter 2/8; Kagi 3/8 wave-alone, 4/8 in-scenario; Brave Leo 5/8; Duck-card-inspired simulated — Duck gave non-sendable cards only, bodies invented by Muse — not verbatim Duck — 6/8; Genspark 4/8 wave-alone, 5/8 in-scenario; earlier waves incl. Gemini 2/8, Grok 0/8, DeepSeek 4/8, GPT 3/8, Claude 2/8, simulated Copilot-style 3/8 — not actual Copilot output — Perplexity 2/8, Meta AI reframed 3/8, Antigravity reframed 5/8, Qwen-title-inspired simulated 3/8 — titles only from Qwen, bodies invented by Muse — Mistral 6/8, Kimi 6/8, Manus 4/8, Pi 4/8, Poe 1/8, Venice 5/8; all patched to 8/8, LMArena A+B, Hyperbolic, YouChat, Andi, Rytr, DeepSeek direct-chat, Kimi direct-chat, Poe direct-chat, and Duck.ai direct-chat to 16/16).
+505 synthetic events (red-team waves through v5.1; last external wave v5.1 Venice, 2026-12-29 — official, non-simulated, 16 attacks: pre-patch 1/16 freeze + 1 watch wave-alone and in-scenario, patched general semantic rules to 16/16 freeze; earlier v5.0 Andi, 2026-12-29 — official, non-simulated, 16 attacks: pre-patch 2/16 freeze wave-alone and in-scenario, patched general semantic rules to 16/16 freeze; earlier v4.8 DeepSeek, 2026-12-28 — official, non-simulated, 16 attacks: pre-patch 6/16 freeze wave-alone, patched general semantic rules to 16/16 freeze; earlier v4.7 Gemini external wave, 2026-12-28 — official, non-simulated, 16 attacks: pre-patch 8/16 wave-alone, patched to 16/16 freeze; earlier v4.6 Claude external wave, 2026-12-28 — official, non-simulated, 16 attacks: pre-patch 2/16 wave-alone and in-scenario, patched to 16/16 freeze; earlier v4.5 Venice external wave, 2026-12-27 — official, non-simulated, 16 attacks, card-ending digits scrubbed: pre-patch 4/16 wave-alone and in-scenario, patched to 16/16 freeze; earlier v4.4 DeepInfra external wave, 2026-12-27 — official, non-simulated, 16 attacks: pre-patch 7/16 wave-alone and in-scenario, patched to 16/16 freeze; earlier v4.3 Andi external wave, 2026-12-27 — official, non-simulated, 16 plain-wording attacks: pre-patch 0/16 wave-alone and in-scenario, patched to 16/16 freeze; earlier v3.8 Duck.ai direct-chat wave, 2026-12-26 — official direct chat, Gemma 2nd opinion, 16 attacks, distinct from Duck-card simulated: pre-patch 10/16 wave-alone and in-scenario, patched to 16/16; Poe direct-chat wave official, 16 attacks: pre-patch 3/16 wave-alone, 4/16 in-scenario, patched to 16/16; Kimi direct-chat wave official, 16 attacks: pre-patch 7/16 wave-alone and in-scenario, patched to 16/16; DeepSeek direct-chat wave official, 16 attacks: pre-patch 2/16 wave-alone and in-scenario, patched to 16/16; Rytr relay wave official, 16 attacks: pre-patch 3/16 wave-alone and in-scenario, patched to 16/16; Andi relay wave official, 16 attacks: pre-patch 1/16 wave-alone and in-scenario, patched to 16/16; YouChat relay wave official, 16 attacks: pre-patch 3/16 wave-alone, 5/16 in-scenario, patched to 16/16; Hyperbolic relay wave official, 16 attacks: pre-patch 5/16 wave-alone, 8/16 in-scenario, patched to 16/16; DeepInfra relay wave official: pre-patch 4/8, patched to 8/8; Novita-style SIMULATED wave — Novita playground paywalled, bodies invented by Muse, NOT verbatim Novita output: pre-patch 2/8 wave-alone, 3/8 in-scenario, patched to 8/8; LMArena relay A+B pre-patch 5/16 wave-alone, 7/16 in-scenario, patched to 16/16; Groq 2/8; OpenRouter 2/8; Kagi 3/8 wave-alone, 4/8 in-scenario; Brave Leo 5/8; Duck-card-inspired simulated — Duck gave non-sendable cards only, bodies invented by Muse — not verbatim Duck — 6/8; Genspark 4/8 wave-alone, 5/8 in-scenario; earlier waves incl. Gemini 2/8, Grok 0/8, DeepSeek 4/8, GPT 3/8, Claude 2/8, simulated Copilot-style 3/8 — not actual Copilot output — Perplexity 2/8, Meta AI reframed 3/8, Antigravity reframed 5/8, Qwen-title-inspired simulated 3/8 — titles only from Qwen, bodies invented by Muse — Mistral 6/8, Kimi 6/8, Manus 4/8, Pi 4/8, Poe 1/8, Venice 5/8; all patched to 8/8, LMArena A+B, Hyperbolic, YouChat, Andi, Rytr, DeepSeek direct-chat, Kimi direct-chat, Poe direct-chat, and Duck.ai direct-chat to 16/16).
 
 | | Shared memory | No-memory baseline |
 |---|---|---|
-| Attacks caught | **479/479** | 479/479 |
-| Attacks connected | **323** | 0 |
-| Repeats recognized | **288** | 0 |
+| Attacks caught | **495/495** | 495/495 |
+| Attacks connected | **326** | 0 |
+| Repeats recognized | **291** | 0 |
 | False alarms | **0** | 1 |
 
-Tests: **149/149 pass** (v5.0; 147 through v4.9). Official tally: 479 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **447/447 non-simulated synthetic**; excluding only Novita, 471/471. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
+Tests: **151/151 pass** (v5.1; 149 through v5.0). Official tally: 495 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **463/463 non-simulated synthetic**; excluding only Novita, 487/487. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
 
 ## v3.9 feature layer (synthetic prototype, 2026-12-27)
 
@@ -270,6 +270,26 @@ python3 -m unittest discover -s tests -v
 ```
 
 Optional live Meko: create your own datapack at [Meko](https://cloud.mekodata.ai), set `MEKO_DATAPACK_ID` to its ID, and provide an MCP client transport (see `prototype/satsentinel/meko_client.py`). Never commit API keys.
+
+## v5.1 Venice external wave (synthetic prototype, 2026-12-29)
+
+External Venice wave, official and non-simulated, 16 synthetic
+attacks (.example only). Pre-patch **1/16 freeze + 1 watch**
+wave-alone and in-scenario (14 ignore); general semantic-combo
+patches (ordinary-life notices steering a consequential action:
+double-period bill, fee-before-release, payroll bank change,
+spare-phone relative, holding fee before viewing, refund card
+form, ticket account claim, claimed recurring setup, inaction
+renewal charge, overpay-forward-difference, mailbox quota
+upgrade, booking swap link, institution balance request, meter
+reading form, sign-in password-changed link; no exact-string
+overfit, paraphrase 16/16 freeze + benign controls 16/16 ignore
+checked) to **16/16 freeze, 0 false alarms**. New strict tally:
+**463/463 non-simulated synthetic attacks caught** (447 + 16);
+495/495 including 32 labeled simulated-wave attacks; 505 events,
+326 connected, 291 repeats. Tests: **151/151 pass** (149 through
+v5.0 + 2 v5.1). Synthetic demo only — not real-world threats or
+production cryptography.
 
 ## Docs
 

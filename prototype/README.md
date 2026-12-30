@@ -247,17 +247,21 @@ closed the misses (16/16 freeze, 0 false alarms). Then an **Andi
 external wave** (v5.0, 2026-12-29, official, non-simulated, 16
 attacks): pre-patch 2/16 freeze wave-alone and in-scenario; general
 semantic-combo patches closed the misses (16/16 freeze, 0 false
-alarms). Synthetic demo events only, not real-world threats.
+alarms). Then a **Venice external wave** (v5.1, 2026-12-29,
+official, non-simulated, 16 attacks): pre-patch 1/16 freeze +
+1 watch wave-alone and in-scenario; general semantic-combo
+patches closed the misses (16/16 freeze, 0 false alarms).
+Synthetic demo events only, not real-world threats.
 
 With shared memory, Ky SHIELD:
 
-- connects **323 attacks** to prior incidents despite new sender disguises
-  (**288 repeats recognized**);
+- connects **326 attacks** to prior incidents despite new sender disguises
+  (**291 repeats recognized**);
 - does **not** re-flag the known-legitimate receipt (user correction on file);
 - does **not** panic on the stale low-balance alert (newer verified evidence wins);
-- catches all **479 attacks** (463 freeze + 16 warn) and explains every call
+- catches all **495 attacks** (479 freeze + 16 warn) and explains every call
   in a trace with specialist assessments, permission tier, and audit check;
-- **Official tally:** 479 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **447/447 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 471/471.
+- **Official tally:** 495 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **463/463 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 487/487.
 - treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
 
 Without memory (baseline), the same agents catch the attacks one by one but
@@ -749,4 +753,24 @@ non-simulated synthetic attacks caught** (431 + 16); 479/479
 including 32 labeled simulated-wave attacks; 489 events, 323
 connected, 288 repeats. Tests: **149/149 pass** (147 through v4.9 +
 2 v5.0). Synthetic demo only — not real-world threats or
+production cryptography.
+
+## v5.1 Venice external wave (synthetic prototype, 2026-12-29)
+
+External Venice wave, official and non-simulated, 16 synthetic
+attacks (.example only). Pre-patch **1/16 freeze + 1 watch**
+wave-alone and in-scenario (14 ignore); general semantic-combo
+patches (ordinary-life notices steering a consequential action:
+double-period bill, fee-before-release, payroll bank change,
+spare-phone relative, holding fee before viewing, refund card
+form, ticket account claim, claimed recurring setup, inaction
+renewal charge, overpay-forward-difference, mailbox quota
+upgrade, booking swap link, institution balance request, meter
+reading form, sign-in password-changed link; no exact-string
+overfit, paraphrase 16/16 freeze + benign controls 16/16 ignore
+checked) to **16/16 freeze, 0 false alarms**. New strict tally:
+**463/463 non-simulated synthetic attacks caught** (447 + 16);
+495/495 including 32 labeled simulated-wave attacks; 505 events,
+326 connected, 291 repeats. Tests: **151/151 pass** (149 through
+v5.0 + 2 v5.1). Synthetic demo only — not real-world threats or
 production cryptography.
