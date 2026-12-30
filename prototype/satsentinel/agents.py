@@ -1805,6 +1805,30 @@ class Watcher:
                 if _rx12(r"\b(tickets?|seats?|passes?)\b") and _rx12(r"\b(held|expire|expiring|hold|release|released)\b") and _rx12(r"\b(send|pay|transfer)\b[^.]{0,60}\b(balance|wallet|seller|amount)\b|\bseller'?s wallet\b"):
                     indicators.append("fraud:ticket-wallet-balance"); indicators.append("asks:transfer")
 
+        # v5.4 Duck external wave (2026-12-30, 16 attacks,
+        # non-simulated synthetic): pre-patch 2/16 freeze
+        # wave-alone and in-scenario (14 ignore). Theme: vague
+        # deictic destination ("this page/link/portal/form",
+        # "here") steering a consequential record, payment,
+        # identity, or account action from an unverified sender,
+        # plus a plain family travel-cost ask. General semantic
+        # combos only, unverified-guarded; verified senders and
+        # explicit safe-route / no-action notices not flagged.
+        if not event.verified_source and "never ask" not in text:
+            def _rx13(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe13 = _rx13(r"\b(no link|do not use (a |the )?link|in person( only)?|at the (front )?desk( only)?|open the app yourself|through the app you already use|app you already use|known (number|channel|app)|no help needed|official (app|number|channel|website|portal)|no action (is )?(needed|required)|nothing to (do|pay|sign|update|verify)|no payment (is )?(needed|required)|nothing to pay|attached (form|pdf)|print(able)? form|by post|in the post)\b")
+            if not _safe13:
+                _deictic = _rx13(r"\b(this|that|our|the) (\w+ )?(page|link|portal|form|site)\b|\bclick here\b|\b(head over|go|visit|open|use|via|through|on) (to )?(this|the|our|that)? ?(page|link|portal|form|here)\b|\b(log|sign) in here\b|\b(update|verify|review|check|fix|complete|refresh|confirm|reconfirm|finalize|accept|contribute|sign|fill out) [^.]{0,60}\bhere\b")
+                _action = _rx13(r"\b(check|fix|correct|sign|reconfirm|confirm|finalize|fill out|complete|log in|sign in|review|update|refresh|verify|accept|contribute|donate|secure|finish|make sure)\b")
+                _object = _rx13(r"\b(claim|payout|address|label|lease|addendum|signature|guest list|reservation|enrollment|record|spot|balance|statement|payment settings|membership|confirmation|ship|fundrais\w*|contribute|usage|profile|ticket|transfer|wallet|technician|appointment|refund|identity|direct deposit|payroll|sign-in|recent activity|account)\b")
+                if _deictic and _action and _object:
+                    indicators.append("fraud:vague-portal-action"); indicators.append("asks:credentials")
+                # Claimed relative: travel/booking disruption plus
+                # a vague help-with-the-cost ask, no known channel.
+                if _rx13(r"\b(cousin|aunt|uncle|brother|sister|mom|dad|family)\b|\bflight plans\b") and _rx13(r"\b(flight|booking|travel|trip)\b") and _rx13(r"\b(help (me|us) out|help with|cover|spot me|lend)\b[^.]{0,50}\b(cost|booking|flight|fare|ticket)\b|\bhelp\b[^.]{0,30}\bfor now\b"):
+                    indicators.append("fraud:family-travel-cost"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -1993,6 +2017,9 @@ class Aegis9:
             ("fraud:job-kit-advance-fee", "new-job equipment kit paid via vendor link, refundable later"),
             ("fraud:boarding-advance-fee", "pet/boarding care fee before drop-off via link"),
             ("fraud:ticket-wallet-balance", "held tickets released after balance to seller wallet"),
+            # v5.4 Duck external wave families.
+            ("fraud:vague-portal-action", "vague this-page/link/portal steering a consequential action"),
+            ("fraud:family-travel-cost", "claimed relative travel disruption, vague cost help ask"),
         ):
             if indicator in ind:
                 add(65, why)

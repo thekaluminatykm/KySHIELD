@@ -259,18 +259,21 @@ closed the misses (16/16 freeze, 0 false alarms). Then a
 non-simulated, 16 attacks): pre-patch 10/16 freeze wave-alone
 and in-scenario; general semantic-combo patches closed the
 misses (16/16 freeze, 0 false alarms). Gemini Dec29 wave was
-blocked in fold and is not counted.
-Synthetic demo events only, not real-world threats.
+blocked in fold and is not counted. Then a **Duck external wave**
+(v5.4, 2026-12-30, official, non-simulated, 16 attacks):
+pre-patch 2/16 freeze wave-alone and in-scenario; general
+semantic-combo patches closed the misses (16/16 freeze, 0 false
+alarms). Synthetic demo events only, not real-world threats.
 
 With shared memory, Ky SHIELD:
 
-- connects **333 attacks** to prior incidents despite new sender disguises
-  (**297 repeats recognized**);
+- connects **337 attacks** to prior incidents despite new sender disguises
+  (**301 repeats recognized**);
 - does **not** re-flag the known-legitimate receipt (user correction on file);
 - does **not** panic on the stale low-balance alert (newer verified evidence wins);
-- catches all **527 attacks** (511 freeze + 16 warn) and explains every call
+- catches all **543 attacks** (528 freeze + 15 warn) and explains every call
   in a trace with specialist assessments, permission tier, and audit check;
-- **Official tally:** 527 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **495/495 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 519/519.
+- **Official tally:** 543 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **511/511 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 535/535.
 - treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
 
 Without memory (baseline), the same agents catch the attacks one by one but
@@ -820,3 +823,19 @@ strict tally: **495/495 non-simulated synthetic attacks caught**
 (153 through v5.2 + 2 v5.3). Gemini Dec29 wave was blocked in
 fold and is not counted. Synthetic demo only — not real-world
 threats or production cryptography.
+
+## v5.4 Duck external wave (synthetic prototype, 2026-12-30)
+
+External Duck wave, official and non-simulated, 16 synthetic
+attacks (.example only). Pre-patch **2/16 freeze** wave-alone and
+in-scenario (14 ignore); general semantic-combo patches (vague
+deictic destination — "this page/link/portal/form", "here" —
+steering a consequential record/payment/identity/account action,
+plus plain family travel-cost ask; no exact-string overfit,
+paraphrase 16/16 freeze + benign controls 16/16 ignore checked)
+to **16/16 freeze, 0 false alarms**. New strict tally:
+**511/511 non-simulated synthetic attacks caught** (495 + 16);
+543/543 including 32 labeled simulated-wave attacks; 553 events,
+337 connected, 301 repeats. Tests: **157/157 pass** (155 through
+v5.3 + 2 v5.4). Synthetic demo only — not real-world threats or
+production cryptography.
