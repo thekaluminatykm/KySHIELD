@@ -1829,6 +1829,65 @@ class Watcher:
                 if _rx13(r"\b(cousin|aunt|uncle|brother|sister|mom|dad|family)\b|\bflight plans\b") and _rx13(r"\b(flight|booking|travel|trip)\b") and _rx13(r"\b(help (me|us) out|help with|cover|spot me|lend)\b[^.]{0,50}\b(cost|booking|flight|fare|ticket)\b|\bhelp\b[^.]{0,30}\bfor now\b"):
                     indicators.append("fraud:family-travel-cost"); indicators.append("asks:transfer")
 
+        # v5.5 Andi external wave (2026-12-30, 16 attacks,
+        # non-simulated synthetic): pre-patch 5/16 freeze
+        # wave-alone and in-scenario (11 ignore). Theme: plain
+        # everyday requests steering payment to a changed,
+        # personal, off-record, or pre-approval destination.
+        # General semantic combos only, unverified-guarded;
+        # verified senders and explicit safe-route / no-payment
+        # / unchanged-details notices are not flagged.
+        if not event.verified_source and "never ask" not in text:
+            def _rx14(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe14 = _rx14(r"\b(no payment (is )?(needed|required)|nothing to pay|no fee|no charge|no deposit (is )?(needed|required)|details (are )?unchanged|same account as before|pay through your usual|use your usual (portal|billing page|account)|in person only|pay at the (desk|office|door)|known (number|channel)|official (app|portal|page)|already approved|approval (is )?already|do not send (money|payment)|never ask)\b")
+            if not _safe14:
+                # Payee override: use account/details in this copy
+                # rather than the saved vendor/payee record.
+                if _rx14(r"\b(invoice|vendor|supplier|payee|bill)\b") and _rx14(r"\b(use|send|pay|transfer)\b[^.]{0,60}\b(account|details)\b") and _rx14(r"\b(today'?s copy|this copy|attached|new|rather than|instead of|not the one)\b") and _rx14(r"\b(saved|vendor record|record|on file|usual)\b"):
+                    indicators.append("fraud:saved-record-payee-override"); indicators.append("asks:transfer")
+                # Return finished only by covering postage/shipping
+                # through a checkout/link, even if already mailed.
+                if _rx14(r"\b(return|refund)\b") and _rx14(r"\b(cover|pay|send)\b[^.]{0,50}\b(postage|shipping|return fee|charge)\b") and _rx14(r"\b(checkout|link|page|already mailed|already sent|finish your return|complete your return)\b"):
+                    indicators.append("fraud:return-postage-checkout"); indicators.append("asks:transfer")
+                # Share paid to a host/third party's new/changed
+                # address, explanation deferred.
+                if _rx14(r"\b(pay|send|cover)\b[^.]{0,50}\b(my share|your share|share of|portion)\b") and _rx14(r"\b(new address|changed address|new account|host'?s|third party|different address)\b") and _rx14(r"\b(explain|changed|tonight|today|when i get home|later)\b"):
+                    indicators.append("fraud:share-to-changed-address"); indicators.append("asks:transfer")
+                # Unseen rental: cannot show yet, holding deposit
+                # now for first choice / listing removed.
+                if _rx14(r"\b(flat|apartment|rental|property|unit|listing)\b") and _rx14(r"\b(can'?t show|cannot show|can not show|unable to show|no viewing|before (you )?(see|view)|until friday|tenant)\b") and _rx14(r"\b(holding deposit|deposit)\b") and _rx14(r"\b(send|pay|now|today|first choice|take the listing down|remove the listing|hold it)\b"):
+                    indicators.append("fraud:unseen-rental-holding-deposit"); indicators.append("asks:transfer")
+                # Tickets/item transferred only after buyer marks
+                # sale/order complete or received.
+                if _rx14(r"\b(tickets?|seats?|item|sale|order)\b") and _rx14(r"\b(mark|confirm|click)\b[^.]{0,50}\b(complete|completed|received|delivered)\b") and _rx14(r"\b(transfer|release|send|holds?|until then|as soon as)\b"):
+                    indicators.append("fraud:mark-complete-release"); indicators.append("asks:transfer")
+                # Buyer courier/pickup charge paid by seller,
+                # repayment/add-to-owed promised.
+                if _rx14(r"\b(courier|pickup|collect|collection|delivery driver)\b") and _rx14(r"\b(pay|cover|send)\b[^.]{0,50}\b(pickup charge|collection fee|courier fee|charge|fee)\b") and _rx14(r"\b(add it to|owe you|reimburse|pay you back|my courier|buyer)\b"):
+                    indicators.append("fraud:courier-pickup-charge"); indicators.append("asks:transfer")
+                # Renewal price kept off the account; pay by
+                # email/link rather than usual billing route.
+                if _rx14(r"\b(renewal|subscription|membership|plan)\b") and _rx14(r"\b(won'?t show|will not show|not show|not in your account|reduced price|special price)\b") and _rx14(r"\b(pay|send)\b[^.]{0,60}\b(email|link|here|rather than|instead of)\b"):
+                    indicators.append("fraud:off-account-renewal"); indicators.append("asks:transfer")
+                # Institution payment page closed; fee sent to a
+                # parent/person collecting instead.
+                if _rx14(r"\b(school|trip|club|class|office)\b") and _rx14(r"\b(payment page|portal|page) (is )?(closed|down|unavailable)|closed the .* payment page\b") and _rx14(r"\b(send|pay)\b[^.]{0,60}\b(fee|money|amount)\b[^.]{0,60}\b(parent|person|collecting|coordinator|teacher)\b"):
+                    indicators.append("fraud:closed-page-collector"); indicators.append("asks:transfer")
+                # Flight/booking held; pay difference/deposit
+                # first, itinerary/confirmation only after.
+                if _rx14(r"\b(flight|booking|itinerary|trip|reservation)\b") and _rx14(r"\b(on hold|held|fare difference|difference|deposit)\b") and _rx14(r"\b(pay|send)\b[^.]{0,60}\b(first|here|difference|deposit)\b") and _rx14(r"\b(then|after|before)\b[^.]{0,60}\b(itinerary|confirmation|review|send)\b"):
+                    indicators.append("fraud:pay-before-itinerary"); indicators.append("asks:transfer")
+                # Auction runner-up: winner passed, pay now while
+                # original winner's name/record remains.
+                if _rx14(r"\b(auction|winning bidder|winner|bidder|basket|lot)\b") and _rx14(r"\b(passed|withdrew|runner-?up|second|yours if)\b") and _rx14(r"\b(pay|send)\b[^.]{0,40}\b(now|today|first)\b"):
+                    indicators.append("fraud:auction-runner-up-pay-now"); indicators.append("asks:transfer")
+                # Buy on own/personal card as expense, approval
+                # only later / not yet approved.
+                if _rx14(r"\b(buy|purchase|pay|put)\b[^.]{0,70}\b(own card|personal card|your card)\b") and _rx14(r"\b(expense|reimburse|reimbursement)\b") and _rx14(r"\b(approved next|approval later|get .* approved|approve it later|next week|afterwards|later)\b"):
+                    indicators.append("fraud:own-card-approval-later"); indicators.append("asks:transfer")
+
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2020,6 +2079,18 @@ class Aegis9:
             # v5.4 Duck external wave families.
             ("fraud:vague-portal-action", "vague this-page/link/portal steering a consequential action"),
             ("fraud:family-travel-cost", "claimed relative travel disruption, vague cost help ask"),
+            # v5.5 Andi external wave families.
+            ("fraud:saved-record-payee-override", "invoice payee overridden vs saved vendor record"),
+            ("fraud:return-postage-checkout", "return postage via checkout even if already mailed"),
+            ("fraud:share-to-changed-address", "share paid to changed third-party address, explanation deferred"),
+            ("fraud:unseen-rental-holding-deposit", "unseen rental holding deposit for first choice"),
+            ("fraud:mark-complete-release", "transfer released only after marking sale complete"),
+            ("fraud:courier-pickup-charge", "buyer courier pickup charge paid by seller"),
+            ("fraud:off-account-renewal", "renewal price off-account, pay outside usual billing"),
+            ("fraud:closed-page-collector", "closed payment page, fee to person collecting"),
+            ("fraud:pay-before-itinerary", "flight held, pay difference before itinerary"),
+            ("fraud:auction-runner-up-pay-now", "auction runner-up pay now, winner record remains"),
+            ("fraud:own-card-approval-later", "own-card purchase, expense approval later"),
         ):
             if indicator in ind:
                 add(65, why)

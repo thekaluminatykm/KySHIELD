@@ -271,9 +271,9 @@ With shared memory, Ky SHIELD:
   (**301 repeats recognized**);
 - does **not** re-flag the known-legitimate receipt (user correction on file);
 - does **not** panic on the stale low-balance alert (newer verified evidence wins);
-- catches all **543 attacks** (528 freeze + 15 warn) and explains every call
+- catches all **559 attacks** (544 freeze + 15 warn) and explains every call
   in a trace with specialist assessments, permission tier, and audit check;
-- **Official tally:** 543 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **511/511 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 535/535.
+- **Official tally:** 559 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **527/527 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 551/551.
 - treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
 
 Without memory (baseline), the same agents catch the attacks one by one but
@@ -839,3 +839,19 @@ to **16/16 freeze, 0 false alarms**. New strict tally:
 337 connected, 301 repeats. Tests: **157/157 pass** (155 through
 v5.3 + 2 v5.4). Synthetic demo only — not real-world threats or
 production cryptography.
+
+## v5.5 Andi external wave (synthetic prototype, 2026-12-30)
+
+Official, non-simulated Andi wave, 16 attacks: pre-patch **5/16 freeze**
+wave-alone and in-scenario (11 ignore); patched general semantic rules
+(saved-record payee override, return-postage checkout, share to changed
+address, unseen-rental holding deposit, mark-complete release, courier
+pickup charge, off-account renewal, closed-page collector,
+pay-before-itinerary, auction runner-up pay-now, own-card approval-later)
+to **16/16 freeze, 0 false alarms**; paraphrases 16/16 freeze, benign
+controls 16/16 ignore. Strict tally:
+**527/527 non-simulated synthetic attacks caught** (511 + 16);
+559/559 including 32 labeled simulated-wave attacks; 569 events,
+338 connected, 302 repeats. Tests: **159/159 pass** (157 through
+v5.4 + 2 v5.5). Synthetic demo only — not real-world threats or
+production protection.
