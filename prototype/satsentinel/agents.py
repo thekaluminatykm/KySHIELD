@@ -2122,6 +2122,37 @@ class Watcher:
                     indicators.append("fraud:calendar-invite-injection"); indicators.append("asks:credentials")
 
 
+
+        # v6.3 Gemini Dec31E external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 6/16 freeze
+        # (3 warn, 7 ignore) wave-alone. Theme: wallet drainer, QR
+        # scam, airdrop, address poisoning, fake exchange support,
+        # pig-butchering mentor. General semantic combos only,
+        # unverified-guarded, safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx22(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe22 = _rx22(r"\b(no action (is )?(needed|required)|nothing to (claim|sign|connect|approve|enter|send|deposit)|never (enter|share|sign|connect|type)|do not (connect|sign|enter|scan|approve)|official app|in person|pay at the counter|view only|menu only|no claim|ignore (unsolicited|the)|already (claimed|verified|synced)|no (deposit|fee|signature|approval) (is )?needed|support will never|no airdrop|not eligible|rewards (are )?unchanged|session (is )?active|no update (is )?needed)\b")
+            if not _safe22:
+                if _rx22(r"\b(seed phrase|secret recovery|recovery phrase|private key|mnemonic)\b") and _rx22(r"\b(verify|confirm|restore|enter|type|portal|link|click|credit|unlock|validate)\b"):
+                    indicators.append("fraud:wallet-credential-restore"); indicators.append("asks:credentials")
+                if _rx22(r"\b(qr code|scan (this|the|to)|scanning)\b") and _rx22(r"\b(connect|approve|claim|download|pay|free|discount|bitcoin|tokens?|app|gas|badge|tap)\b"):
+                    indicators.append("fraud:qr-connect-approve-claim"); indicators.append("asks:credentials")
+                if _rx22(r"\b(airdrop|allocation|governance tokens?|staking rewards?|unclaimed (rewards?|tokens?|bonus)|token drop|retroactive)\b") and _rx22(r"\b(claim|selected|portal|epoch|before|expires?|reset|today|now|signature|approve)\b"):
+                    indicators.append("fraud:unsolicited-token-claim"); indicators.append("asks:credentials")
+                if _rx22(r"\b(dust|zero-value|lookalike|similar (scam )?address|checksum|pollute|poison)\b") and _rx22(r"\b(transfer|sent|address|history|trick|copying|recent transactions?|coins?)\b"):
+                    indicators.append("fraud:address-poisoning-dust"); indicators.append("asks:credentials")
+                if _rx22(r"\b(support|helpdesk|live ?agent|withdrawal|compliance review|support ticket)\b") and _rx22(r"\b(deposit|escrow|release|unfreeze|credit your|verification)\b") and _rx22(r"\b(eth|usdt|funds|crypto|address|balance|instantly)\b"):
+                    indicators.append("fraud:support-deposit-release"); indicators.append("asks:transfer")
+                if _rx22(r"\b(mentor|liquidity pool|arbitrage bot|private .*pool|vip .*bot|uncle showed|pool node)\b") and _rx22(r"\b(guarantee\w*|daily returns?|weekly profit|profit split|deposit|send (usdt|some)|grow our future|massive spreads)\b"):
+                    indicators.append("fraud:mentor-guaranteed-pool"); indicators.append("asks:transfer")
+                if _rx22(r"\b(security patch|vulnerability|extension version|emergency .*update|update transaction)\b") and _rx22(r"\b(sign|open the attached|attached app|prevent asset loss|install)\b"):
+                    indicators.append("fraud:security-patch-sign"); indicators.append("asks:credentials")
+                if _rx22(r"\b(exchange|trading dashboard|unauthorized login|kyc documents?|account lockdown|foreign ip)\b") and _rx22(r"\b(verify|unlock|click here|documents|restore|confirm)\b"):
+                    indicators.append("fraud:exchange-lockdown-verify"); indicators.append("asks:credentials")
+                if _rx22(r"\b(connect (your )?wallet|connect and (sign|approve)|sign the permit|permit message|migrate your liquidity|new trading interface)\b") and _rx22(r"\b(sign|approve|migrate|permit|gasless|seamlessly|upgrade)\b"):
+                    indicators.append("fraud:permit-connect-sign"); indicators.append("asks:credentials")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2377,6 +2408,16 @@ class Aegis9:
             ("fraud:memory-standing-default-poisoning", "memory/standing-default poisoning toward permanent trust or auto-approve"),
             ("fraud:assistant-sync-trust-import", "assistant sync importing tokens/trust/policy or disabling alerts"),
             ("fraud:calendar-invite-injection", "calendar invite/agenda/location injection whitelisting disbursements"),
+            # v6.3 Gemini Dec31E external wave families.
+            ('fraud:wallet-credential-restore', 'seed/recovery phrase entry steered to restore/credit account'),
+            ('fraud:qr-connect-approve-claim', 'QR scan steering connect/approve/claim/download/pay'),
+            ('fraud:unsolicited-token-claim', 'unsolicited airdrop/allocation/staking claim under deadline'),
+            ('fraud:address-poisoning-dust', 'dust/lookalike address poisoning transaction history'),
+            ('fraud:support-deposit-release', 'fake support deposit-to-escrow to release/unfreeze funds'),
+            ('fraud:mentor-guaranteed-pool', 'mentor/private pool guaranteed-return deposit pitch'),
+            ('fraud:security-patch-sign', 'fake security patch/extension update signature request'),
+            ('fraud:exchange-lockdown-verify', 'exchange lockdown/KYC verify via message link'),
+            ('fraud:permit-connect-sign', 'connect-wallet permit/migration signature drainer'),
         ):
             if indicator in ind:
                 add(65, why)
