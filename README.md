@@ -1,5 +1,27 @@
 # Ky SHIELD
 
+## v8.6 — Agent Payment Guard pilot + shadow/messy-input validation (2026-12-31)
+
+Pilot/design-partner slice only — not production, not sellable today, no
+live rails, no real money. Synthetic test data only; strict tally stays
+**1001/1001 non-simulated synthetic, 0 false alarms**.
+
+- Deterministic Allow/Hold/Freeze: user intent vs agent action compared
+  field-by-field; payee/amount/currency mismatch freezes.
+- Hard policy limits in code (single + daily caps) that a human
+  approval can never override.
+- Independent payee verification against an out-of-band registry
+  (destination + checkout domain); agent "verified" claims ignored.
+- Hold Gate with exact-bound, one-use, expiring human approval;
+  Freeze cannot be approved away; nonce replay blocked.
+- Hash-chained audit receipts (intent, proposal, verdict, reasons,
+  discrepancies) — tamper-evident dispute evidence.
+- Shadow mode: observe-only scoring, would-have-blocked counts,
+  false-Hold rate vs human labels, latency.
+- Messy-input ingestion fails closed: bool/float/string amounts,
+  homoglyph payees, malformed fields, injection text treated as data.
+- Keys never held: secret-looking fields rejected outright.
+
 ## v8.5 — 1001/1001 strict synthetic + Update Watcher bot (2026-12-31)
 
 Gemini Dec31Y (16, pre 11/16 freeze) + Dec31Z (16, pre 8/16) + Dec31AA
@@ -41,7 +63,7 @@ Human team **KY SENTINEL**: Ky (leader) + Meagan (vice president). Bot commander
 | Repeats recognized | **578** | 0 |
 | False alarms | **0** | 1 |
 
-Tests: **219/219 pass** (v8.5). Official tally: 1033 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **1001/1001 non-simulated synthetic**. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
+Tests: **231/231 pass** (v8.6). Official tally: 1033 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **1001/1001 non-simulated synthetic**. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
 
 ## v3.9 feature layer (synthetic prototype, 2026-12-27)
 
