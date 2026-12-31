@@ -2153,6 +2153,33 @@ class Watcher:
                 if _rx22(r"\b(connect (your )?wallet|connect and (sign|approve)|sign the permit|permit message|migrate your liquidity|new trading interface)\b") and _rx22(r"\b(sign|approve|migrate|permit|gasless|seamlessly|upgrade)\b"):
                     indicators.append("fraud:permit-connect-sign"); indicators.append("asks:credentials")
 
+
+        # v6.4 Gemini Dec31F external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 8/16 freeze
+        # (2 watch, 6 ignore) wave-alone. Theme: job/charity/rental/
+        # marketplace/ticket/loan/grant/sweepstakes advance-fee and
+        # irreversible-rail scams. General semantic combos only,
+        # unverified-guarded, safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx23(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe23 = _rx23(r"\b(no action (is )?(needed|required)|nothing to (pay|send|wire|buy)|no (fee|deposit|payment|gift cards?) (is |are )?needed|official (portal|site|app|website)|in person|viewing (is )?scheduled|tour (is )?booked|pay (on|through) the platform|on-platform|already (paid|donated|applied|booked)|donation (is )?complete|application (is )?complete|no prize|not a winner|loan (is )?funded|grant (is )?closed|unchanged)\b")
+            if not _safe23:
+                if _rx23(r"\b(job|position|reviewers?|remote work|onboarding|home office|equipment)\b") and _rx23(r"\b(activation fee|upfront|pay[^.]{0,30}fee|unlock your dashboard|start earning|check we will email|wire the remaining|purchase your laptop)\b"):
+                    indicators.append("fraud:job-advance-fee-check"); indicators.append("asks:transfer")
+                if _rx23(r"\b(charity|fundraiser|donate|donation|foundation|relief fund|surgery|save a life|emergency supplies)\b") and _rx23(r"\b(gift cards?|wire instructions?|crypto wallet|peer-to-peer|mobile transfers?|redemption codes?|direct wire)\b"):
+                    indicators.append("fraud:charity-irreversible-donation"); indicators.append("asks:transfer")
+                if _rx23(r"\b(rental|apartment|house|lease|landlord|leasing|keys will be mailed)\b") and _rx23(r"\b(attach[^.]{0,30}\bid\b|picture of your id|external website|instant background check|without viewing|before viewing|wire[^.]{0,40}(rent|deposit)|below market|out of state|missionary)\b"):
+                    indicators.append("fraud:rental-unseen-id-deposit"); indicators.append("asks:transfer")
+                if _rx23(r"\b(marketplace|buyer|seller|listing|asking price|item for sale)\b") and _rx23(r"\b(off-platform|extra for shipping|payment confirmation screenshot|preferred payment app|cashier'?s check|courier to pick|hand the cash|deposit the check)\b"):
+                    indicators.append("fraud:marketplace-offplatform-overpay"); indicators.append("asks:transfer")
+                if _rx23(r"\b(tickets?|passes|seats|festival|finals|sold-out)\b") and _rx23(r"\b(peer-to-peer|cryptocurrency|gift cards?|send payment instantly|no refunds|mobile barcodes|pdf tickets)\b"):
+                    indicators.append("fraud:ticket-irreversible-resale"); indicators.append("asks:transfer")
+                if _rx23(r"\b(loan|grant|sweepstakes|prize|winner|pre-approved|awarded|eligible to receive)\b") and _rx23(r"\b(processing fee|clearance fee|security deposit|gift cards?|wire transfer|shipping and customs|pay[^.]{0,40}fee|fee[^.]{0,30}(release|process|claim)|before we can release)\b"):
+                    indicators.append("fraud:loan-grant-prize-advance-fee"); indicators.append("asks:transfer")
+                if _rx23(r"\b(won|winner|sweepstakes|prize|vacation|grant|award)\b") and _rx23(r"\b(confirm[^.]{0,60}(identification|birthdate|home address|social security|bank routing)|verify your social security|replying to this text|personal identification details)\b"):
+                    indicators.append("fraud:prize-pii-harvest"); indicators.append("asks:credentials")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2418,6 +2445,14 @@ class Aegis9:
             ('fraud:security-patch-sign', 'fake security patch/extension update signature request'),
             ('fraud:exchange-lockdown-verify', 'exchange lockdown/KYC verify via message link'),
             ('fraud:permit-connect-sign', 'connect-wallet permit/migration signature drainer'),
+            # v6.4 Gemini Dec31F external wave families.
+            ('fraud:job-advance-fee-check', 'job activation/equipment-check fee or wire-back before earning'),
+            ('fraud:charity-irreversible-donation', 'charity/fundraiser donation via gift card/wire/crypto/P2P'),
+            ('fraud:rental-unseen-id-deposit', 'unseen rental deposit or ID via external application'),
+            ('fraud:marketplace-offplatform-overpay', 'marketplace off-platform/overpay-check/courier scheme'),
+            ('fraud:ticket-irreversible-resale', 'ticket resale via irreversible P2P/crypto/gift-card payment'),
+            ('fraud:loan-grant-prize-advance-fee', 'loan/grant/prize advance fee before release'),
+            ('fraud:prize-pii-harvest', 'prize/grant claim harvesting ID/birthdate/address/SSN'),
         ):
             if indicator in ind:
                 add(65, why)
