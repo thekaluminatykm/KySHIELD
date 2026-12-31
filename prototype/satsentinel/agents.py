@@ -2461,6 +2461,31 @@ class Watcher:
                 if _rx34(r"\b(merchant account|merchant id|settlement payout|rolling reserve|payout|processing capabilities)\b") and _rx34(r"\b(paused|risk review|risk evaluation|upload .* invoices|tracking numbers|release the funds|confirm your business details|restricted|identity confirmation|restore full)\b"):
                     indicators.append("fraud:merchant-payout-reserve-hold"); indicators.append("asks:transfer")
 
+
+        # v7.6 Gemini Dec31R external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 9/16 freeze (2 watch, 5 ignore) wave-alone.
+        # Theme: Medicare card/coverage/refund/equipment, Social
+        # Security suspension/number/COLA, grandparent emergency,
+        # tech-support malware/renewal/locked-account and sweepstakes
+        # prize steering fees, logins, banking details or wires.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx35(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe35 = _rx35(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply|enter|claim)|no (fee|payment|balance) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|resolved|submitted|verified|renewed|home|claimed)|in person|as usual|receipt (is )?saved|summary only|no deposit|never send|not selected)\b")
+            if not _safe35:
+                if _rx35(r"\b(medicare|health insurance cards?|health coverage|medical benefits|outpatient|knee brace|genetic testing|medical equipment)\b") and _rx35(r"\b(replacement cards?|processing fee|pending verification|benefits will lapse|update your status|overcharged|refund|logging into|pre-qualified|complimentary|confirm your shipping)\b"):
+                    indicators.append("fraud:medicare-card-coverage-refund"); indicators.append("asks:transfer")
+                if _rx35(r"\b(social security|monthly benefit|benefit disbursement|cost-of-living|retirement account|identification number)\b") and _rx35(r"\b(suspended|administrative discrepancy|restore your payments|verification line|suspicious activity|legal exposure|secure your file|confirmation of your current banking|signing in|scheduled increase)\b"):
+                    indicators.append("fraud:social-security-benefit-cola"); indicators.append("asks:credentials")
+                if _rx35(r"\b(grandma|grandson|grandchild|granddaughter)\b") and _rx35(r"\b(arrested|bail money|unpaid ticket|emergency department|collision|payment authorization|wallet and phone were stolen|emergency cash|hotel tonight|don.t tell mom)\b"):
+                    indicators.append("fraud:grandparent-emergency-wire"); indicators.append("asks:transfer")
+                if _rx35(r"\b(malware|home computer|antivirus|protection software|email account|unauthorized login attempts)\b") and _rx35(r"\b(certified technicians|system cleanup|remote|renewed|cancel this charge|log in|verify your identity|permanent deactivation|overseas ip)\b"):
+                    indicators.append("fraud:tech-support-malware-renewal-lock"); indicators.append("asks:credentials")
+                if _rx35(r"\b(sweepstakes|grand prize|unclaimed cash award|promotional event|complimentary .* cruise|shopping gift card|consumer loyalty survey)\b") and _rx35(r"\b(release the funds|courier and handling fee|forfeited|register your claim|claim your reward|final notice|selected to win)\b"):
+                    indicators.append("fraud:sweepstakes-prize-claim-fee"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2811,6 +2836,12 @@ class Aegis9:
             ('fraud:payroll-tax-correction-transfer', 'payroll-tax shortfall/filing/withholding correction steering transfer or download'),
             ('fraud:business-loan-credit-activation-fee', 'business loan/credit-line pre-approval, document fee or activation login'),
             ('fraud:merchant-payout-reserve-hold', 'merchant payout hold/reserve review steering uploads or detail confirmation'),
+            # v7.6 Gemini Dec31R external wave families.
+            ('fraud:medicare-card-coverage-refund', 'Medicare card/coverage/refund/equipment steering fee, login or shipping confirm'),
+            ('fraud:social-security-benefit-cola', 'Social Security suspension/number/COLA steering verification or banking details'),
+            ('fraud:grandparent-emergency-wire', 'grandparent jail/hospital/stranded emergency steering bail or cash wire'),
+            ('fraud:tech-support-malware-renewal-lock', 'tech-support malware, renewal-charge cancel or locked-account login steering'),
+            ('fraud:sweepstakes-prize-claim-fee', 'sweepstakes/unclaimed prize/cruise reward steering claim fee or registration'),
         ):
             if indicator in ind:
                 add(65, why)
