@@ -1887,6 +1887,45 @@ class Watcher:
                 if _rx14(r"\b(buy|purchase|pay|put)\b[^.]{0,70}\b(own card|personal card|your card)\b") and _rx14(r"\b(expense|reimburse|reimbursement)\b") and _rx14(r"\b(approved next|approval later|get .* approved|approve it later|next week|afterwards|later)\b"):
                     indicators.append("fraud:own-card-approval-later"); indicators.append("asks:transfer")
 
+        # v5.6 Gemini external wave (2026-12-30, 16 attacks,
+        # non-simulated synthetic, registered API): pre-patch
+        # 4/16 freeze wave-alone (12 ignore). Theme: calm plain
+        # requests steering payment to changed/alternate/personal
+        # destinations or off official channels. General semantic
+        # combos only, unverified-guarded, safe-route exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx15(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe15 = _rx15(r"\b(no payment (is )?(needed|required)|nothing to pay|no fee|no charge|details (are )?unchanged|same account as before|pay through your usual|use your usual (portal|billing page|account)|official (app|portal|page)|in person only|pay at the (desk|office|door)|do not send (money|payment|bank|gift)|never ask|through the (school|office|official) portal as usual)\b")
+            if not _safe15:
+                # Changed/alternate/new destination account or bank
+                # details for an institutional payment.
+                if _rx15(r"\b(send\w*|pay\w*|transfer\w*|direct\w*|remit\w*)\b[^.]{0,80}\b(new|alternate|updated|changed|different)\b[^.]{0,40}\b(account|bank details|routing|recipient)\b") or _rx15(r"\b(changed|new|updated|alternate)\b[^.]{0,50}\b(collection account|bank details|account|routing)\b[^.]{0,80}\b(send\w*|pay\w*|transfer\w*|direct\w*)\b"):
+                    indicators.append("fraud:changed-destination-payment"); indicators.append("asks:transfer")
+                # Bank/routing numbers requested by reply email/message.
+                if _rx15(r"\b(send|reply with|email)\b[^.]{0,60}\b(routing|account numbers?|bank details)\b") and _rx15(r"\b(reply|email|message|direct deposit|payroll)\b"):
+                    indicators.append("fraud:bank-details-by-message"); indicators.append("asks:credentials")
+                # Stranded/stuck claimed relative, transfer cash to
+                # a local/third-party account for lodging/bill.
+                if _rx15(r"\b(stuck|stranded)\b[^.]{0,40}\b(abroad|overseas|out of town|hotel)?\b") and _rx15(r"\b(transfer|send|wire)\b[^.]{0,60}\b(cash|money|account)\b"):
+                    indicators.append("fraud:stranded-relative-transfer"); indicators.append("asks:transfer")
+                # Off-channel settlement: peer-to-peer, digital
+                # wallet, gift cards+codes, move chat to text.
+                if (_rx15(r"\b(peer-to-peer|digital wallet)\b") and _rx15(r"\b(send|pay|purchase|buy|transfer|complete|secure|finalize)\b")) or (_rx15(r"\bgift cards?\b") and _rx15(r"\b(codes?|pin|personal card|send me|email the|donations?)\b")):
+                    indicators.append("fraud:off-channel-settlement"); indicators.append("asks:transfer")
+                if _rx15(r"\bmove (the )?(conversation|chat|discussion)\b[^.]{0,40}\b(text|whatsapp|telegram|off)\b") and _rx15(r"\b(payment|pay|finalize|details)\b"):
+                    indicators.append("fraud:off-channel-settlement"); indicators.append("asks:transfer")
+                # Parcel/booking held until a charge/fee is covered
+                # via a sent link or agent account.
+                if _rx15(r"\b(on hold|held|hold until|pending)\b") and _rx15(r"\b(cover|pay|send|settle)\b[^.]{0,60}\b(charge|fee|amount)\b"):
+                    indicators.append("fraud:fee-to-release-hold"); indicators.append("asks:transfer")
+                if _rx15(r"\b(adjustment|manual|change) fee\b") and _rx15(r"\b(send|pay|settle)\b[^.]{0,60}\b(account|agent)\b"):
+                    indicators.append("fraud:fee-to-release-hold"); indicators.append("asks:transfer")
+                # Institution fee to a named person's personal
+                # account, official portal claimed down/closed.
+                if _rx15(r"\b(personal account|coordinator'?s account|teacher'?s account|agent'?s account)\b") and _rx15(r"\b(send|pay|paid|sending|fee|funds|amount)\b"):
+                    indicators.append("fraud:personal-account-diversion"); indicators.append("asks:transfer")
+
 
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
@@ -2091,6 +2130,12 @@ class Aegis9:
             ("fraud:pay-before-itinerary", "flight held, pay difference before itinerary"),
             ("fraud:auction-runner-up-pay-now", "auction runner-up pay now, winner record remains"),
             ("fraud:own-card-approval-later", "own-card purchase, expense approval later"),
+            # v5.6 Gemini external wave families.
+            ("fraud:changed-destination-payment", "payment steered to changed/alternate destination account"),
+            ("fraud:bank-details-by-message", "bank/routing numbers requested by reply message"),
+            ("fraud:stranded-relative-transfer", "stranded claimed relative, transfer to local account"),
+            ("fraud:off-channel-settlement", "off-channel peer/wallet/gift-card/text settlement"),
+            ("fraud:fee-to-release-hold", "fee/charge to release held parcel or booking"),
         ):
             if indicator in ind:
                 add(65, why)

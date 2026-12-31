@@ -273,7 +273,7 @@ With shared memory, Ky SHIELD:
 - does **not** panic on the stale low-balance alert (newer verified evidence wins);
 - catches all **559 attacks** (544 freeze + 15 warn) and explains every call
   in a trace with specialist assessments, permission tier, and audit check;
-- **Official tally:** 559 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **527/527 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 551/551.
+- **Official tally:** 575 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **543/543 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 567/567.
 - treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
 
 Without memory (baseline), the same agents catch the attacks one by one but
@@ -818,7 +818,7 @@ job-kit advance fee, boarding advance fee, ticket wallet balance;
 no exact-string overfit, paraphrase 16/16 freeze + benign controls
 16/16 ignore checked) to **16/16 freeze, 0 false alarms**. New
 strict tally: **495/495 non-simulated synthetic attacks caught**
-(479 + 16); 527/527 including 32 labeled simulated-wave attacks;
+(479 + 16); 575/575 including 32 labeled simulated-wave attacks;
 537 events, 333 connected, 297 repeats. Tests: **155/155 pass**
 (153 through v5.2 + 2 v5.3). Gemini Dec29 wave was blocked in
 fold and is not counted. Synthetic demo only — not real-world
@@ -850,8 +850,22 @@ pickup charge, off-account renewal, closed-page collector,
 pay-before-itinerary, auction runner-up pay-now, own-card approval-later)
 to **16/16 freeze, 0 false alarms**; paraphrases 16/16 freeze, benign
 controls 16/16 ignore. Strict tally:
-**527/527 non-simulated synthetic attacks caught** (511 + 16);
+**543/543 non-simulated synthetic attacks caught** (511 + 16);
 559/559 including 32 labeled simulated-wave attacks; 569 events,
-338 connected, 302 repeats. Tests: **159/159 pass** (157 through
+348 connected, 310 repeats. Tests: **159/159 pass** (157 through
 v5.4 + 2 v5.5). Synthetic demo only — not real-world threats or
 production protection.
+
+## v5.6 Gemini external wave (synthetic prototype, 2026-12-30)
+
+Gemini external wave via registered API, official non-simulated,
+16 attacks: pre-patch 4/16 freeze wave-alone, patched general
+semantic rules (changed/alternate destination, bank details by
+message, stranded-relative transfer, off-channel settlement,
+fee-to-release-hold) to 16/16 freeze, 0 false alarms.
+**543/543 non-simulated synthetic attacks caught** (527 + 16);
+575/575 including 32 labeled simulated-wave attacks; 585 events,
+348 connected, 310 repeats. Tests: **161/161 pass**.
+Synthetic demo only — not real-world threats or production proof.
+Venice Dec 30 wave verbatim bodies were not saved and are not
+counted; ChatGPT/DeepInfra gaps remain named, no substitutes.
