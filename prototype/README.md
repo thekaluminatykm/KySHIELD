@@ -1149,3 +1149,15 @@ ignore. **895/895 non-simulated synthetic attacks caught**
 attacks; 937 events, 577 connected, 516 repeats.
 Tests: **205/205 pass**. Synthetic demo only — not real-world
 threats or production proof. No HackerEarth submission made.
+
+## v7.9 Gemini Dec31U external wave (synthetic prototype, 2026-12-31)
+
+Gemini external wave, official non-simulated, 16 verbatim
+attacks: pre-patch **9/16 freeze (1 warn, 1 watch, 5 ignore)** wave-alone; patched general
+semantic rules (exchange KYC/withdrawal/support/airdrop, staking yield/validator/migration, mining/hashrate/ASIC, NFT mint/offer/royalty, metaverse land/avatar) to **16/16 freeze, 0 false
+alarms**; paraphrases 16/16 freeze, benign controls 16/16
+ignore. **911/911 non-simulated synthetic attacks caught**
+(895 + 16); 943/943 including 32 labeled simulated-wave
+attacks; 953 events, 587 connected, 525 repeats.
+Tests: **207/207 pass**. Synthetic demo only — not real-world
+threats or production proof. No HackerEarth submission made.

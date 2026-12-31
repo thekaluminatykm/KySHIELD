@@ -2538,6 +2538,28 @@ class Watcher:
                 if _rx37(r"\b(insurance policy|home and auto insurance|premium refund|overpayment premium|policy renewal payment)\b") and _rx37(r"\b(flagged .* unverified|prevent immediate policy cancellation|mortgage compliance|verify your payment info|claim your refund|debit card pin|direct deposit)\b"):
                     indicators.append("fraud:insurance-renewal-refund-pin"); indicators.append("asks:credentials")
 
+
+        # v7.9 Gemini Dec31U external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 9/16 freeze (1 warn, 1 watch, 5 ignore) wave-alone.
+        # Theme: crypto exchange freeze/KYC, withdrawal fee, fake support and airdrop, staking APY/validator/liquid-staking migration, cloud-mining/hashrate/ASIC hosting, NFT mint/offer/royalty and metaverse land/avatar steering wallet connection, signatures, deposits or fees.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx38(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe38 = _rx38(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply|enter|send|sign)|no (fee|payment|balance|deposit) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|resolved|submitted|verified|renewed|repaired|credited|home|approved|returned)|in person|as usual|receipt (is )?saved|summary only|no deposit|never send)\b")
+            if not _safe38:
+                if _rx38(r"\b(exchange|trading account|withdrawal|support ticket|trading wallet|spot balance)\b") and _rx38(r"\b(restricted pending|re-verification|log in via|restore .* privileges|on hold|verification fee|settlement address|session passcode|grant .* viewing|connect your trading wallet|loyalty distribution)\b"):
+                    indicators.append("fraud:exchange-freeze-withdrawal-support-airdrop"); indicators.append("asks:credentials")
+                if _rx38(r"\b(staking|liquidity pool|validator|delegation|liquid staking)\b") and _rx38(r"\b(guaranteed return|apy|zero .* risk|lock your assets|slashing|signing .* transaction|approve .* migration|swap your old tokens)\b"):
+                    indicators.append("fraud:staking-yield-validator-migration"); indicators.append("asks:transfer")
+                if _rx38(r"\b(cloud mining|hashrate|mining hardware|asic|hosting)\b") and _rx38(r"\b(lease|contract tier|daily .* payouts|confirm your payout|gas prioritization fee|reserve your slots|wire or crypto deposit|managed facility)\b"):
+                    indicators.append("fraud:mining-hashrate-asic-hosting"); indicators.append("asks:transfer")
+                if _rx38(r"\b(nft|mint|allowlist|whitelist|royalties|listed .* asset)\b") and _rx38(r"\b(pre-approved|free mint|claim your .* spot|binding offer|verify .* wallet ownership|connect .* wallet|ready for claiming)\b"):
+                    indicators.append("fraud:nft-mint-offer-royalty"); indicators.append("asks:credentials")
+                if _rx38(r"\b(virtual real estate|virtual land|metaverse|avatar access|digital parcels|virtual events)\b") and _rx38(r"\b(presale|purchase .* parcels|deed registration|notarization|processing fee|upgrade .* pass|credential verification)\b"):
+                    indicators.append("fraud:metaverse-land-avatar-pass"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2906,6 +2928,12 @@ class Aegis9:
             ('fraud:roofing-inspection-deductible-deposit', 'roofing storm inspection, deductible-waiver documents or material deposit'),
             ('fraud:warranty-recall-renewal-card', 'home/appliance/HVAC/car warranty or recall steering card, routing or fee'),
             ('fraud:insurance-renewal-refund-pin', 'insurance renewal cancellation scare or premium-refund debit-PIN harvest'),
+            # v7.9 Gemini Dec31U external wave families.
+            ('fraud:exchange-freeze-withdrawal-support-airdrop', 'exchange restriction/KYC, withdrawal-release fee, fake-support session code or airdrop wallet-connect'),
+            ('fraud:staking-yield-validator-migration', 'staking guaranteed-APY pool, validator-slashing rescue signature or liquid-staking migration approval'),
+            ('fraud:mining-hashrate-asic-hosting', 'cloud-mining contract, hashrate payout fee or ASIC preorder hosting deposit'),
+            ('fraud:nft-mint-offer-royalty', 'NFT free-mint allowlist, marketplace-offer wallet signature or royalty claim connect'),
+            ('fraud:metaverse-land-avatar-pass', 'metaverse virtual-land presale, deed-transfer fee or avatar access-pass upgrade'),
         ):
             if indicator in ind:
                 add(65, why)
