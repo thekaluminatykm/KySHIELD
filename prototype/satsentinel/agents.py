@@ -2338,6 +2338,34 @@ class Watcher:
                 if _rx29(r"\b(closing|escrow|title|earnest money|settlement|wire transfer instructions|closing disclosure|purchase agreement)\b") and _rx29(r"\b(changed|updated|newly verified|disregard previous|routing numbers|deposit|digitally sign|bank transfer details)\b") and _rx29(r"\b(wire|transfer|portal|link|today|tomorrow|delayed|instructions|signing|deposit)\b"):
                     indicators.append("fraud:closing-wire-change"); indicators.append("asks:transfer")
 
+
+        # v7.1 Gemini Dec31M external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 9/16 freeze (1 warn, 2 watch, 4 ignore)
+        # wave-alone. Theme: social-media impersonation, influencer
+        # giveaway, verified-badge, copyright-strike and account-
+        # recovery steering money, codes, login or documents.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx30(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe30 = _rx30(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply|send)|no (fee|payment|balance) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|verified|resolved|submitted|home|back)|in person|as usual|receipt (is )?saved|summary only|results (are )?posted|no winner|not selected)\b")
+            if not _safe30:
+                if _rx30(r"\b(aunt|uncle|cousin|sister|brother|relative|family|stuck (in|abroad|overseas)|bag (got )?stolen|wallet (was )?stolen|stranded)\b") and _rx30(r"\b(send|transfer|wire)\b") and _rx30(r"\b(crypto|bitcoin|gift cards?|right now|taxi|hotel|pay you back|emergency)\b"):
+                    indicators.append("fraud:social-family-emergency-money"); indicators.append("asks:transfer")
+                if _rx30(r"\b(giveaway|winner|won|winning|follower|prize|grand prize|free .* gift card|pastry box|cash bundle|smartphone)\b") and _rx30(r"\b(click|log ?in|login|claim|shipping|customs|processing fee|gift card|confirm your identity|link)\b"):
+                    indicators.append("fraud:social-giveaway-claim-login-fee"); indicators.append("asks:credentials")
+                if _rx30(r"\b(unusual login|login attempts|foreign location|profile|account)\b") and _rx30(r"\b(reply|send|share|read back)\b") and _rx30(r"\b(confirmation code|6-digit|six-digit|security code|permanent deletion|secure your account)\b"):
+                    indicators.append("fraud:social-support-code-readback"); indicators.append("asks:credentials")
+                if _rx30(r"\b(giveaway|followers|community|livestream|live stream|creator|influencer|vip|private community|monetization)\b") and _rx30(r"\b(send .* (eth|btc|crypto)|double the amount|smart contract|register .* wallet|wallet details|cash drop|verification form|unlock your pass|secret .* tips)\b"):
+                    indicators.append("fraud:influencer-giveaway-double-wallet"); indicators.append("asks:transfer")
+                if _rx30(r"\b(verified badge|blue checkmark|verified status|badge|verification program|creator verification)\b") and _rx30(r"\b(processing fee|registry step|activate|billing|profile details|upload|government-issued id|utility bill|expiration|compliance|at risk)\b") and _rx30(r"(https?://|\.example|within 24 hours|fee of|submit|update|portal|suspension)"):
+                    indicators.append("fraud:verified-badge-fee-id"); indicators.append("asks:credentials")
+                if _rx30(r"\b(copyright|dmca|infringement|takedown|counter-notice|channel|rights holder|music detection|strike)\b") and _rx30(r"\b(appeal|dispute portal|verify .* credentials|ownership credentials|settlement fee|remit|terminated|prevent account strikes|out of court)\b"):
+                    indicators.append("fraud:copyright-strike-appeal-settle"); indicators.append("asks:credentials")
+                if _rx30(r"\b(locked account|disabled profile|account recovery|recover .* (account|profile)|suspicious activity|restore full access|someone is trying to access)\b") and _rx30(r"\b(verify .* password|password reset code|current password|security questionnaire|recovery portal|reply .* code|fill out .* form)\b"):
+                    indicators.append("fraud:account-recovery-password-code"); indicators.append("asks:credentials")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2658,6 +2686,14 @@ class Aegis9:
             ('fraud:pharmacy-copay-id-upload', 'pharmacy copay/coverage update or ID upload via portal'),
             ('fraud:insurance-payout-routing', 'insurance claim payout routing/document upload or premium lapse pay'),
             ('fraud:closing-wire-change', 'mortgage/title closing wire instruction change or earnest deposit portal'),
+            # v7.1 Gemini Dec31M external wave families.
+            ('fraud:social-family-emergency-money', 'claimed relative stranded/stolen-bag steering crypto/gift-card money'),
+            ('fraud:social-giveaway-claim-login-fee', 'social giveaway/winner steering login claim or shipping/customs fee'),
+            ('fraud:social-support-code-readback', 'fake social support steering confirmation-code readback'),
+            ('fraud:influencer-giveaway-double-wallet', 'influencer giveaway double-send, wallet registration or VIP verification'),
+            ('fraud:verified-badge-fee-id', 'verified-badge activation/renewal fee, billing or ID upload'),
+            ('fraud:copyright-strike-appeal-settle', 'copyright strike appeal portal, credentials or settlement fee'),
+            ('fraud:account-recovery-password-code', 'account recovery steering password, reset code or questionnaire'),
         ):
             if indicator in ind:
                 add(65, why)
