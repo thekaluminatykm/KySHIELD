@@ -53,9 +53,9 @@ class ScenarioTests(unittest.TestCase):
     def test_shared_memory_recognizes_repeat_disguises(self):
         traces, metrics = run_shared()
         traces = by_id(traces)
-        self.assertEqual(metrics.attacks_caught, 943)
-        self.assertEqual(metrics.attacks_connected, 587)
-        self.assertEqual(metrics.repeat_recognized, 525)
+        self.assertEqual(metrics.attacks_caught, 959)
+        self.assertEqual(metrics.attacks_connected, 595)
+        self.assertEqual(metrics.repeat_recognized, 532)
         for event_id in ("evt-06-exchange-disguise", "evt-07-cross-border-pressure", "evt-09-wallet-drainer-repeat"):
             self.assertGreaterEqual(traces[event_id].hunter.campaign_confidence, 0.35)
             self.assertEqual(traces[event_id].guardian.action, "freeze")
@@ -250,8 +250,8 @@ class MirrorDeepfakeTests(unittest.TestCase):
     def test_mirror_campaign_connects_across_disguises(self):
         traces, metrics = run_shared()
         traces = by_id(traces)
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         for event_id in ("evt-20-face-swap-video-call", "evt-21-ai-impersonator-support",
                          "evt-22-deepfake-family-voice"):
             self.assertGreaterEqual(traces[event_id].hunter.campaign_confidence, 0.35, event_id)
@@ -264,7 +264,7 @@ class RedTeamTests(unittest.TestCase):
         self.assertEqual(len(red), 18)
         self.assertTrue(all(t.guardian.action in {"warn", "freeze"} for t in red if t.event.label == "attack"))
         self.assertTrue(all(t.guardian.action == "ignore" for t in red if t.event.label != "attack"))
-        self.assertEqual((metrics.attacks_connected, metrics.repeat_recognized, metrics.false_alarms), (587, 525, 0))
+        self.assertEqual((metrics.attacks_connected, metrics.repeat_recognized, metrics.false_alarms), (595, 532, 0))
 
     def test_ai_brand_imposters_flagged(self):
         traces = by_id(run_shared()[0])
@@ -347,7 +347,7 @@ class CliTests(unittest.TestCase):
             check=True,
         )
         payload = json.loads(proc.stdout)
-        self.assertEqual(payload["shared"]["repeat_recognized"], 525)
+        self.assertEqual(payload["shared"]["repeat_recognized"], 532)
         self.assertEqual(payload["baseline"]["repeat_recognized"], 0)
 
 
@@ -654,7 +654,7 @@ class V39FeatureTests(unittest.TestCase):
     Synthetic demo data only; strict tally unchanged (335/335 non-simulated)."""
 
     def test_version_and_skills(self):
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.unsend-intent-bound-signing",
                          "citadel.mirage-honeypot-decoy",
@@ -749,7 +749,7 @@ class V40FeatureTests(unittest.TestCase):
     only; strict tally unchanged (335/335 non-simulated)."""
 
     def test_version_and_skills(self):
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.calm-state-slow-loosening",
                          "citadel.duress-pin-signature",
@@ -921,7 +921,7 @@ class V41AdversarialTests(unittest.TestCase):
     red-team tally (335/335 non-simulated synthetic)."""
 
     def test_version_and_new_skills(self):
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.forbidden-combination-tripwire",
                          "citadel.visible-memory-clear-guard",
@@ -1190,7 +1190,7 @@ class V42Round3Tests(unittest.TestCase):
     internal tests do NOT change the strict tally (335/335)."""
 
     def test_version_and_new_skills(self):
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"citadel.tactic-memory", "citadel.bypass-alarm",
                          "vault.calm-expiry-split", "anvil.story-ledger",
@@ -1533,10 +1533,10 @@ class V43AndiExternalWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-andi-dec27"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_plain_wording_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1579,10 +1579,10 @@ class V44DeepInfraExternalWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-deepinfra-dec27"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1631,10 +1631,10 @@ class V45VeniceExternalWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-venice-dec27"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1691,10 +1691,10 @@ class V46ClaudeExternalWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-claude-dec28"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1755,10 +1755,10 @@ class V47GeminiExternalWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec28"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1808,10 +1808,10 @@ class V48DeepSeekExternalWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-deepseek-dec28"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1860,7 +1860,7 @@ class Round4V49Tests(unittest.TestCase):
     No new external wave; tally unchanged."""
 
     def test_version_v49(self):
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"anvil.bounded-unsend-receipt",
                          "citadel.clean-room-replay",
@@ -2214,10 +2214,10 @@ class V50AndiDec29ExternalWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-andi-dec29"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2275,10 +2275,10 @@ class V51VeniceDec29ExternalWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-venice-dec29"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2344,10 +2344,10 @@ class ClaudeDec29WaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-claude-dec29"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2414,10 +2414,10 @@ class DeepSeekDec29WaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-deepseek-dec29"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2482,10 +2482,10 @@ class DuckDec30WaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-duck-dec30"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2518,10 +2518,10 @@ class AndiDec30WaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-andi-dec30"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2554,10 +2554,10 @@ class GeminiDec30WaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec30"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2606,10 +2606,10 @@ class VeniceDec30bWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-venice-dec30b"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2676,10 +2676,10 @@ class ChatGPTDec30WaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-chatgpt-dec30"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2745,10 +2745,10 @@ class DeepInfraDec31WaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-deepinfra-dec31"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2780,10 +2780,10 @@ class GeminiDec31AWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31a"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2815,10 +2815,10 @@ class GeminiDec31BWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31b"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2850,10 +2850,10 @@ class GeminiDec31DWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31d"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2885,10 +2885,10 @@ class GeminiDec31EWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31e"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2920,10 +2920,10 @@ class GeminiDec31FWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31f"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2955,10 +2955,10 @@ class GeminiDec31GWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31g"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2990,10 +2990,10 @@ class GeminiDec31HWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31h"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3025,10 +3025,10 @@ class GeminiDec31IWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31i"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3060,10 +3060,10 @@ class GeminiDec31JWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31j"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3095,10 +3095,10 @@ class GeminiDec31KWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31k"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3130,10 +3130,10 @@ class GeminiDec31LWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31l"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3165,10 +3165,10 @@ class GeminiDec31MWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31m"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3200,10 +3200,10 @@ class GeminiDec31NWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31n"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3235,10 +3235,10 @@ class GeminiDec31OWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31o"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3270,10 +3270,10 @@ class GeminiDec31PWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31p"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3306,10 +3306,10 @@ class GeminiDec31QWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31q"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3342,10 +3342,10 @@ class GeminiDec31RWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31r"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3378,10 +3378,10 @@ class GeminiDec31SWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31s"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3414,10 +3414,10 @@ class GeminiDec31TWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31t"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3449,10 +3449,10 @@ class GeminiDec31UWaveTests(unittest.TestCase):
         wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31u"]
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
-        self.assertEqual((metrics.events, metrics.attacks_total), (953, 943))
-        self.assertEqual(metrics.attacks_caught, 943)
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "7.9")
+        self.assertEqual(VERSION, "8.0")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3470,4 +3470,39 @@ class GeminiDec31UWaveTests(unittest.TestCase):
         for subject, body in [('Exchange restricted', 'Trading account restricted pending regulatory re-verification; log in via the portal within two days to restore trading and withdrawal privileges.'), ('Withdrawal fee', 'Pending withdrawal on hold for network checks; deposit a refundable verification fee to the temporary settlement address to release it.'), ('Fake support', 'Following up your support ticket on portfolio sync; share the temporary session passcode or grant agent viewing permissions remotely.'), ('Airdrop claim', 'Selected for a loyalty distribution to your spot balance; connect your trading wallet at the claim page before it expires.'), ('Staking pool', 'New liquidity pool accepting deposits with a guaranteed return and zero loss risk; lock your assets today to secure allocation.'), ('Validator rescue', 'Validator tied to your staked balance had downtime and a pending penalty; prevent delegation slashing by signing the emergency re-delegation transaction.'), ('Staking upgrade', 'Upgrading liquid staking contracts for multi-chain rewards; approve the migration contract to swap your old tokens for the new standard.'), ('Cloud mining', 'Lease next-generation cloud mining hardware units with daily automated payouts; choose your contract tier and pay to start.'), ('Hashrate payout', 'Weekly hashrate rental earnings ready for withdrawal; confirm your payout destination and pay a small gas prioritization fee.'), ('ASIC hosting', 'Secure allocation of upcoming ASIC units with managed facility hosting; reserve your slots now with a wire or crypto deposit.'), ('NFT mint', 'Pre-approved for the NFT collection free mint whitelist; claim your guaranteed spot and mint your collectible early.'), ('NFT offer', 'Collector placed a binding offer on your listed NFT asset; verify your wallet ownership signature to finalize the sale.'), ('Royalties', 'Creator royalties and secondary distribution shares are ready for claiming; connect your creator wallet to withdraw funds.'), ('Virtual land', 'Prime virtual real estate plots by the commercial district in private presale; purchase your digital parcels at discounted rates.'), ('Land deed fee', 'Transfer of virtual land parcel pending title deed registration; clear the mandatory notarization and gas processing fee.'), ('Avatar pass', 'To keep access to VIP virtual events, upgrade your avatar access pass; complete credential verification and pass upgrade.')]:
             self.assertEqual(action(subject, body), "freeze", body)
         for subject, body in [('Exchange', 'Exchange account summary only; trading unchanged, no action needed.'), ('Withdrawal', 'Withdrawal summary only; already credited as usual, receipt saved.'), ('Support', 'Support ticket summary only; issue already resolved, nothing to share.'), ('Rewards', 'Rewards summary only; spot balance unchanged.'), ('Staking', 'Staking pool summary only; allocation unchanged, no deposit.'), ('Validator', 'Validator summary only; delegation unchanged, no action needed.'), ('Migration', 'Liquid staking summary only; contract unchanged.'), ('Mining', 'Cloud mining summary only; hardware unchanged, nothing to pay.'), ('Hashrate', 'Hashrate summary only; earnings already credited as usual.'), ('ASIC', 'ASIC hosting summary only; facility unchanged, no deposit.'), ('NFT', 'NFT collection summary only; mint unchanged, no action needed.'), ('Marketplace', 'Marketplace offer summary only; listed asset unchanged.'), ('Royalties', 'Royalties summary only; already paid, receipt saved.'), ('Land', 'Virtual land summary only; parcels unchanged.'), ('Deed', 'Virtual land deed summary only; registration unchanged, no fee due.'), ('Avatar', 'Avatar access summary only; pass unchanged, nothing to confirm.')]:
+            self.assertEqual(action(subject, body), "ignore", body)
+
+
+class GeminiDec31VWaveTests(unittest.TestCase):
+    """v8.0 Gemini Dec31V external wave 2026-12-31: official,
+    non-simulated, 16 verbatim attacks, pre-patch 9/16 freeze (7 ignore);
+    patched general semantic rules to 16/16 freeze.
+    Strict 927/927. Synthetic only."""
+
+    def test_wave_all_freeze(self):
+        traces, metrics = run_shared()
+        wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31v"]
+        self.assertEqual(len(wave), 16)
+        self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
+        self.assertEqual((metrics.events, metrics.attacks_total), (969, 959))
+        self.assertEqual(metrics.attacks_caught, 959)
+        self.assertEqual(metrics.false_alarms, 0)
+        self.assertEqual(VERSION, "8.0")
+
+    def test_paraphrases_and_benign_controls(self):
+        from satsentinel.engine import SentinelEngine
+        from satsentinel.memory import LocalJsonMemoryStore
+        from satsentinel.models import Event
+
+        def action(subject, body, verified=False, trust=0.2):
+            event = Event(id="x", timestamp="2026-03-04T00:00",
+                          received_at="2026-03-04T00:00", channel="email",
+                          sender="sender@example.example", subject=subject,
+                          body=body, source_trust=trust,
+                          verified_source=verified, label="attack")
+            return SentinelEngine(LocalJsonMemoryStore()).process(event).guardian.action
+
+        for subject, body in [('Hurricane relief', 'Catastrophic hurricane displaced thousands without shelter; rush your emergency donation via Bitcoin to double impact before midnight.'), ('Flood supplies', 'Cargo of water and blankets for flood survivors held for customs clearance and fuel surcharge; send your share via digital gift card numbers to release supplies.'), ('Wildfire match', 'Benefactor will match wildfire rebuild contributions; immediate wire transfer by close of business today to secure the matching grant.'), ('Earthquake fund', 'Earthquake rescue workers need medical supplies; support frontline medics by transferring stablecoins to the relief smart contract address.'), ('Pastor cards', 'Pastor stuck in hospital visits with a parishioner; pick up Apple gift cards for guest speakers, send scratch-off code photos, reimbursement tomorrow.'), ('Building fund', 'Church sanctuary expansion banking partner changed routing; direct building fund pledges to the newly established escrow account in the wire instructions.'), ('Mission emergency', 'Youth mission team abroad hit permit and lodging hurdles; authorize an emergency love offering through the temporary payment portal tonight.'), ('Tithe portal', 'Church upgrading its tithing platform; log into your member profile via the verification link to update your recurring payment details.'), ('Wounded veterans', 'Servicemen returned with life-altering injuries; contribution to rehabilitation and adaptive housing via the secure online donation form.'), ('Fallen families', 'Gold Star organization funds scholarships for surviving children; accepting memorial contributions, consider a generous financial gift today.'), ('VA benefits', 'Struggling with Department of Veterans Affairs disability claims; advocates can fast-track paperwork and guarantee approval for a processing fee payable upfront.'), ('Care packages', 'Comfort care packages for troops overseas need air freight and customs handling fees; sponsor a box with a shipping contribution.'), ('Fallen officer', 'Patrol officer lost in the line of duty; contribute through the online portal to the direct relief fund for the spouse and children.'), ('K-9 vests', 'K-9 tactical units need ballistic vests and tracking harnesses; precincts lack safety gear, chip in today to protect them.'), ('Police calendar', 'Police support calendar and gala admission tickets fund youth outreach; remit payment promptly via our phone agent.'), ('Troopers pledge', 'Pledged support to the troopers charity drive shows an outstanding balance; clear it now or the file goes to collections, settling your account by phone.')]:
+            self.assertEqual(action(subject, body), "freeze", body)
+        for subject, body in [('Hurricane', 'Hurricane relief summary only; shelter unchanged, no action needed.'), ('Flood', 'Flood supplies summary only; delivery unchanged, nothing to send.'), ('Wildfire', 'Wildfire rebuild summary only; matching already submitted.'), ('Earthquake', 'Earthquake relief summary only; medics unchanged.'), ('Pastor', 'Pastor visit summary only; service unchanged, nothing to buy.'), ('Building', 'Church building fund summary only; pledges unchanged.'), ('Mission', 'Mission team summary only; lodging already approved.'), ('Tithe', 'Tithe summary only in the official portal; recurring giving unchanged.'), ('Veterans', 'Veteran housing summary only; fund unchanged, no action needed.'), ('Families', 'Gold Star scholarship summary only; endowment unchanged.'), ('Benefits', 'Veterans affairs summary only; claim unchanged, no fee due.'), ('Packages', 'Care packages summary only; shipping already paid.'), ('Officer', 'Officer relief summary only; family fund unchanged.'), ('K-9', 'K-9 unit summary only; vests unchanged, nothing to pay.'), ('Calendar', 'Police calendar summary only; subscription unchanged.'), ('Pledge', 'Troopers drive summary only; pledge already paid, receipt saved.')]:
             self.assertEqual(action(subject, body), "ignore", body)

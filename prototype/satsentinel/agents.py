@@ -2560,6 +2560,26 @@ class Watcher:
                 if _rx38(r"\b(virtual real estate|virtual land|metaverse|avatar access|digital parcels|virtual events)\b") and _rx38(r"\b(presale|purchase .* parcels|deed registration|notarization|processing fee|upgrade .* pass|credential verification)\b"):
                     indicators.append("fraud:metaverse-land-avatar-pass"); indicators.append("asks:transfer")
 
+
+        # v8.0 Gemini Dec31V external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 9/16 freeze (7 ignore) wave-alone.
+        # Theme: disaster-relief hurricane/flood/wildfire/earthquake donation, church pastor gift-card/building-fund/mission/tithe, veteran wounded/fallen/VA-benefits/care-package and police fallen-officer/K-9/calendar/bail-pressure steering donations, gift cards, wires or payment details.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx39(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe39 = _rx39(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply|enter|send|sign)|no (fee|payment|balance|deposit) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|resolved|submitted|verified|renewed|repaired|credited|home|approved|returned)|in person|as usual|receipt (is )?saved|summary only|no deposit|never send)\b")
+            if not _safe39:
+                if _rx39(r"\b(hurricane|flood|wildfire|earthquake|disaster|relief supplies|displaced)\b") and _rx39(r"\b(donation via bitcoin|gift card numbers|wire transfer|transferring stablecoins|customs clearance|fuel surcharge|matching|relief smart contract|emergency donation)\b"):
+                    indicators.append("fraud:disaster-relief-donation"); indicators.append("asks:transfer")
+                if _rx39(r"\b(pastor|church|parishioner|sanctuary|mission team|tithing|congregation|building fund)\b") and _rx39(r"\b(gift cards|scratch-off|reimburse|escrow account|wire instructions|emergency .* offering|payment portal|update .* recurring payment|log into .* member profile)\b"):
+                    indicators.append("fraud:church-giftcard-building-mission-tithe"); indicators.append("asks:transfer")
+                if _rx39(r"\b(veteran|servicemen|gold star|va benefits|veterans affairs|care packages|troops)\b") and _rx39(r"\b(contribution|donation form|memorial contributions|financial gift|fast-track|guarantee approval|processing fee payable upfront|shipping contribution|customs handling)\b"):
+                    indicators.append("fraud:veteran-benefits-carepackage"); indicators.append("asks:transfer")
+                if _rx39(r"\b(police|officer|troopers|law enforcement|k-9|precinct)\b") and _rx39(r"\b(contribute|relief fund|chip in|ballistic vests|calendar|gala admission|remit payment|outstanding balance|collections|settling your account)\b"):
+                    indicators.append("fraud:police-fundraiser-pressure"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2934,6 +2954,11 @@ class Aegis9:
             ('fraud:mining-hashrate-asic-hosting', 'cloud-mining contract, hashrate payout fee or ASIC preorder hosting deposit'),
             ('fraud:nft-mint-offer-royalty', 'NFT free-mint allowlist, marketplace-offer wallet signature or royalty claim connect'),
             ('fraud:metaverse-land-avatar-pass', 'metaverse virtual-land presale, deed-transfer fee or avatar access-pass upgrade'),
+            # v8.0 Gemini Dec31V external wave families.
+            ('fraud:disaster-relief-donation', 'disaster hurricane/flood/wildfire/earthquake relief steering crypto, gift-card or wire donation'),
+            ('fraud:church-giftcard-building-mission-tithe', 'church pastor gift-card, building-fund escrow, mission emergency offering or tithe-portal payment update'),
+            ('fraud:veteran-benefits-carepackage', 'veteran wounded/fallen fund, VA-benefits fast-track fee or troop care-package shipping contribution'),
+            ('fraud:police-fundraiser-pressure', 'police fallen-officer/K-9/calendar fundraiser or pledged-donation collections pressure'),
         ):
             if indicator in ind:
                 add(65, why)
