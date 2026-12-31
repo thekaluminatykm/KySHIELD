@@ -1,5 +1,10 @@
 # Ky SHIELD
 
+## v8.7 held-out exam (2026-12-31)
+Fresh Gemini 32 attacks + 16 benign, verbatim .example, cold neutral
+trust/empty memory, no patch first: **27/32 caught, 3/16 false alarms**.
+Post general patch: 32/32, 0/16. Strict **1033/1033 synthetic**, tests 233/233.
+
 ## v8.6 — Agent Payment Guard pilot + shadow/messy-input validation (2026-12-31)
 
 Pilot/design-partner slice only — not production, not sellable today, no

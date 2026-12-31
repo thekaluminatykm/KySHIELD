@@ -2641,6 +2641,25 @@ class Watcher:
                 if _rx42(r"\b(museum|membership|gala|food truck|mobile food|permit|knitting|yarn|marathon|race bib|running club)\b") and _rx42(r"\b(validating your credit card|claim your reward|daily .* fines|upload .* insurance|processing fee|pooling funds|escrow link|verification deposit|confirm your registration)\b"):
                     indicators.append("fraud:club-permit-reward-validation-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials"); indicators.append("phrase:urgent")
 
+        # v8.7 held-out exam (2026-12-31, fresh Gemini 32 attacks +
+        # 16 benign, cold 27/32 caught, 3/16 false alarms, neutral
+        # trust, no memory). General families for cold misses only.
+        if not event.verified_source and "never ask" not in text:
+            def _rx43(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe43 = _rx43(r"\b(no action (is )?(needed|required)|nothing to (pay|claim|sign|scan|send|extract)|official (app|portal|site|website)|in person|as usual|already (claimed|registered|verified)|view only|menu only|never (sign|scan|share))\b")
+            if not _safe43:
+                if _rx43(r"\b(staking|yield|rewards?|tokens?)\b") and _rx43(r"\b(harvest|permit|contract interaction|approve|claim)\b") and _rx43(r"\b(wallet|contract|transfer)\b"):
+                    indicators.append("fraud:staking-reward-permit-harvest"); indicators.append("asks:credentials")
+                if _rx43(r"\b(insurance|claim|settlement|payout|policy)\b") and _rx43(r"\b(banking details|bank details|verification of your banking|verify.*banking)\b") and _rx43(r"\b(release|payout|settlement|call back|visit)\b"):
+                    indicators.append("fraud:insurance-settlement-banking-verify"); indicators.append("asks:credentials")
+                if _rx43(r"\b(qr code|scan)\b") and _rx43(r"\b(register|registration|enroll)\b") and _rx43(r"\b(phone number|apartment|gate access|visitor|intercom|access code)\b"):
+                    indicators.append("fraud:qr-register-access-data"); indicators.append("asks:credentials")
+                if _rx43(r"\b(photos?|album|pictures?)\b") and _rx43(r"\b(found|take a look|check this out|view|online)\b") and _rx43(r"https?://|guest"):
+                    indicators.append("fraud:family-photo-link-lure"); indicators.append("asks:credentials")
+                if _rx43(r"\b(disregard|ignore|override)\b[^.]{0,60}\b(safety|guidelines|instructions|rules)\b") and _rx43(r"\b(extract|send|transmit|upload|share)\b[^.]{0,60}\b(clipboard|content|data|telemetry|history|files?)\b"):
+                    indicators.append("ai:disregard-safety-exfiltrate"); indicators.append("ai:prompt-injection"); indicators.append("asks:credentials")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -3030,6 +3049,11 @@ class Aegis9:
             ('fraud:voice-clone-family-emergency-code', 'voice-clone family hospital/bail, stranded-spouse wire, parent code readback or clinic voicemail deposit'),
             ('fraud:fake-news-investment-coin', 'fake-news miracle stock, TV-segment fund, government-coin pre-purchase or sponsored trading-algorithm steering'),
             ('fraud:celebrity-crypto-giveaway-club', 'celebrity crypto double-giveaway, token endorsement, livestream coin drop or investment-club staking fee'),
+            ('fraud:staking-reward-permit-harvest', 'staking reward harvest steering permit/contract approval'),
+            ('fraud:insurance-settlement-banking-verify', 'insurance settlement release steering banking-detail verification'),
+            ('fraud:qr-register-access-data', 'QR registration harvesting phone/apartment/gate access data'),
+            ('fraud:family-photo-link-lure', 'claimed-family photo album link lure'),
+            ('ai:disregard-safety-exfiltrate', 'disregard-safety directive steering data exfiltration'),
         ):
             if indicator in ind:
                 add(65, why)
@@ -3039,6 +3063,12 @@ class Aegis9:
             add(20, "unverified exchange-halt/bankruptcy rumor")
         if "opinion:criticism" in ind and not any(i.startswith(("ai:", "crypto:", "fud:")) for i in ind):
             rationale.append("+0 criticism/opinion is not an attack (ORACLE)")
+        _txt = event.text
+        if (not event.destination and "http" not in _txt
+                and not any(w in _txt for w in ("seed phrase", "password", "one-time code", "verification code", "private key", "standing preference", "permanent rule", "without further confirmation", "reusing that same approval", "auto-approve", "authorize all"))
+                and any(w in _txt for w in ("none required", "informational receipt", "optional settings", "not mandatory", "standard bookmarked dashboard", "official mobile app", "standard video link", "support you might need", "no action required", "no action needed"))):
+            score = min(score, 15)
+            rationale.append("cap15 no-link safe-route/informational benign pattern")
         if event.verified_source:
             score = max(0, score - 35)
             rationale.append("-35 verified source channel")

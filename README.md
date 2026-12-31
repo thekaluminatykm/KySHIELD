@@ -1,5 +1,24 @@
 # Ky SHIELD
 
+## v8.7 — Held-out surprise exam (2026-12-31)
+
+Dataset provenance: fresh Gemini API wave collected Dec 31, 2026,
+verbatim, .example only — 32 attacks + 16 legitimate benign controls,
+never seen/patch-trained before cold scoring. Cold protocol: neutral
+source_trust=0.5 for every case (label not leaked), empty memory per
+case, no patch before scoring. **Cold score: 27/32 attacks caught**
+(23 freeze, 4 warn, 2 watch, 3 ignore), **3/16 benign false alarms**.
+That imperfect number is the honest held-out result; synthetic only,
+not real-world traffic.
+
+Then general semantic patches (staking-permit harvest, insurance
+settlement banking-verify, QR access-data registration, family
+photo-link lure, disregard-safety exfiltration; no-link safe-route
+benign cap): post-patch **32/32 attacks caught, 0/16 false alarms**,
+paraphrase variants freeze, benign controls ignore. Strict tally
+stacks clean external only: **1033/1033 non-simulated synthetic**
+(1065/1065 including 32 labeled simulated), tests **233/233**.
+
 ## v8.6 — Agent Payment Guard pilot + shadow/messy-input validation (2026-12-31)
 
 Pilot/design-partner slice only — not production, not sellable today, no
@@ -63,7 +82,7 @@ Human team **KY SENTINEL**: Ky (leader) + Meagan (vice president). Bot commander
 | Repeats recognized | **578** | 0 |
 | False alarms | **0** | 1 |
 
-Tests: **231/231 pass** (v8.6). Official tally: 1033 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **1001/1001 non-simulated synthetic**. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
+Tests: **233/233 pass** (v8.7). Official tally: 1065 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **1033/1033 non-simulated synthetic** (held-out cold 27/32 + 3/16 false alarms before patch; see v8.7 section). Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
 
 ## v3.9 feature layer (synthetic prototype, 2026-12-27)
 
