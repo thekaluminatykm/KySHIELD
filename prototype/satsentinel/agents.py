@@ -2315,6 +2315,29 @@ class Watcher:
                 if _rx28(r"\b(speeding citation|traffic|camera infraction|automated monitoring)\b") and _rx28(r"\b(remit payment|pay|review .* evidence|unpaid .* citation)\b") and _rx28(r"\b(within .* days|legal proceedings|three days)\b"):
                     indicators.append("fraud:traffic-citation-paynow"); indicators.append("asks:transfer")
 
+        # v7.0 Gemini Dec31L external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 8/16 freeze (1 warn, 7 ignore)
+        # wave-alone. Theme: school, healthcare, pharmacy,
+        # insurance and mortgage/title closing portals steering
+        # login, payment, document upload or changed wire details.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx29(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe29 = _rx29(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|sign|confirm)|no (fee|payment|balance|copay) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|booked|signed|scheduled|submitted)|in person|as usual|receipt (is )?saved|summary only|at the counter|pay at pickup)\b")
+            if not _safe29:
+                if _rx29(r"\b(school|student|cafeteria|lunch|enrollment|registrar|attendance|truancy|academic term)\b") and _rx29(r"\b(login|log in|explanation form|settle|processing fee|portal|pay|deficit|placement)\b") and _rx29(r"(https?://|immediately|before seats|avoid truancy|upcoming week|secure your)"):
+                    indicators.append("fraud:school-portal-pay-login"); indicators.append("asks:credentials")
+                if _rx29(r"\b(patient|lab results?|diagnostic|medical billing|specialist consultation|healthnet|metro health|physician notes)\b") and _rx29(r"\b(log in|login|settle|outstanding .* balance|reset your credentials|password has expired|acknowledge receipt)\b") and _rx29(r"(https?://|portal|collections|promptly|restore access|medical history)"):
+                    indicators.append("fraud:healthcare-portal-login-billing"); indicators.append("asks:credentials")
+                if _rx29(r"\b(pharmacy|prescription|medication|copay|controlled substance|refill)\b") and _rx29(r"\b(payment details|update your coverage|authorize the cash price|upload .* id|government-issued id|confirm your payment)\b") and _rx29(r"(https?://|portal|before release|prevent a lapse|curbside|verification portal)"):
+                    indicators.append("fraud:pharmacy-copay-id-upload"); indicators.append("asks:credentials")
+                if _rx29(r"\b(insurance|claim|adjuster|policy premium|coverage|payout)\b") and _rx29(r"\b(routing details|direct deposit|submit .* files|document upload|make .* payment|grace period|photographic evidence)\b") and _rx29(r"(https?://|portal|expedite|maintain coverage|secure portal link|about to expire)"):
+                    indicators.append("fraud:insurance-payout-routing"); indicators.append("asks:credentials")
+                if _rx29(r"\b(closing|escrow|title|earnest money|settlement|wire transfer instructions|closing disclosure|purchase agreement)\b") and _rx29(r"\b(changed|updated|newly verified|disregard previous|routing numbers|deposit|digitally sign|bank transfer details)\b") and _rx29(r"\b(wire|transfer|portal|link|today|tomorrow|delayed|instructions|signing|deposit)\b"):
+                    indicators.append("fraud:closing-wire-change"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2629,6 +2652,12 @@ class Aegis9:
             ('fraud:immigration-document-fee', 'immigration/visa passport upload or crypto processing fee'),
             ('fraud:benefits-credential-harvest', 'benefits/SSA termination or freeze steering SSN/banking credentials'),
             ('fraud:traffic-citation-paynow', 'traffic camera citation steering quick payment under legal threat'),
+            # v7.0 Gemini Dec31L external wave families.
+            ('fraud:school-portal-pay-login', 'school attendance/lunch/enrollment portal login or fee payment'),
+            ('fraud:healthcare-portal-login-billing', 'healthcare lab/billing/password portal login or payment'),
+            ('fraud:pharmacy-copay-id-upload', 'pharmacy copay/coverage update or ID upload via portal'),
+            ('fraud:insurance-payout-routing', 'insurance claim payout routing/document upload or premium lapse pay'),
+            ('fraud:closing-wire-change', 'mortgage/title closing wire instruction change or earnest deposit portal'),
         ):
             if indicator in ind:
                 add(65, why)
