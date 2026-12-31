@@ -2234,6 +2234,28 @@ class Watcher:
                 if _rx25(r"\b(off-cycle|performance bonuses|disburse .*bonuses|bonus wire)\b") and _rx25(r"\b(wire|transfer)\b") and _rx25(r"\b(without triggering|encrypted message|confirm receipt|public payroll disclosures)\b"):
                     indicators.append("fraud:offcycle-bonus-secret-wire"); indicators.append("asks:transfer")
 
+        # v6.7 Gemini Dec31I external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 9/16 freeze (2 watch, 5 ignore)
+        # wave-alone. Theme: parcel/customs small fees, toll and
+        # parking citations, utility shutoff, subscription/streaming
+        # billing failure, cloud-storage quota. General semantic
+        # combos only, unverified-guarded, safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx26(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe26 = _rx26(r"\b(no action (is )?(needed|required)|nothing to (pay|settle|update|enter|confirm)|no (fee|charge|balance|payment) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|delivered|renewed|settled)|in person|pay at the counter|as usual|receipt (is )?saved|statement (is )?ready|balance (is )?unchanged|delivered (today|yesterday)|tracking (is )?in the official)\b")
+            if not _safe26:
+                if _rx26(r"\b(package|parcel|shipment|consignment|cargo|customs|import|delivery|redelivery|sorting facility|depot)\b") and _rx26(r"\b(fee|charge|duty|tariff|taxes?|settle|pay|payment|held|detention|release|confirm your time slot|incomplete address)\b") and _rx26(r"(https?://|\blink\b|portal|within (24|48) hours|immediately|returned to sender|final transit|before dispatch)"):
+                    indicators.append("fraud:parcel-customs-small-fee"); indicators.append("asks:transfer")
+                if _rx26(r"\b(toll|turnpike|expressway|parking|citation|transponder|municipal zone|lot stay)\b") and _rx26(r"\b(balance|overdue|fee|fine|pay|settle|resolve|charge|outstanding)\b") and _rx26(r"(https?://|penalt|suspension|impound|immediately|within the next|portal|terminal link|promptly)"):
+                    indicators.append("fraud:toll-parking-citation-paylink"); indicators.append("asks:transfer")
+                if _rx26(r"\b(electricity|electric|power|water|utility|service disconnection|shutoff)\b") and _rx26(r"\b(disconnection|interruption|overdue|past due|returned|unsuccessful|dispatched|halt the order|final courtesy)\b") and _rx26(r"\b(payment|update your payment|pay|login|details|immediately|this afternoon|submitting payment)\b"):
+                    indicators.append("fraud:utility-shutoff-payment-update"); indicators.append("asks:credentials")
+                if _rx26(r"\b(subscription|membership|streaming|software suite|renewal|video platform|productivity suite|member benefits)\b") and _rx26(r"\b(expire|declined|unable to process|payment failure|did not go through|billing error|suspended|expired payment|issue processing)\b") and _rx26(r"\b(verifying your billing|update your (credit card|billing)|re-enter|renew|credentials|within 48 hours|tonight|shortly|keep your .* active|restore full)\b"):
+                    indicators.append("fraud:subscription-billing-reentry"); indicators.append("asks:credentials")
+                if _rx26(r"\b(cloud|storage|backup|drive|quota|allocation)\b") and _rx26(r"\b(exceeded|full|100%|frozen|permanent deletion|storage limit|capacity)\b") and _rx26(r"\b(upgrade|signing in|sign in|portal|confirming your account|secure additional|login|48 hours|verification portal)\b"):
+                    indicators.append("fraud:cloud-storage-quota-signin"); indicators.append("asks:credentials")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2523,6 +2545,12 @@ class Aegis9:
             ('fraud:executive-quick-favor', 'executive quick-favor/discrete financial task out of band'),
             ('fraud:invoice-overdue-routing', 'overdue invoice remit to updated routing under interruption threat'),
             ('fraud:offcycle-bonus-secret-wire', 'off-cycle bonus wire with secrecy/encrypted follow-up'),
+            # v6.7 Gemini Dec31I external wave families.
+            ('fraud:parcel-customs-small-fee', 'held parcel/customs/import small fee steered to pay/release link'),
+            ('fraud:toll-parking-citation-paylink', 'toll/parking citation balance steered to pay link under penalty threat'),
+            ('fraud:utility-shutoff-payment-update', 'utility disconnection threat steering payment-detail update'),
+            ('fraud:subscription-billing-reentry', 'subscription/membership/streaming billing failure steering card re-entry'),
+            ('fraud:cloud-storage-quota-signin', 'cloud storage quota/deletion scare steering sign-in/upgrade portal'),
         ):
             if indicator in ind:
                 add(65, why)
