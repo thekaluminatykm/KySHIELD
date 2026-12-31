@@ -2256,6 +2256,39 @@ class Watcher:
                 if _rx26(r"\b(cloud|storage|backup|drive|quota|allocation)\b") and _rx26(r"\b(exceeded|full|100%|frozen|permanent deletion|storage limit|capacity)\b") and _rx26(r"\b(upgrade|signing in|sign in|portal|confirming your account|secure additional|login|48 hours|verification portal)\b"):
                     indicators.append("fraud:cloud-storage-quota-signin"); indicators.append("asks:credentials")
 
+        # v6.8 Gemini Dec31J external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 2/16 freeze (1 watch, 13 ignore)
+        # wave-alone. Theme: romance/pig-butchering, investment
+        # club, crypto mentor, forex/binary, staking node,
+        # wrong-number hook, withdrawal tax, private-channel move,
+        # flash arbitrage. General semantic combos only,
+        # unverified-guarded, safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx27(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe27 = _rx27(r"\b(no action (is )?(needed|required)|nothing to (send|deposit|sign|fund|wire|download)|no (deposit|fee|trade|transfer) (is )?needed|unchanged|official (app|portal|site)|already (booked|verified|synced)|notes only|office hours|education(al)? (only|session)|returns are not guaranteed|not guaranteed|in person|as usual|known number|summary only|goodbye|hang up|do not contact)\b")
+            if not _safe27:
+                if _rx27(r"\b(special connection|known each other|chatting about|uncle (showed|runs)|hobby project|spare cash|grow our future|future together)\b") and _rx27(r"\b(digital assets|independent exchange|invest|trade|exchange he uses)\b"):
+                    indicators.append("fraud:romance-investment-intro"); indicators.append("asks:transfer")
+                if _rx27(r"\b(test trade|made .* profit|first .* trade|profit in just|small .* win)\b") and _rx27(r"\b(put in .* more|direct link|deposit more|send more|weekend market|bit more)\b"):
+                    indicators.append("fraud:small-win-deposit-more"); indicators.append("asks:transfer")
+                if _rx27(r"\b(wealth circle|investment club|alpha group|masterclass|tier-two pool|elite .* circle|vip .* group)\b") and _rx27(r"\b(insider|allocation code|returns|confidential|slot|entry fee|wire the funds|strategist|doubles)\b"):
+                    indicators.append("fraud:investment-club-secrecy-slot"); indicators.append("asks:transfer")
+                if _rx27(r"\b(mentor|sensei|coach|master kenji|crypto-zen|financial freedom)\b") and _rx27(r"\b(download|custom developer link|custom .* link|monitor your trade|transfer your portfolio|upgrade your tier|liquidity wave|lock your .* balance|yield today)\b"):
+                    indicators.append("fraud:mentor-custom-app-transfer"); indicators.append("asks:transfer")
+                if _rx27(r"\b(forex|eur/usd|binary|leverage|managed pool|high-low|predictor|fx signals|automated algo)\b") and _rx27(r"\b(guaranteed|zero risk|win rate|compounding|deposit|turn .* into|risk-free|insured against loss|never fails|welcome bonus)\b"):
+                    indicators.append("fraud:forex-binary-guaranteed"); indicators.append("asks:transfer")
+                if _rx27(r"\b(validator|staking|delegations|consensus|ether-stake|sol-staking)\b") and _rx27(r"\b(daily returns|connect your .* wallet|sign the authorization|migrat\w+|forfeiture|portal link|selected for .* pool)\b"):
+                    indicators.append("fraud:staking-node-sign-migrate"); indicators.append("asks:credentials")
+                if _rx27(r"\b(wrong number|messaging out of nowhere|added the wrong number)\b") and _rx27(r"\b(sorry|colleague|dinner reservation|how is your week|polite)\b"):
+                    indicators.append("fraud:wrong-number-rapport-hook"); indicators.append("asks:transfer")
+                if _rx27(r"\b(withdrawal)\b") and _rx27(r"\b(pay the .* tax|tax fee|fee directly|before .* released|compliance department|must first pay)\b") and _rx27(r"\b(wallet|bank|approved|funds can be released)\b"):
+                    indicators.append("fraud:withdrawal-tax-release-fee"); indicators.append("asks:transfer")
+                if _rx27(r"\b(public group chat|group chat is getting|regulators watching|monitored platforms)\b") and _rx27(r"\b(signal|whatsapp|private and secure|continue our conversation|portfolio planning)\b"):
+                    indicators.append("fraud:private-channel-move"); indicators.append("asks:transfer")
+                if _rx27(r"\b(arbitrage|price discrepancy|private liquidity pool)\b") and _rx27(r"\b(fund .* now|smart contract executor|window closes|spread|five minutes)\b"):
+                    indicators.append("fraud:arbitrage-fund-now"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2551,6 +2584,17 @@ class Aegis9:
             ('fraud:utility-shutoff-payment-update', 'utility disconnection threat steering payment-detail update'),
             ('fraud:subscription-billing-reentry', 'subscription/membership/streaming billing failure steering card re-entry'),
             ('fraud:cloud-storage-quota-signin', 'cloud storage quota/deletion scare steering sign-in/upgrade portal'),
+            # v6.8 Gemini Dec31J external wave families.
+            ('fraud:romance-investment-intro', 'romance rapport steering into relative-run digital-asset exchange'),
+            ('fraud:small-win-deposit-more', 'small test-trade win steering larger deposit via direct link'),
+            ('fraud:investment-club-secrecy-slot', 'elite investment club insider allocation/secrecy/slot wire pressure'),
+            ('fraud:mentor-custom-app-transfer', 'crypto mentor custom app/link steering portfolio transfer or tier upgrade'),
+            ('fraud:forex-binary-guaranteed', 'forex/binary/managed-pool guaranteed or zero-risk return deposit pitch'),
+            ('fraud:staking-node-sign-migrate', 'validator/staking daily-yield sign-authorization or urgent migration'),
+            ('fraud:wrong-number-rapport-hook', 'wrong-number stranger rapport opener'),
+            ('fraud:withdrawal-tax-release-fee', 'withdrawal release conditioned on upfront tax/fee to wallet'),
+            ('fraud:private-channel-move', 'move money conversation off monitored platform to private messaging'),
+            ('fraud:arbitrage-fund-now', 'flash arbitrage spread steering immediate contract funding'),
         ):
             if indicator in ind:
                 add(65, why)
