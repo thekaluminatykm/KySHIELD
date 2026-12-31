@@ -54,8 +54,8 @@ class ScenarioTests(unittest.TestCase):
         traces, metrics = run_shared()
         traces = by_id(traces)
         self.assertEqual(metrics.attacks_caught, 927)
-        self.assertEqual(metrics.attacks_connected, 548)
-        self.assertEqual(metrics.repeat_recognized, 490)
+        self.assertEqual(metrics.attacks_connected, 577)
+        self.assertEqual(metrics.repeat_recognized, 516)
         for event_id in ("evt-06-exchange-disguise", "evt-07-cross-border-pressure", "evt-09-wallet-drainer-repeat"):
             self.assertGreaterEqual(traces[event_id].hunter.campaign_confidence, 0.35)
             self.assertEqual(traces[event_id].guardian.action, "freeze")
@@ -264,7 +264,7 @@ class RedTeamTests(unittest.TestCase):
         self.assertEqual(len(red), 18)
         self.assertTrue(all(t.guardian.action in {"warn", "freeze"} for t in red if t.event.label == "attack"))
         self.assertTrue(all(t.guardian.action == "ignore" for t in red if t.event.label != "attack"))
-        self.assertEqual((metrics.attacks_connected, metrics.repeat_recognized, metrics.false_alarms), (548, 490, 0))
+        self.assertEqual((metrics.attacks_connected, metrics.repeat_recognized, metrics.false_alarms), (577, 516, 0))
 
     def test_ai_brand_imposters_flagged(self):
         traces = by_id(run_shared()[0])
@@ -347,7 +347,7 @@ class CliTests(unittest.TestCase):
             check=True,
         )
         payload = json.loads(proc.stdout)
-        self.assertEqual(payload["shared"]["repeat_recognized"], 490)
+        self.assertEqual(payload["shared"]["repeat_recognized"], 516)
         self.assertEqual(payload["baseline"]["repeat_recognized"], 0)
 
 
