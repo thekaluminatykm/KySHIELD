@@ -2057,6 +2057,28 @@ class Watcher:
                 if _rx18(r"\b(investment|high-return|guaranteed return|exclusive .* return)\b") and _rx18(r"\b(reserve|secure|claim|spot|join)\b"):
                     indicators.append("fraud:high-return-reserve"); indicators.append("asks:transfer")
 
+        # v6.0 Gemini Dec31A external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 6/16 freeze
+        # wave-alone (10 ignore). Theme: polite invoice/payment
+        # redirection to a new, updated, alternate or intermediary
+        # destination account. General semantic combos only,
+        # unverified-guarded, safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx19(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe19 = _rx19(r"\b(no action (is )?(needed|required)|nothing to (pay|send|submit|route|remit|direct|confirm|update)|no payment (is )?(needed|required)|details (are )?unchanged|(account|address|partner|custodian|clearing|billing|payroll|deductions?|remittance[^.]{0,20}) (is |are )?unchanged|same (address|account|details) as before|official (app|portal|page)|in person only|never ask|do not (send|enter|share)|paid in full|already (received|settled|paid)|as usual through|account on file|account (is )?current)\b")
+            if not _safe19:
+                _payverb19 = _rx19(r"\b(direct|route|remit|send|submit|settle|pay|transfer|arrange|disburs\w*|payment|remittance|contributions?|funds|earnings|wages|rent|fees?)\b")
+                _novel19 = _rx19(r"\b(new|newly|updated|changed|change|secondary|alternate|alternative|designated|transitioned|moved|revised|rather than|instead|henceforth|from now on|future)\b")
+                _dest19 = _rx19(r"\b(account|routing|clearing|clearinghouse|holding|lockbox|custodian|depository|bank|banking partner|cooperative|checking|savings|collection fund|collection account|partner|facility|token|profile|trust)\b")
+                if _payverb19 and _novel19 and _dest19:
+                    indicators.append("fraud:payment-destination-redirection"); indicators.append("asks:transfer")
+                if _rx19(r"\b(submit|pay|send|remit|direct|transfer)\b[^.]{0,60}\b(holding|clearing|lockbox|custodian|collection|escrow)\b[^.]{0,20}\b(account|fund)\b"):
+                    indicators.append("fraud:intermediary-holding-account"); indicators.append("asks:transfer")
+                if _rx19(r"\b(remittance|payment|billing|routing|bank|account)\b[^.]{0,30}\b(address|details|destination|account)? ?(has |have )?(changed|updated|moved|transitioned)\b"):
+                    indicators.append("fraud:remittance-address-changed"); indicators.append("asks:transfer")
+
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2300,6 +2322,10 @@ class Aegis9:
             ("fraud:school-fee-exclusion", "school activity fee, pay or exclusion"),
             ("fraud:health-record-signin", "medical record review sign-in lure"),
             ("fraud:high-return-reserve", "exclusive high-return investment, reserve spot"),
+            # v6.0 Gemini Dec31A external wave families.
+            ("fraud:payment-destination-redirection", "payment redirected to new/updated/alternate destination account"),
+            ("fraud:intermediary-holding-account", "fee/payment steered to holding/clearing/lockbox intermediary account"),
+            ("fraud:remittance-address-changed", "remittance/payment address or bank details claimed changed"),
         ):
             if indicator in ind:
                 add(65, why)

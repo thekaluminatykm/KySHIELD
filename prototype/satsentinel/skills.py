@@ -657,6 +657,10 @@ SKILL_REGISTRY: tuple[Skill, ...] = (
           triggers=("v49:mirror.silence-baseline",),
           actions=("Silence vs own cadence prompts known-channel check-in; never sole proof, never moves money, thin baseline no inference.",),
           unit="MIRROR"),
+    Skill(id="aegis.payment-destination-redirection", commander="AEGIS-9", pack="fraud-defense",
+          name="Payment destination redirection defense",
+          triggers=("fraud:payment-destination-redirection", "fraud:intermediary-holding-account", "fraud:remittance-address-changed"),
+          actions=("Freeze any payment to a new/updated/alternate account until the payee change is verified out-of-band on a known channel; polite invoice wording is not proof.",)),
 )
 
 COMMANDERS: tuple[str, ...] = ("AEGIS-9", "LEX")
