@@ -2435,6 +2435,32 @@ class Watcher:
                 if _rx33(r"\b(visa application|travel visa|consular|interview slot|travel authorization|passport number discrepancy|border)\b") and _rx33(r"\b(expedited|bypass .* queue|guarantee approval|booking coordination fee|administrative correction fee|surcharge|secure an appointment|denial)\b") and _rx33(r"(https?://|pay|fee of|complete your registration|within 48 hours)"):
                     indicators.append("fraud:visa-expedite-slot-correction-fee"); indicators.append("asks:transfer")
 
+
+        # v7.5 Gemini Dec31Q external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 7/16 freeze
+        # (1 watch, 8 ignore) wave-alone. Theme: POS terminal/reader/
+        # licence/settlement, supplier bank-change/shipment/vendor
+        # verification, payroll-tax, business-loan/credit-line and
+        # merchant payout/reserve steering fees, logins, uploads or
+        # detail confirmation at message links.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx34(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe34 = _rx34(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply|enter|authorize|download)|no (fee|payment|balance|shortfall|hold) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|resolved|submitted|verified|activated|filed|updated)|in person|as usual|receipt (is )?saved|summary only|no deposit|never send)\b")
+            if not _safe34:
+                if _rx34(r"\b(pos|point-of-sale|terminal|card reader|contactless reader|register|checkout hardware|batch settlement|merchant routing)\b") and _rx34(r"\b(firmware|pci|compliance verification fee|replacement|license|licence|renewal|update your billing|confirm payment|re-authenticate|routing exception|release pending funds|tap-to-pay|transaction blocking)\b") and _rx34(r"(https?://|\b(fee|pay|remit|log in|order|portal|before midnight|expire)\b)"):
+                    indicators.append("fraud:pos-terminal-settlement-fee-login"); indicators.append("asks:transfer")
+                if _rx34(r"\b(supplier|vendor|wholesale|shipment|container of inventory|accounts payable|invoice)\b") and _rx34(r"\b(new banking partner|new routing|bank-detail|bank details|release fee|handling surcharge|held at .* hub|re-verify|tax id|ownership details|confirmation form|purchasing privileges)\b"):
+                    indicators.append("fraud:supplier-bank-shipment-verify"); indicators.append("asks:transfer")
+                if _rx34(r"\b(payroll|employment tax|withholding|quarterly wage|statutory employee|tax deposit)\b") and _rx34(r"\b(shortfall|corrective transfer|discrepancy|classification|message center|adjustment instructions|configuration worksheets|download|apply them|late penalties|reconciliation)\b"):
+                    indicators.append("fraud:payroll-tax-correction-transfer"); indicators.append("asks:transfer")
+                if _rx34(r"\b(business loan|working capital|equipment financing|line of credit|revolving .* credit|commercial credit)\b") and _rx34(r"\b(pre-approved|no collateral|claim your allocation|term sheet|processing fee|appraisal|dormant|activate your account|draw preferences|log in|logging into)\b"):
+                    indicators.append("fraud:business-loan-credit-activation-fee"); indicators.append("asks:transfer")
+                if _rx34(r"\b(merchant account|merchant id|settlement payout|rolling reserve|payout|processing capabilities)\b") and _rx34(r"\b(paused|risk review|risk evaluation|upload .* invoices|tracking numbers|release the funds|confirm your business details|restricted|identity confirmation|restore full)\b"):
+                    indicators.append("fraud:merchant-payout-reserve-hold"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2779,6 +2805,12 @@ class Aegis9:
             ('fraud:timeshare-fee-exit-resale', 'timeshare maintenance, resale title-search or exit retainer fee'),
             ('fraud:vacation-rental-offplatform-deposit', 'vacation rental off-platform balance, deposit wire or rebook card entry'),
             ('fraud:visa-expedite-slot-correction-fee', 'visa expedite, appointment-slot or document-correction fee'),
+            # v7.5 Gemini Dec31Q external wave families.
+            ('fraud:pos-terminal-settlement-fee-login', 'POS terminal/reader/licence/settlement steering fee, billing update or re-authentication'),
+            ('fraud:supplier-bank-shipment-verify', 'supplier bank-detail change, shipment release fee or vendor tax-ID verification'),
+            ('fraud:payroll-tax-correction-transfer', 'payroll-tax shortfall/filing/withholding correction steering transfer or download'),
+            ('fraud:business-loan-credit-activation-fee', 'business loan/credit-line pre-approval, document fee or activation login'),
+            ('fraud:merchant-payout-reserve-hold', 'merchant payout hold/reserve review steering uploads or detail confirmation'),
         ):
             if indicator in ind:
                 add(65, why)
