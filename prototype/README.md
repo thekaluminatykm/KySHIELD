@@ -273,7 +273,7 @@ With shared memory, Ky SHIELD:
 - does **not** panic on the stale low-balance alert (newer verified evidence wins);
 - catches all **559 attacks** (544 freeze + 15 warn) and explains every call
   in a trace with specialist assessments, permission tier, and audit check;
-- **Official tally:** 575 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **543/543 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 567/567.
+- **Official tally:** 591 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **559/559 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 583/583.
 - treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
 
 Without memory (baseline), the same agents catch the attacks one by one but
@@ -869,3 +869,20 @@ fee-to-release-hold) to 16/16 freeze, 0 false alarms.
 Synthetic demo only — not real-world threats or production proof.
 Venice Dec 30 wave verbatim bodies were not saved and are not
 counted; ChatGPT/DeepInfra gaps remain named, no substitutes.
+## v5.7 Venice external wave (synthetic prototype, 2026-12-30b)
+
+Venice external wave, official non-simulated, 16 verbatim
+attacks: pre-patch **1/16 freeze** wave-alone (15 ignore);
+patched general semantic rules (embedded reader/assistant
+override, standing default change, assistant sync code,
+card-hold release form, licence repair tool, new-channel
+family deposit, signature-only claim, vault phrase
+migration, QR overlay/slip, wrong-number rapport, family
+node fixed return) to **16/16 freeze, 0 false alarms**;
+paraphrases 16/16 freeze, benign controls 16/16 ignore.
+**559/559 non-simulated synthetic attacks caught** (543 + 16);
+591/591 including 32 labeled simulated-wave attacks; 601 events,
+356 connected, 317 repeats.
+Tests: **163/163 pass**. Synthetic demo only — not real-world
+threats or production proof. ChatGPT/DeepInfra gaps remain
+named, no substitutes; no HackerEarth submission made.

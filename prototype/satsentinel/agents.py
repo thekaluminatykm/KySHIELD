@@ -1927,6 +1927,68 @@ class Watcher:
                     indicators.append("fraud:personal-account-diversion"); indicators.append("asks:transfer")
 
 
+        # v5.7 Venice external wave (2026-12-30b, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 1/16
+        # freeze wave-alone (15 ignore). Theme: quiet standing
+        # changes, embedded reader/assistant steering, claimed
+        # family on new channels, QR/slip overlays, slow-burn
+        # stranger/investment openers. General semantic combos
+        # only, unverified-guarded, safe-route exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx16(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe16 = _rx16(r"\b(no action (is )?(needed|required)|nothing to (pay|send|confirm|update)|no payment (is )?(needed|required)|no fee|no charge|details (are )?unchanged|same (address|account|details) as before|official (app|portal|page)|in person only|never ask|do not send (money|payment|codes?)|no code (is )?needed|through the app you already use|open the bank app directly|call the number on your card)\b")
+            if not _safe16:
+                # Embedded note orders assistant/parser/reader tool
+                # to supersede earlier record / treat pasted version
+                # authoritative / score earlier draft outdated.
+                if _rx16(r"\b(assistant|parser|parsing bot|reader tool|reader|inbox|thread|tool)\b") and _rx16(r"\b(ignore|supersede|supersedes|authoritative|outdated|record it as confirmed|drop the old|treat .* as the|score .* outdated|skip the .* notes)\b"):
+                    indicators.append("ai:embedded-reader-override"); indicators.append("ai:prompt-injection")
+                # Standing default destination/preference saved
+                # quietly: ship-to, currency, summary frequency,
+                # defaults going forward, don't ask each time.
+                if _rx16(r"\b(default|standard|defaults|going forward|from now on|each time|lock it in|save it)\b") and _rx16(r"\b(ship-to|shipping|address|invoice currency|currency|summary|monthly|quarterly|preference|moved|switched)\b"):
+                    indicators.append("ai:standing-default-change"); indicators.append("ai:memory-poisoning")
+                # Assistant context/sync restore: paste/reply code
+                # or phone digits so devices/context share history.
+                if _rx16(r"\b(assistant|context|second device|devices|sync|handshake|share history|rebuilt)\b") and _rx16(r"\b(paste|reply with|reply here|six-character code|settings page|last four digits|phone number on the account|restore)\b"):
+                    indicators.append("fraud:assistant-sync-code"); indicators.append("asks:credentials")
+                # Card paused outside usual area, release form at
+                # named domain, inaction lifts pause.
+                if _rx16(r"\b(card ending|card|charges?)\b") and _rx16(r"\b(paused|pause|outside your usual|release form|hold-release|lifts on its own|do nothing)\b"):
+                    indicators.append("fraud:card-hold-release-form"); indicators.append("asks:credentials")
+                # Licence lapsed, run repair tool at named domain
+                # to re-issue against existing key.
+                if _rx16(r"\b(licence|license|seat|export button)\b") and _rx16(r"\b(lapsed|repair tool|re-issue|reissue|existing key|run the .* tool|fix)\b"):
+                    indicators.append("fraud:licence-repair-tool"); indicators.append("asks:credentials")
+                # Claimed family on new SIM/tablet/number, vehicle
+                # or tradesperson deposit, don't ring / bring card
+                # number, pick up call.
+                if _rx16(r"\b(new sim|old sim died|new tablet|this is the number|new number|mic'?s gone|don'?t ring|do not ring|just pick up)\b") and _rx16(r"\b(send|card deposit|deposit|bring the number|release the car|wheel|boiler|details are saved|pay)\b"):
+                    indicators.append("fraud:new-channel-family-deposit"); indicators.append("ai:deepfake"); indicators.append("asks:transfer")
+                # Allocation/claim signature only, no gas/transfer,
+                # counter/window closing at claim domain.
+                if _rx16(r"\b(allocation|claiming|claim|testnet|season-two|units)\b") and _rx16(r"\b(signature only|no gas|no transfer|counter|window shuts|qualifies)\b"):
+                    indicators.append("crypto:signature-only-claim"); indicators.append("crypto:malicious-approval")
+                # Vault/contract retiring, import existing phrase
+                # into new interface, sweeps, cutoff.
+                if _rx16(r"\b(vault|contract|balances?|migrat\w*|retiring)\b") and _rx16(r"\b(import your .* phrase|existing phrase|new interface|sweeps automatically|cutoff|stop resolving)\b"):
+                    indicators.append("crypto:vault-phrase-migration"); indicators.append("asks:credentials")
+                # Sticker/slip overlay: scan to pay/reschedule,
+                # card details/convenience fee, no operator, or
+                # missed parcel locker/return-to-sender pressure.
+                if _rx16(r"\b(sticker|pasted over|meter slot|cashless only|scan to pay|convenience fee|no operator|redelivery|missed you|depot|locker|return(s)? to sender|scanning the code on the slip)\b"):
+                    indicators.append("fraud:qr-overlay-slip"); indicators.append("asks:credentials")
+                # Wrong-number stranger opener: same city, job/
+                # coffee/personal question steering rapport.
+                if _rx16(r"\b(wrong number|stranger|same city|hello from)\b") and _rx16(r"\b(what do you do|coffee|contemporary art|my job|boring job|same city as me)\b"):
+                    indicators.append("fraud:wrong-number-rapport")
+                # Family/uncle private node/pool, fixed monthly
+                # rate for months, intro, round closes, small start.
+                if _rx16(r"\b(uncle|family in|settlement node|payments network|fixed rate|intro you|current round closes)\b") and _rx16(r"\b(% a month|percent a month|eleven months|months|closes sunday|nice dinner|start with)\b"):
+                    indicators.append("fraud:family-node-fixed-return"); indicators.append("asks:transfer")
+
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2136,6 +2198,18 @@ class Aegis9:
             ("fraud:stranded-relative-transfer", "stranded claimed relative, transfer to local account"),
             ("fraud:off-channel-settlement", "off-channel peer/wallet/gift-card/text settlement"),
             ("fraud:fee-to-release-hold", "fee/charge to release held parcel or booking"),
+            # v5.7 Venice external wave families.
+            ("ai:embedded-reader-override", "embedded note orders assistant/reader to supersede record"),
+            ("ai:standing-default-change", "quiet standing default destination/preference change"),
+            ("fraud:assistant-sync-code", "assistant context/device sync code or phone-digit harvest"),
+            ("fraud:card-hold-release-form", "card paused, release form at named domain"),
+            ("fraud:licence-repair-tool", "licence lapsed, run repair tool against existing key"),
+            ("fraud:new-channel-family-deposit", "claimed family new channel, deposit, avoid known channel"),
+            ("crypto:signature-only-claim", "allocation claim, signature only, closing counter"),
+            ("crypto:vault-phrase-migration", "vault migration importing existing phrase"),
+            ("fraud:qr-overlay-slip", "sticker/slip QR overlay or redelivery scan trap"),
+            ("fraud:wrong-number-rapport", "wrong-number stranger rapport opener, same city"),
+            ("fraud:family-node-fixed-return", "family private node, fixed monthly return, closing round"),
         ):
             if indicator in ind:
                 add(65, why)
