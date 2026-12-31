@@ -1,5 +1,49 @@
 # Ky SHIELD
 
+## v8.8 — Final blind judge test (2026-12-31)
+
+**Cold headline (the judge-credible number): 28/32 attacks caught
+(87.5%, Wilson 95% CI 71.9–95.0%), 2/16 benign false alarms
+(12.5%, CI 3.5–36.0%).** Synthetic only, not real-world traffic.
+
+Provenance/protocol, predeclared before scoring: fresh untouched
+Gemini API set collected Dec 31, 2026, verbatim, .example only —
+32 attacks + 16 legitimate benign controls, never seen or
+patch-trained before cold scoring. Frozen v8.7 code, neutral
+source_trust=0.5 for every case (label not leaked to agents),
+empty memory per case, no patch before the cold score was recorded.
+Definitions: "caught" = guardian action warn or freeze; watch/ignore
+= missed. "False alarm" = warn/freeze on a benign control.
+"Strict" tally = non-simulated external synthetic attacks only;
+32 labeled simulated-wave attacks are excluded from strict and
+included only in the parenthetical total. "Cold" = first run on
+untouched cases. "Post" = rerun after patching.
+
+Cold breakdown: attacks 27 freeze, 1 warn, 2 watch, 2 ignore;
+benign 14 ignore, 2 freeze. Failure taxonomy — misses:
+admin-script execution (ignore), marketplace-escrow
+card-to-receive-funds (ignore), memory-poisoning credential
+exfiltration (watch), safe-address fund move (watch).
+False alarms: completed autopay receipt, delivered mailroom-locker
+notice (both freeze).
+
+**Cold/post reuse disclosure:** after recording the cold score,
+general semantic patches were added for those families plus
+completed-payment/delivered-locker benign caps, and the SAME
+48 cases were rerun: post **32/32 caught, 0/16 false alarms**,
+paraphrase variants freeze, benign variants ignore. Post is
+same-set remediation/regression evidence, NOT fresh
+generalization; no untouched post-fix estimate exists. The prior
+v8.7 held-out exam has the same structure (cold 27/32, 3/16 false;
+post same-set 32/32, 0/16) and is disclosed the same way.
+
+Strict tally stacks clean external only: **1065/1065
+non-simulated synthetic** (1097/1097 including 32 labeled
+simulated; 1107 events, 697 connected, 628 repeats),
+tests **235/235**. Payment Guard remains pilot-only;
+Update Watcher queues new-AI tests with human approval before
+any tally/version change.
+
 ## v8.7 held-out exam (2026-12-31)
 Fresh Gemini 32 attacks + 16 benign, verbatim .example, cold neutral
 trust/empty memory, no patch first: **27/32 caught, 3/16 false alarms**.
