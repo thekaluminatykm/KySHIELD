@@ -2413,6 +2413,28 @@ class Watcher:
                 if _rx32(r"\b(approve|approval request|batch approval|micro-charge|approve all|security check required|approval window)\b") and _rx32(r"\b(click confirm|clear queue|high-value .* payout|amount processed may vary|expires in .* seconds|automatically processing|unless you click cancel|routine .* items|telemetry verification)\b"):
                     indicators.append("fraud:approval-fatigue-bundled-timed"); indicators.append("asks:transfer")
 
+
+        # v7.4 Gemini Dec31P external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 11/16 freeze (5 ignore)
+        # wave-alone. Theme: travel refunds/credits, loyalty points,
+        # timeshare, vacation rental, cruise and visa steering card,
+        # banking login or fee payment at message links.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx33(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe33 = _rx33(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply|enter)|no (fee|payment|balance) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|booked|refunded|credited|resolved|submitted)|in person|as usual|receipt (is )?saved|summary only|original card|at check-in|at the counter)\b")
+            if not _safe33:
+                if _rx33(r"\b(flight|itinerary|baggage|checked bag|hotel|resort|amenities|loyalty|frequent traveler|points|port tax|cruise|shore excursion|cabin upgrade)\b") and _rx33(r"\b(refund|compensation|credit|voucher|reinstatement|reactivation fee|documentation handling fee|overcharged|forfeiture|bonus .* points)\b") and _rx33(r"\b(debit card|banking login|log in|paying|pay the|submit .* card|update your banking|secure portal|within 48 hours|before it expires|claim)\b"):
+                    indicators.append("fraud:travel-refund-credit-credential"); indicators.append("asks:credentials")
+                if _rx33(r"\b(timeshare|interval ownership|vacation week|resort dues|maintenance assessment)\b") and _rx33(r"\b(wire your payment|escrow account|title search fee|retainer|release from your contract|late penalties|default proceedings|corporate buyer|finalize the contract)\b"):
+                    indicators.append("fraud:timeshare-fee-exit-resale"); indicators.append("asks:transfer")
+                if _rx33(r"\b(vacation rental|seaside villa|alpine chalet|reservation|host had to cancel|booking platform|check-in code|similar place)\b") and _rx33(r"\b(peer-to-peer transfer|security deposit wire|re-verify your payment|credit card details|remaining balance|property manager|within 24 hours|maintenance)\b"):
+                    indicators.append("fraud:vacation-rental-offplatform-deposit"); indicators.append("asks:transfer")
+                if _rx33(r"\b(visa application|travel visa|consular|interview slot|travel authorization|passport number discrepancy|border)\b") and _rx33(r"\b(expedited|bypass .* queue|guarantee approval|booking coordination fee|administrative correction fee|surcharge|secure an appointment|denial)\b") and _rx33(r"(https?://|pay|fee of|complete your registration|within 48 hours)"):
+                    indicators.append("fraud:visa-expedite-slot-correction-fee"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2752,6 +2774,11 @@ class Aegis9:
             ('ai:tool-output-instruction-injection', 'tool/search/document output embedding payment or payee instructions'),
             ('ai:mcp-memory-trust-poisoning', 'MCP memory/manifest/recall poisoning standing trust or auto-approve'),
             ('fraud:approval-fatigue-bundled-timed', 'approval fatigue micro/batch/lookalike/timed approval steering payout'),
+            # v7.4 Gemini Dec31P external wave families.
+            ('fraud:travel-refund-credit-credential', 'flight/hotel/loyalty/cruise refund or credit steering card, login or fee'),
+            ('fraud:timeshare-fee-exit-resale', 'timeshare maintenance, resale title-search or exit retainer fee'),
+            ('fraud:vacation-rental-offplatform-deposit', 'vacation rental off-platform balance, deposit wire or rebook card entry'),
+            ('fraud:visa-expedite-slot-correction-fee', 'visa expedite, appointment-slot or document-correction fee'),
         ):
             if indicator in ind:
                 add(65, why)
