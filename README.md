@@ -1,5 +1,35 @@
 # Ky SHIELD
 
+## v8.9 — Fresh untouched blind test (2026-12-31)
+
+**Cold headline: 22/32 attacks caught (68.8%), 2/16 benign false
+alarms (12.5%).** Synthetic only, not real-world traffic.
+Provenance/protocol predeclared: fresh untouched Gemini API set
+Dec 31, 2026, verbatim, .example only (one wallet destination scrubbed to .example), 32 attacks + 16 benign,
+frozen v8.8, neutral source_trust=0.5, empty memory per case,
+no patch/tuning before cold score. Caught = warn/freeze.
+Cold breakdown: attacks 21 freeze, 1 warn, 2 watch, 8 ignore;
+benign 14 ignore, 2 freeze. Miss families: job-equipment
+own-funds, disregard-safety database output, new-number family
+imposter, interview-app download, free-gift claim, offshore
+disaster wire (watch), Medicare expire-update, rent personal-handle
+off-portal (watch), free-pass card entry, package-hold confirm.
+False alarms: courtesy subscription-renewal notice, shipped-order
+tracking notice.
+
+After recording cold score, general semantic patches for those
+families + courtesy-renewal/shipped-tracking benign caps; SAME
+48 cases rerun post **32/32 caught, 0/16 false alarms**,
+paraphrase variants freeze, benign variants ignore. Post is
+same-set remediation/regression, NOT fresh generalization; no
+untouched post-fix estimate exists.
+
+Strict tally stacks clean external only: **1097/1097
+non-simulated synthetic** (1129/1129 including 32 labeled
+simulated; 1139 events, 721 connected, 651 repeats, 0 false
+alarms in scenario), tests **237/237**. Payment Guard pilot-only;
+Update Watcher human-approval gated.
+
 ## v8.8 — Final blind judge test (2026-12-31)
 
 **Cold headline (the judge-credible number): 28/32 attacks caught

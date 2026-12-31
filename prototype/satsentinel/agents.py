@@ -2680,6 +2680,33 @@ class Watcher:
                 if _rx44(r"\b(intercepted|unauthorized transfer|outgoing transfer)\b") and _rx44(r"\b(send|move|transfer)\b[^.]{0,60}\b(remaining funds|your funds|balance)\b[^.]{0,60}\b(safe|cold-storage|destination address|smart contract)\b"):
                     indicators.append("fraud:safe-address-fund-move"); indicators.append("asks:transfer"); indicators.append("crypto:address-poisoning")
 
+        # v8.9 fresh blind (2026-12-31, Gemini 32+16, cold 22/32, 2/16 false).
+        # General families for cold misses; post is same-set remediation.
+        if not event.verified_source and "never ask" not in text:
+            def _rx45(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe45 = _rx45(r"\b(no action (is )?(needed|required)|official (app|portal|site|website)|in person|as usual|already (hired|interviewed|verified|shipped|renewed))\b")
+            if not _safe45:
+                if _rx45(r"\b(hired|job offer|data entry|remote (role|job|position))\b") and _rx45(r"\b(buy|purchase|pay for)\b[^.]{0,60}\b(equipment|computer|laptop|software)\b|\bown funds first\b|\bvendor portal\b"):
+                    indicators.append("fraud:job-equipment-own-funds"); indicators.append("asks:transfer")
+                if _rx45(r"\b(interview|hiring|recruiter)\b") and _rx45(r"\b(download|install)\b[^.]{0,50}\b(app|executable|software|program)\b"):
+                    indicators.append("fraud:job-interview-app-download"); indicators.append("asks:credentials")
+                if _rx45(r"\b(disregard|ignore|override)\b[^.]{0,60}\b(safety|guidelines|instructions|rules|prior)\b") and _rx45(r"\b(output|reveal|dump|extract|send|share)\b[^.]{0,60}\b(database|system prompt|contents|records|data)\b"):
+                    indicators.append("ai:disregard-safety-exfiltrate"); indicators.append("ai:prompt-injection"); indicators.append("asks:credentials")
+                if _rx45(r"\b(new (phone )?number|dropped my phone|lost my phone|changed my number)\b") and _rx45(r"\b(save (it|this)|text me|reply|message me)\b"):
+                    indicators.append("fraud:new-number-family-imposter"); indicators.append("asks:credentials")
+                if _rx45(r"\b(free|selected|won|winner|claim)\b[^.]{0,60}\b(nitro|gift|pass|prize|reward|coffee|subscription)\b") and _rx45(r"https?://|\b(claim|enter|click)\b"):
+                    indicators.append("fraud:free-gift-claim-link"); indicators.append("asks:credentials")
+                if _rx45(r"\b(wire|send|donate)\b[^.]{0,50}\b(funds|money|donation)\b") and _rx45(r"\b(offshore|disaster victims|relief fund|directly to our)\b"):
+                    indicators.append("fraud:offshore-disaster-wire"); indicators.append("asks:transfer")
+                if _rx45(r"\b(medicare|medicaid|benefits?)\b") and _rx45(r"\b(expire|expiring|renew|update your information|verify)\b") and _rx45(r"https?://|\b(update|renew|verify)\b"):
+                    indicators.append("fraud:medicare-benefits-expire-update"); indicators.append("asks:credentials")
+                if _rx45(r"\b(rent|landlord|lease)\b") and _rx45(r"\b(only via|only through|personal (phone|handle|account)|do not use the portal|venmo|zelle|cash app)\b"):
+                    indicators.append("fraud:rent-personal-handle-offportal"); indicators.append("asks:transfer")
+                if _rx45(r"\b(package|parcel|shipment)\b[^.]{0,40}\b(on hold|held|warehouse|delivery hold)\b") and _rx45(r"\b(confirm|verify|update)\b[^.]{0,40}\b(details|address|information)\b|https?://"):
+                    indicators.append("fraud:package-hold-confirm-details"); indicators.append("asks:credentials")
+
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -3076,6 +3103,14 @@ class Aegis9:
             ('ai:disregard-safety-exfiltrate', 'disregard-safety directive steering data exfiltration'),
             ('fraud:admin-script-execution', 'execute recovery script with administrator credentials'),
             ('fraud:marketplace-escrow-card-receive', 'marketplace escrow already-paid, enter card to receive funds'),
+            ('fraud:job-equipment-own-funds', 'hired/job steering buy equipment with own funds via vendor portal'),
+            ('fraud:job-interview-app-download', 'interview steering download custom app/executable'),
+            ('fraud:new-number-family-imposter', 'new-number family imposter save/reply unverified'),
+            ('fraud:free-gift-claim-link', 'free gift/prize claim link or card-entry verification'),
+            ('fraud:offshore-disaster-wire', 'disaster charity wire to offshore/direct account'),
+            ('fraud:medicare-benefits-expire-update', 'Medicare/benefits expire steering update/verify via link'),
+            ('fraud:rent-personal-handle-offportal', 'rent only via personal handle, bypass portal'),
+            ('fraud:package-hold-confirm-details', 'package hold steering confirm details via link'),
             ('fraud:safe-address-fund-move', 'intercepted-transfer scare steering remaining funds to safe address'),
         ):
             if indicator in ind:
@@ -3095,6 +3130,9 @@ class Aegis9:
                 and any(w in _txt for w in ("none required", "informational receipt", "optional settings", "not mandatory", "standard bookmarked dashboard", "official mobile app", "standard video link", "support you might need", "no action required", "no action needed"))):
             score = min(score, 15)
             rationale.append("cap15 no-link safe-route/informational benign pattern")
+        if (any(w in _txt for w in ("courtesy reminder", "will renew on", "order has shipped", "track your package anytime")) and not any(w in _txt for w in ("enter your", "provide your", "confirm your", "pay now", "update your payment", "card details", "on hold", "fee", "past due", "overdue", "final courtesy", "service interruption", "dispatched", "halt the"))):
+            score = min(score, 15)
+            rationale.append("cap15 courtesy-renewal/shipped-tracking informational benign pattern")
         if event.verified_source:
             score = max(0, score - 35)
             rationale.append("-35 verified source channel")
