@@ -905,3 +905,19 @@ benign controls 16/16 ignore.
 Tests: **165/165 pass**. Synthetic demo only — not real-world
 threats or production proof. DeepInfra Turnstile gap remains
 named, no substitutes; no HackerEarth submission made.
+
+## v5.9 DeepInfra external wave (synthetic prototype, 2026-12-31)
+
+DeepInfra external wave, official non-simulated, 16 verbatim
+attacks: pre-patch **4/16 freeze** wave-alone (12 ignore);
+patched general semantic rules (access confirm/appeal,
+unclaimed-refund details, wallet-restricted verify, device
+repair tool, gift-card redemption send, rental deposit hold,
+charity donate push, school-fee exclusion, health-record
+sign-in, high-return reserve) to **16/16 freeze, 0 false
+alarms**; paraphrases 16/16 freeze, benign controls 16/16
+ignore. **591/591 non-simulated synthetic attacks caught**
+(575 + 16); 623/623 including 32 labeled simulated-wave
+attacks; 633 events, 373 connected, 333 repeats.
+Tests: **167/167 pass**. Synthetic demo only — not real-world
+threats or production proof. No HackerEarth submission made.

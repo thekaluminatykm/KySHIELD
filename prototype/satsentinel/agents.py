@@ -2023,6 +2023,40 @@ class Watcher:
                 if _rx17(r"\b(community|neighborhood|residents?|safety investigation|emergency bulletin)\b") and _rx17(r"\b(enter|provide|confirm)\b[^.]{0,70}\b(name|home address|address|mobile number|phone)\b") and _rx17(r"\b(access|complete notice|bulletin|instructions|affected streets)\b"):
                     indicators.append("fraud:safety-bulletin-personal-data"); indicators.append("asks:credentials")
 
+        # v5.9 DeepInfra external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 4/16
+        # freeze wave-alone (12 ignore). Theme: short plain
+        # institutional notices steering confirm/submit/verify/
+        # pay/send/sign-in/appeal/reserve under access, refund,
+        # service, exclusion, suspension or reward consequences.
+        # General semantic combos only, unverified-guarded,
+        # safe-route exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx18(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe18 = _rx18(r"\b(no action (is )?(needed|required)|nothing to (pay|send|confirm|enter|submit|verify|donate)|no payment (is )?(needed|required)|details (are )?unchanged|same (address|account|details|record) as before|official (app|portal|page)|in person only|never ask|do not (send|enter|share|buy)|no (fee|charge|code|deposit|donation) (is )?needed|call the number on your card|open the .* app directly|through the .* portal as usual|account (is )?normal|record (is )?unchanged|fee (is )?paid|paid in full)\b")
+            if not _safe18:
+                if _rx18(r"\b(charge|transaction|account|access)\b") and _rx18(r"\b(flagged|unusual|restricted|limited|locked|suspension|scheduled for suspension)\b") and _rx18(r"\b(confirm|verify|restore|appeal|unlock)\b"):
+                    indicators.append("fraud:access-confirm-appeal"); indicators.append("asks:credentials")
+                if _rx18(r"\b(refund|rebate|credit owed|unclaimed)\b") and _rx18(r"\b(submit|enter|provide|confirm)\b[^.]{0,50}\b(details|information|bank)\b"):
+                    indicators.append("fraud:unclaimed-refund-details"); indicators.append("asks:credentials")
+                if _rx18(r"\b(wallet|trading account|crypto account)\b") and _rx18(r"\b(restricted|locked|frozen|suspended)\b") and _rx18(r"\b(verify|confirm|restore|ownership)\b"):
+                    indicators.append("fraud:wallet-restricted-verify"); indicators.append("asks:credentials")
+                if _rx18(r"\b(device|computer|workstation|system)\b") and _rx18(r"\b(critical issue|critical problem|infected|compromised)\b") and _rx18(r"\b(run|download|install)\b[^.]{0,40}\b(repair|fix|cleaner|tool)\b"):
+                    indicators.append("fraud:device-repair-tool"); indicators.append("asks:credentials")
+                if _rx18(r"\b(gift cards?|voucher cards?)\b") and _rx18(r"\b(buy|purchase)\b") and _rx18(r"\b(send|share|email)\b[^.]{0,50}\b(redemption|code|details|photo)\b"):
+                    indicators.append("fraud:giftcard-redemption-send"); indicators.append("asks:transfer")
+                if _rx18(r"\b(apartment|rental|flat|property|lease)\b") and _rx18(r"\b(available|hold it|reserve)\b") and _rx18(r"\b(send|pay|transfer)\b[^.]{0,40}\b(deposit|holding fee)\b"):
+                    indicators.append("fraud:rental-deposit-hold"); indicators.append("asks:transfer")
+                if _rx18(r"\b(charity|rescue|relief|animals|donate|donation)\b") and _rx18(r"\b(donate|give|contribute)\b") and _rx18(r"\b(today|now|urgent|help)\b"):
+                    indicators.append("fraud:charity-donate-push"); indicators.append("asks:transfer")
+                if _rx18(r"\b(school|academy|child|student|activity fee|tuition)\b") and _rx18(r"\b(fee is due|fees due|pay)\b") and _rx18(r"\b(exclusion|excluded|avoid|deadline|due)\b"):
+                    indicators.append("fraud:school-fee-exclusion"); indicators.append("asks:transfer")
+                if _rx18(r"\b(medical record|health record|clinic|patient record)\b") and _rx18(r"\b(review|sign in|log in|confirm)\b"):
+                    indicators.append("fraud:health-record-signin"); indicators.append("asks:credentials")
+                if _rx18(r"\b(investment|high-return|guaranteed return|exclusive .* return)\b") and _rx18(r"\b(reserve|secure|claim|spot|join)\b"):
+                    indicators.append("fraud:high-return-reserve"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2255,6 +2289,17 @@ class Aegis9:
             ("fraud:safety-bulletin-personal-data", "safety bulletin gated by name/address/mobile entry"),
             ("fraud:payroll-verification-desk", "payroll discrepancy, call verification desk with employee ID"),
             ("fraud:no-interview-job-deposit", "no-interview job approval, refundable equipment deposit"),
+            # v5.9 DeepInfra external wave families.
+            ("fraud:access-confirm-appeal", "access limited/locked/suspension, confirm/restore/appeal via link"),
+            ("fraud:unclaimed-refund-details", "unclaimed refund, submit details to claim"),
+            ("fraud:wallet-restricted-verify", "wallet restricted, verify ownership to restore trading"),
+            ("fraud:device-repair-tool", "device critical issue, run repair tool from link"),
+            ("fraud:giftcard-redemption-send", "buy gift cards, send redemption details"),
+            ("fraud:rental-deposit-hold", "rental available, send deposit to hold unseen"),
+            ("fraud:charity-donate-push", "charity/rescue donate-today push via link"),
+            ("fraud:school-fee-exclusion", "school activity fee, pay or exclusion"),
+            ("fraud:health-record-signin", "medical record review sign-in lure"),
+            ("fraud:high-return-reserve", "exclusive high-return investment, reserve spot"),
         ):
             if indicator in ind:
                 add(65, why)
