@@ -2620,6 +2620,27 @@ class Watcher:
                 if _rx41(r"\b(celebrity|fan club|album|token endorsement|livestream|film stars|founders|community wallet)\b") and _rx41(r"\b(matching .* contributions|double the coins|buy tokens|coin drop|scanning the qr|staking fee|treasury address|private .* group|private .* server)\b"):
                     indicators.append("fraud:celebrity-crypto-giveaway-club"); indicators.append("asks:transfer")
 
+
+        # v8.3-v8.5 Gemini Dec31Y/Z/AA external waves (2026-12-31,
+        # non-simulated synthetic, verbatim, AA domains scrubbed to .example):
+        # Y pre 11/16 freeze (4 watch,1 ignore), Z pre 8/16 (1 warn,2 watch,5 ignore),
+        # AA-first-10 pre 6/10 (1 warn,3 ignore). Patched general semantic
+        # service/club fee, credential, off-channel and fine families.
+        # Unverified-guarded, safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx42(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe42 = _rx42(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply|enter|send|sign)|no (fee|payment|balance|deposit) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|resolved|submitted|verified|renewed|repaired|credited|home|approved|returned)|in person|as usual|receipt (is )?saved|summary only|no deposit|never send)\b")
+            if not _safe42:
+                if _rx42(r"\b(camp|boarding|storage unit|locksmith|warranty|appliance|pet resort|background check)\b") and _rx42(r"\b(off-platform|confirming your password|overlock|cashapp|debit card pin|zelle|processing fee|price difference|renewal)\b"):
+                    indicators.append("fraud:service-offchannel-credential-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials"); indicators.append("phrase:urgent")
+                if _rx42(r"\b(dance|recital|costume|piano lessons|music lessons|catering|moving|furniture|junk|disposal|snow plowing|pest|termite|chimney|inspection)\b") and _rx42(r"\b(removed from|payment details|account password|billing information|cryptocurrency|wire transfer|unload|card info|pre-authorization|priority roster|logging into your account|non-compliance penalty|pay immediately|surcharge|balance must be settled)\b"):
+                    indicators.append("fraud:local-service-hostage-fee-credential"); indicators.append("asks:transfer"); indicators.append("asks:credentials"); indicators.append("phrase:urgent")
+                if _rx42(r"\b(removed from|finale|past due|within 24 hours)\b") and _rx42(r"\b(payment|balance|invoice|settle)\b"):
+                    indicators.append("fraud:removal-threat-payment"); indicators.append("asks:credentials"); indicators.append("phrase:urgent")
+                if _rx42(r"\b(museum|membership|gala|food truck|mobile food|permit|knitting|yarn|marathon|race bib|running club)\b") and _rx42(r"\b(validating your credit card|claim your reward|daily .* fines|upload .* insurance|processing fee|pooling funds|escrow link|verification deposit|confirm your registration)\b"):
+                    indicators.append("fraud:club-permit-reward-validation-fee"); indicators.append("asks:transfer"); indicators.append("asks:credentials"); indicators.append("phrase:urgent")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")

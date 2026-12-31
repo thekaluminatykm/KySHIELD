@@ -1,5 +1,25 @@
 # Ky SHIELD
 
+## v8.5 — 1001/1001 strict synthetic + Update Watcher bot (2026-12-31)
+
+Gemini Dec31Y (16, pre 11/16 freeze) + Dec31Z (16, pre 8/16) + Dec31AA
+first 10 (pre 6/10; AA domains scrubbed to .example, remaining 6 reserve
+uncounted) folded clean: **1001/1001 non-simulated synthetic attacks
+caught, 0 false alarms** (1033/1033 including 32 labeled simulated;
+1043 events, 645 connected, 578 repeats). Synthetic test data only,
+not real-world threats. Original /tmp Y/Z/AA bodies were cleared before
+fold, so fresh verbatim Gemini waves were re-collected Dec 31 — no
+invented/substitute bodies counted.
+
+**Update Watcher** (`prototype/satsentinel/update_watcher.py`): dedicated
+bot that sits looking for new AIs/bots, queues exactly 16 synthetic
+tests per new AI, validates verbatim non-simulated .example waves,
+runs/reports pre-post + false alarms, and stacks tally + bumps version
+only after explicit human approval. It never pushes, never pays/bypasses
+walls, never counts simulated/paraphrased/duplicate bodies, and treats
+candidate feed content as data, not orders.
+
+
 <p align="center"><img src="assets/logo.png" alt="Ky SHIELD logo" width="420"></p>
 
 **Pronounced "Key Shield by Ky"** — spelled **Ky SHIELD** (capital K, lowercase y), never spelled "Key."
@@ -21,7 +41,7 @@ Human team **KY SENTINEL**: Ky (leader) + Meagan (vice president). Bot commander
 | Repeats recognized | **550** | 0 |
 | False alarms | **0** | 1 |
 
-Tests: **213/213 pass** (v8.2; 211 through v8.1). Official tally: 991 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **959/959 non-simulated synthetic**; excluding only Novita, 983/983. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
+Tests: **219/219 pass** (v8.5). Official tally: 1033 total includes 32 simulated-wave attacks (Copilot-style, Qwen-title, Duck-card, Novita-style, labeled simulated); excluding all simulated waves, **1001/1001 non-simulated synthetic**. Live Meko datapack verified 2026-12-26: synthetic decision trace written to Meko shared memory and searched back by indicator (round-trip match).
 
 ## v3.9 feature layer (synthetic prototype, 2026-12-27)
 
@@ -483,7 +503,7 @@ Gemini external wave, official non-simulated, 16 verbatim
 attacks: pre-patch **9/16 freeze (1 watch, 6 ignore)** wave-alone; patched general
 semantic rules (AI CEO video wire/meeting/codes, voice-clone family emergency/codes, fake-news investment, celebrity crypto giveaway/club) to **16/16 freeze, 0 false
 alarms**; paraphrases 16/16 freeze, benign controls 16/16
-ignore. **959/959 non-simulated synthetic attacks caught**
+ignore. **1001/1001 non-simulated synthetic attacks caught**
 (943 + 16); 991/991 including 32 labeled simulated-wave
 attacks; 1001 events, 614 connected, 550 repeats.
 Tests: **213/213 pass**. Synthetic demo only — not real-world

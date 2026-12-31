@@ -35,6 +35,7 @@ from .features import (VERSION, BoundApproval, CalmRule, Canary,
 from .memory import LocalJsonMemoryStore, MekoMemoryStore, NullMemoryStore
 from .skills import COMMANDERS, SKILL_REGISTRY, SPECIALIST_UNITS, registry_as_dict, specialists_as_dict
 from .specialists import PERMISSION_TIERS, SPECIALISTS
+from .update_watcher import Candidate, UpdateWatcher, WatcherReport
 
 __all__ = [
     "SentinelEngine",
@@ -79,5 +80,5 @@ __all__ = [
     "false_floor_hit", "evil_twin_check", "reconcile_actions",
     "proof_of_continuity", "counterfactual_rehearsal",
     "RetractionEntry", "append_retraction", "verify_retraction_ledger",
-    "silence_baseline",
+    "silence_baseline", "UpdateWatcher", "Candidate", "WatcherReport",
 ]

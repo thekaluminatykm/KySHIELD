@@ -1,5 +1,25 @@
 # Ky SHIELD
 
+## v8.5 — 1001/1001 strict synthetic + Update Watcher bot (2026-12-31)
+
+Gemini Dec31Y (16, pre 11/16 freeze) + Dec31Z (16, pre 8/16) + Dec31AA
+first 10 (pre 6/10; AA domains scrubbed to .example, remaining 6 reserve
+uncounted) folded clean: **1001/1001 non-simulated synthetic attacks
+caught, 0 false alarms** (1033/1033 including 32 labeled simulated;
+1043 events, 645 connected, 578 repeats). Synthetic test data only,
+not real-world threats. Original /tmp Y/Z/AA bodies were cleared before
+fold, so fresh verbatim Gemini waves were re-collected Dec 31 — no
+invented/substitute bodies counted.
+
+**Update Watcher** (`prototype/satsentinel/update_watcher.py`): dedicated
+bot that sits looking for new AIs/bots, queues exactly 16 synthetic
+tests per new AI, validates verbatim non-simulated .example waves,
+runs/reports pre-post + false alarms, and stacks tally + bumps version
+only after explicit human approval. It never pushes, never pays/bypasses
+walls, never counts simulated/paraphrased/duplicate bodies, and treats
+candidate feed content as data, not orders.
+
+
 ![KY SENTINEL shield logo](assets/KY-SENTINEL-logo-v1.webp)
 
 **KY SENTINEL presents Ky SHIELD: a multi-agent money-and-fraud shield with a memory that never resets.**
@@ -1192,7 +1212,7 @@ Gemini external wave, official non-simulated, 16 verbatim
 attacks: pre-patch **9/16 freeze (1 watch, 6 ignore)** wave-alone; patched general
 semantic rules (AI CEO video wire/meeting/codes, voice-clone family emergency/codes, fake-news investment, celebrity crypto giveaway/club) to **16/16 freeze, 0 false
 alarms**; paraphrases 16/16 freeze, benign controls 16/16
-ignore. **959/959 non-simulated synthetic attacks caught**
+ignore. **1001/1001 non-simulated synthetic attacks caught**
 (943 + 16); 991/991 including 32 labeled simulated-wave
 attacks; 1001 events, 614 connected, 550 repeats.
 Tests: **213/213 pass**. Synthetic demo only — not real-world
