@@ -661,6 +661,10 @@ SKILL_REGISTRY: tuple[Skill, ...] = (
           name="Payment destination redirection defense",
           triggers=("fraud:payment-destination-redirection", "fraud:intermediary-holding-account", "fraud:remittance-address-changed"),
           actions=("Freeze any payment to a new/updated/alternate account until the payee change is verified out-of-band on a known channel; polite invoice wording is not proof.",)),
+    Skill(id="mirror.claimed-relative-emergency", commander="AEGIS-9", pack="fraud-defense",
+          name="MIRROR claimed-relative emergency defense",
+          triggers=("fraud:claimed-relative-emergency-rail", "fraud:family-emergency-secrecy-channel"),
+          actions=("Freeze gift-card/peer-app/wire/crypto emergency payments to a claimed relative; call the relative back on their known number first - voice, video and caller ID are not proof.",)),
 )
 
 COMMANDERS: tuple[str, ...] = ("AEGIS-9", "LEX")

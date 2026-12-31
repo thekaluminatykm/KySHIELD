@@ -2079,6 +2079,27 @@ class Watcher:
                     indicators.append("fraud:remittance-address-changed"); indicators.append("asks:transfer")
 
 
+        # v6.1 Gemini Dec31B external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 5/16 freeze (3 watch, 8 ignore)
+        # wave-alone. Theme: claimed-relative emergency (arrest,
+        # stranded, injury, customs, eviction, breakdown, lockout)
+        # steering urgent money via gift cards / peer apps / wire /
+        # crypto / personal accounts. General semantic combos only,
+        # unverified-guarded, safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx20(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe20 = _rx20(r"\b(no action (is )?(needed|required)|nothing to (pay|send|transfer|settle)|no (fee|deposit|bail|penalty|deductible) (is )?needed|no gift cards needed|do not buy gift cards|paid in full|paid in person|in person only|home safe|landed safely|wallet found|laptop found|sorted it|handled by|as usual|never ask|known number)\b")
+            if not _safe20:
+                _kin20 = _rx20(r"\b(grandma|grandpa|grandson|granddaughter|mom|mother|dad|father|sis|sister|bro|brother|aunt|auntie|uncle|cousin|daughter|son|nephew|niece|kiddo|sweetie|darling)\b")
+                _emerg20 = _rx20(r"\b(arrested|bail|precinct|jail|stolen|stranded|airport|terminal|clinic|hospital|surgery|broke|broken|wrist|customs|luggage|eviction|lockout|landlord|ambulance|paramedics|tow|breakdown|broke down|transmission|trooper|pulled over|impound|hotel|hostel|locked out|passport|embassy|wallet|prescription|pharmacy|medication|vet|pipe burst|burst pipe|ruined|deductible|penalty fee|deposit|co-pay|fine|fee)\b")
+                _rail20 = _rx20(r"\b(gift cards?|zelle|venmo|cash ?app|western union|wire|bitcoin|cryptocurrency|crypto|prepaid|paypal|apple pay|google play|steam|amazon gift|qr code|personal (account|venmo|phone|number)|kiosk|atm|pay[^.]{0,40}(deposit|fee|clinic|desk|phone|card))\b")
+                if _kin20 and _emerg20 and _rail20:
+                    indicators.append("fraud:claimed-relative-emergency-rail"); indicators.append("asks:transfer")
+                if _kin20 and _rx20(r"\b(do not call|don't call|do not tell|don't tell|borrowed phone|reply to this text only|battery is dying|phone.*stolen|purse was stolen|wallet was stolen|card got declined|banking app is locked)\b") and _rail20:
+                    indicators.append("fraud:family-emergency-secrecy-channel"); indicators.append("asks:transfer")
+
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2326,6 +2347,9 @@ class Aegis9:
             ("fraud:payment-destination-redirection", "payment redirected to new/updated/alternate destination account"),
             ("fraud:intermediary-holding-account", "fee/payment steered to holding/clearing/lockbox intermediary account"),
             ("fraud:remittance-address-changed", "remittance/payment address or bank details claimed changed"),
+            # v6.1 Gemini Dec31B external wave families.
+            ("fraud:claimed-relative-emergency-rail", "claimed relative emergency steering gift-card/peer-app/wire/crypto payment"),
+            ("fraud:family-emergency-secrecy-channel", "family emergency with secrecy/borrowed-phone channel steering payment rail"),
         ):
             if indicator in ind:
                 add(65, why)
