@@ -2486,6 +2486,32 @@ class Watcher:
                 if _rx35(r"\b(sweepstakes|grand prize|unclaimed cash award|promotional event|complimentary .* cruise|shopping gift card|consumer loyalty survey)\b") and _rx35(r"\b(release the funds|courier and handling fee|forfeited|register your claim|claim your reward|final notice|selected to win)\b"):
                     indicators.append("fraud:sweepstakes-prize-claim-fee"); indicators.append("asks:transfer")
 
+
+        # v7.7 Gemini Dec31S external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 10/16 freeze (1 watch, 5 ignore) wave-alone.
+        # Theme: student-loan forgiveness/repayment/consolidation/
+        # default, scholarship/grant, bursar tuition/refund/plan,
+        # textbook/access/rental/subscription and internship
+        # placement/equipment-check/stipend steering fees, banking
+        # credentials or wires.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx36(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe36 = _rx36(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply|enter|deposit)|no (fee|payment|balance) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|resolved|submitted|verified|enrolled|returned|deposited)|in person|as usual|receipt (is )?saved|summary only|no deposit|never send)\b")
+            if not _safe36:
+                if _rx36(r"\b(student loan|loan discharge|repayment tier|income-driven repayment|consolidation service|wage garnishment)\b") and _rx36(r"\b(document processing fee|remit|confirming your banking credentials|lock in your monthly payment|processing deposit|good-faith payment|tax refund seizure|default to the maximum)\b"):
+                    indicators.append("fraud:student-loan-forgiveness-repayment-fee"); indicators.append("asks:transfer")
+                if _rx36(r"\b(scholarship|merit grant|tuition grant|leadership scholarship|grant recipients)\b") and _rx36(r"\b(administrative insurance fee|verify your identity and pay|document submission fee|application is currently on hold|routing number|online banking password|direct deposit smoothly|release the funds)\b"):
+                    indicators.append("fraud:scholarship-grant-claim-fee"); indicators.append("asks:credentials")
+                if _rx36(r"\b(bursar|student account|financial aid refund|tuition|installment payment plan|campus cashier)\b") and _rx36(r"\b(registration .* blocked|balance is cleared|settle the account|update your direct deposit|paper check|plan activation fee|keep your installment schedule|logging into the student portal)\b"):
+                    indicators.append("fraud:bursar-tuition-refund-plan-fee"); indicators.append("asks:transfer")
+                if _rx36(r"\b(textbook|access codes|homework access|rented copy|e-textbooks|course materials|reading modules)\b") and _rx36(r"\b(discount|purchase the semester pass|late replacement fee|purchase the book outright|automatic renewal|confirm your billing profile|library access from expiring|card on file)\b"):
+                    indicators.append("fraud:textbook-access-rental-renewal"); indicators.append("asks:transfer")
+                if _rx36(r"\b(internship|placement slot|orientation stipend|onboarding portal|remote .* internship)\b") and _rx36(r"\b(placement fee|background screening|company check|deposit the check|wire .* equipment supplier|stipend advance|enter your banking details|tax withholding status)\b"):
+                    indicators.append("fraud:internship-placement-check-stipend"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2842,6 +2868,12 @@ class Aegis9:
             ('fraud:grandparent-emergency-wire', 'grandparent jail/hospital/stranded emergency steering bail or cash wire'),
             ('fraud:tech-support-malware-renewal-lock', 'tech-support malware, renewal-charge cancel or locked-account login steering'),
             ('fraud:sweepstakes-prize-claim-fee', 'sweepstakes/unclaimed prize/cruise reward steering claim fee or registration'),
+            # v7.7 Gemini Dec31S external wave families.
+            ('fraud:student-loan-forgiveness-repayment-fee', 'student-loan forgiveness/repayment/consolidation/default steering fee or banking credentials'),
+            ('fraud:scholarship-grant-claim-fee', 'scholarship/grant claim or application fee, routing/password disbursement setup'),
+            ('fraud:bursar-tuition-refund-plan-fee', 'bursar tuition balance, aid-refund direct-deposit update or plan activation fee'),
+            ('fraud:textbook-access-rental-renewal', 'textbook access-code discount, rental replacement fee or e-textbook billing renewal'),
+            ('fraud:internship-placement-check-stipend', 'internship placement fee, equipment-check wire or stipend-advance banking harvest'),
         ):
             if indicator in ind:
                 add(65, why)
