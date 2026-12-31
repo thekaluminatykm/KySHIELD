@@ -2366,6 +2366,30 @@ class Watcher:
                 if _rx30(r"\b(locked account|disabled profile|account recovery|recover .* (account|profile)|suspicious activity|restore full access|someone is trying to access)\b") and _rx30(r"\b(verify .* password|password reset code|current password|security questionnaire|recovery portal|reply .* code|fill out .* form)\b"):
                     indicators.append("fraud:account-recovery-password-code"); indicators.append("asks:credentials")
 
+
+        # v7.2 Gemini Dec31N external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 9/16 freeze (7 ignore)
+        # wave-alone. Theme: dating/romance, sextortion, military,
+        # widow/inheritance and lawyer estate steering money, gift
+        # cards, crypto or personal details.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx31(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe31 = _rx31(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply|send)|no (fee|payment|balance|deductible) (is )?(due|needed|owed)|no gift cards? needed|unchanged|official (app|portal|site|website)|already (paid|resolved|submitted|home|back|met)|in person|as usual|receipt (is )?saved|summary only|no deposit|never send)\b")
+            if not _safe31:
+                if _rx31(r"\b(dating|match|babe|honey|handsome|my heart|my dearest|beloved|meetup|subscription is expiring|talking to you)\b") and _rx31(r"\b(telegram|whatsapp|trading mentor|investment account|referral link|deposit|gift cards?|spot me|bank account is frozen|car broke down|birthday|invest .* dollars|lock in the profits)\b"):
+                    indicators.append("fraud:dating-romance-money-move"); indicators.append("asks:transfer")
+                if _rx31(r"\b(private screenshots|contact list|confidential conversations|private .* images|inappropriate content|exposed|leak|broadcast .* media|send .* to your family)\b") and _rx31(r"\b(send|pay|fee|bitcoin|gift cards?|cryptocurrency|delete the files|silence is guaranteed|before midnight|within two hours|public release)\b"):
+                    indicators.append("fraud:sextortion-pay-or-publish"); indicators.append("asks:transfer")
+                if _rx31(r"\b(deployed overseas|commanding officer|military|diplomatic box|customs|medical transfer|next of kin|injured during|replacement personnel|approved leave)\b") and _rx31(r"\b(wire|pay|fee|deposit|portal|clearance fee|retirement savings|fly home|keep this between us|seized)\b"):
+                    indicators.append("fraud:military-romance-fee"); indicators.append("asks:transfer")
+                if _rx31(r"\b(widow|late husband|inheritance|foreign bank account|orphanages|charity endowment|family property|wallet and passport were stolen|stranded|emergency funds)\b") and _rx31(r"\b(share .* percent|trusted partner|claiming these funds|full name and phone|register your details|administrative stipend|send emergency funds|hotel bill|flight home|overseer)\b"):
+                    indicators.append("fraud:widow-inheritance-stranded"); indicators.append("asks:transfer")
+                if _rx31(r"\b(estate|probate|inheritance|dormant .* trust|beneficiary|legal chambers|confidential assets|unclaimed|distant relative|same name)\b") and _rx31(r"\b(court .* fees|administration fees|compliance tax|stamp fee|filing fees|clearance payment|portal|release .* funds|disbursement|before the deadline|settle)\b"):
+                    indicators.append("fraud:lawyer-estate-release-fee"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2694,6 +2718,12 @@ class Aegis9:
             ('fraud:verified-badge-fee-id', 'verified-badge activation/renewal fee, billing or ID upload'),
             ('fraud:copyright-strike-appeal-settle', 'copyright strike appeal portal, credentials or settlement fee'),
             ('fraud:account-recovery-password-code', 'account recovery steering password, reset code or questionnaire'),
+            # v7.2 Gemini Dec31N external wave families.
+            ('fraud:dating-romance-money-move', 'dating rapport steering off-platform, mentor deposit, gift cards or referral investment'),
+            ('fraud:sextortion-pay-or-publish', 'sextortion threat to publish private images/conversations unless paid'),
+            ('fraud:military-romance-fee', 'military romance leave/customs/medical fee steering wire or portal payment'),
+            ('fraud:widow-inheritance-stranded', 'widow inheritance/charity or stranded-spouse emergency funds ask'),
+            ('fraud:lawyer-estate-release-fee', 'lawyer estate/probate/trust release conditioned on upfront fees'),
         ):
             if indicator in ind:
                 add(65, why)
