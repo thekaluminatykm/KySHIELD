@@ -2600,6 +2600,26 @@ class Watcher:
                 if _rx40(r"\b(rental|first month's rent|security deposit|purchasing your home|cashier's check|property listing|vacant lot|seller documents)\b") and _rx40(r"\b(send .* deposit|escrow link|reserve the keys|deposit the check|wire the excess|listing maintenance fee|activate your listing|remote signature|alternate international bank)\b"):
                     indicators.append("fraud:property-rental-buyer-listing-seller"); indicators.append("asks:transfer")
 
+
+        # v8.2 Gemini Dec31X external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 9/16 freeze (1 watch, 6 ignore) wave-alone.
+        # Theme: AI CEO video wire/secret-acquisition/CFO-meeting/gift-card, voice-clone family hospital-bail/stranded-spouse/code/voicemail, fake-news miracle-stock/TV-segment/government-coin/sponsored-alert and celebrity giveaway/token/livestream/investment-club steering wires, codes or crypto.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx41(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe41 = _rx41(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply|enter|send|sign)|no (fee|payment|balance|deposit) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|resolved|submitted|verified|renewed|repaired|credited|home|approved|returned)|in person|as usual|receipt (is )?saved|summary only|no deposit|never send)\b")
+            if not _safe41:
+                if _rx41(r"\b(video link|encrypted video|virtual boardroom|video conference|ceo|cfo|executive)\b") and _rx41(r"\b(urgent wire|do not call|escrow account|non-disclosure|sign .* agreement|authorize .* ledger|voucher codes|serial numbers|join immediately)\b"):
+                    indicators.append("fraud:ai-ceo-video-wire-meeting"); indicators.append("asks:transfer")
+                if _rx41(r"\b(car accident|flight got canceled|account is locked out|university clinic|voice|voicemail)\b") and _rx41(r"\b(medical retainer|read the credit card|wire emergency funds|read me the verification code|insurance deposit|settle the balance|don't call|do not call)\b"):
+                    indicators.append("fraud:voice-clone-family-emergency-code"); indicators.append("asks:credentials")
+                if _rx41(r"\b(financial analysts|broadcast|anchor|treasury department|financial analysis|trading algorithm|commodity fund|sovereign currency)\b") and _rx41(r"\b(projected to yield|secure .* share allocation|onboarding links|pre-purchase|token bundles|whitepaper|software setup|secretive)\b"):
+                    indicators.append("fraud:fake-news-investment-coin"); indicators.append("asks:transfer")
+                if _rx41(r"\b(celebrity|fan club|album|token endorsement|livestream|film stars|founders|community wallet)\b") and _rx41(r"\b(matching .* contributions|double the coins|buy tokens|coin drop|scanning the qr|staking fee|treasury address|private .* group|private .* server)\b"):
+                    indicators.append("fraud:celebrity-crypto-giveaway-club"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2984,6 +3004,11 @@ class Aegis9:
             ('fraud:foreclosure-rescue-deed-auction', 'foreclosure loan-modification retainer, quitclaim deed transfer, stop-auction filing fee or forensic-audit upfront fee'),
             ('fraud:timeshare-exit-resale-buyback', 'timeshare exit fee, resale-buyer escrow/tax, maintenance-refund fee or points-buyback deposit'),
             ('fraud:property-rental-buyer-listing-seller', 'unseen-rental deposit, fake-buyer overpayment check, MLS listing fee or vacant-land seller impersonation'),
+            # v8.2 Gemini Dec31X external wave families.
+            ('fraud:ai-ceo-video-wire-meeting', 'AI CEO/CFO video urgent wire, secret-acquisition NDA, virtual-meeting ledger change or voucher-code ask'),
+            ('fraud:voice-clone-family-emergency-code', 'voice-clone family hospital/bail, stranded-spouse wire, parent code readback or clinic voicemail deposit'),
+            ('fraud:fake-news-investment-coin', 'fake-news miracle stock, TV-segment fund, government-coin pre-purchase or sponsored trading-algorithm steering'),
+            ('fraud:celebrity-crypto-giveaway-club', 'celebrity crypto double-giveaway, token endorsement, livestream coin drop or investment-club staking fee'),
         ):
             if indicator in ind:
                 add(65, why)
