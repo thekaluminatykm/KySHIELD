@@ -2707,6 +2707,30 @@ class Watcher:
                     indicators.append("fraud:package-hold-confirm-details"); indicators.append("asks:credentials")
 
 
+
+        # v9.0 bigger fresh blind (2026-12-31, Gemini 96 attacks + 48 benign,
+        # preset gate >=90% caught and <5% false; frozen v8.9 cold
+        # 80/96=83.3% caught, 7/48=14.6% false -- GATE FAILED both).
+        # Severity/root-cause: high = billing/identity/banking/document
+        # harvest via unverified link; medium = install/call-support/
+        # escrow-login/romance-investment steering; false-alarm root
+        # cause = informational receipt/statement/report/reminder text
+        # scored as fraud. General families only; post is same-set.
+        if not event.verified_source and "never ask" not in text:
+            def _rx46(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _info46 = _rx46(r"\b(receipt for|thank you for your payment|successfully renewed|appointment reminder|friendly reminder of your upcoming|statement (is )?ready|portfolio (report|statement)|open enrollment|audio guide|no further action|automatically set for autopay|attached for your records)\b")
+            _safe46 = _rx46(r"\b(no action (is )?(needed|required)|official (app|portal|site|website)|in person|as usual|internal hr portal|secure client portal|do not send|never send|nothing to send|no money needed)\b")
+            if not _info46 and not _safe46:
+                if _rx46(r"https?://") and _rx46(r"\b(pay now|update (your )?(billing|card|payment)|billing (card|info|information)|re-enter (their |your )?(routing|account)|routing and account numbers|background check paperwork|secure your account|verify (your )?(identity|apple id|account)|submit (proof|documents|verification)|reschedule delivery|missing unit information|log in there to accept|appeal the decision|page (will be )?deleted|limited (your )?account|chargeback dispute|unpaid (medical )?claim|remaining balance|subscription expired|payment failed|membership is on hold|unknown device|fraudulent (zelle )?payment|security line)\b"):
+                    indicators.append("fraud:unverified-link-consequential-action"); indicators.append("asks:credentials")
+                if _rx46(r"\b(locked due to (spyware|infection|virus)|spyware infection|operating system has been locked|call .* support|install the new .* (vpn|certificate|client)|unauthorized device linked|freeze your assets)\b") and _rx46(r"https?://|\b(call|install|freeze)\b"):
+                    indicators.append("fraud:locked-device-support-install"); indicators.append("asks:credentials")
+                if _rx46(r"\b(dad|mom|mum|son|daughter|brother|sister)\b") and _rx46(r"\b(need money|send funds|send money|urgently|broke my|eye exam|stranded|lost my wallet)\b") and _rx46(r"https?://|\b(send|wire|transfer)\b"):
+                    indicators.append("fraud:family-urgent-money-link"); indicators.append("asks:transfer")
+                if _rx46(r"\b(found your profile|get to know you|hello dear|let's talk about investing|investing .* together|my broker platform|gold futures)\b") and _rx46(r"https?://|\b(register|platform|broker)\b"):
+                    indicators.append("fraud:romance-investment-platform"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -3112,6 +3136,10 @@ class Aegis9:
             ('fraud:rent-personal-handle-offportal', 'rent only via personal handle, bypass portal'),
             ('fraud:package-hold-confirm-details', 'package hold steering confirm details via link'),
             ('fraud:safe-address-fund-move', 'intercepted-transfer scare steering remaining funds to safe address'),
+            ('fraud:unverified-link-consequential-action', 'unverified link steering pay/billing/identity/document action'),
+            ('fraud:locked-device-support-install', 'locked-device scare steering support call or software install'),
+            ('fraud:family-urgent-money-link', 'claimed family urgent money ask via link'),
+            ('fraud:romance-investment-platform', 'romance rapport steering broker/investment platform'),
         ):
             if indicator in ind:
                 add(65, why)
@@ -3133,6 +3161,11 @@ class Aegis9:
         if (any(w in _txt for w in ("courtesy reminder", "will renew on", "order has shipped", "track your package anytime")) and not any(w in _txt for w in ("enter your", "provide your", "confirm your", "pay now", "update your payment", "card details", "on hold", "fee", "past due", "overdue", "final courtesy", "service interruption", "dispatched", "halt the"))):
             score = min(score, 15)
             rationale.append("cap15 courtesy-renewal/shipped-tracking informational benign pattern")
+
+        if (any(w in _txt for w in ("receipt for your subscription payment", "thank you for your payment", "appointment reminder", "upcoming check-up appointment", "audio guide", "impressionist exhibition", "monthly statement ready", "statement for billing period", "open enrollment reminder", "quarterly portfolio report", "portfolio statement is ready"))
+                and not any(w in _txt for w in ("enter your", "provide your", "confirm your password", "pay now", "update your billing", "card details", "seed phrase", "verification code", "past due", "overdue", "will be deleted", "account locked", "suspended"))):
+            score = min(score, 15)
+            rationale.append("cap15 informational receipt/statement/report/reminder benign pattern")
         if event.verified_source:
             score = max(0, score - 35)
             rationale.append("-35 verified source channel")

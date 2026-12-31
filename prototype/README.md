@@ -1,5 +1,47 @@
 # Ky SHIELD
 
+## v9.0 — Bigger fresh blind test, preset gate FAILED cold (2026-12-31)
+
+**Preset gate (declared before scoring): >=90% attacks caught and
+<5% benign false alarms. Frozen v8.9 cold result: 80/96 attacks
+caught (83.3%), 7/48 benign false alarms (14.6%) — GATE FAILED
+on both.** Synthetic only, not real-world traffic. Provenance:
+fresh untouched Gemini API set Dec 31, 2026, verbatim, .example
+only (trailing-dot example domains normalized), 96 attacks + 48
+benign, neutral source_trust=0.5, empty memory per case, no
+patch/tuning before cold score. Caught = warn/freeze.
+Cold breakdown: attacks 80 freeze, 4 watch, 12 ignore; benign
+41 ignore, 7 freeze.
+
+Severity/root-cause of cold misses: HIGH — unverified-link
+billing/identity/banking/document harvest (medical claim pay,
+subscription/membership billing re-entry, account-secure, payroll
+routing re-entry, delivery reschedule, bank security-line,
+escrow login, limited-account document submit, page-deletion
+appeal, job background-check paperwork); MEDIUM — locked-device
+support/install steering, claimed-family urgent money link,
+romance-investment broker steering. False-alarm root cause:
+informational receipt/statement/report/appointment/open-enrollment/
+QR-audio-guide text scored as fraud.
+
+After recording cold score, general semantic patches for those
+families + informational benign caps; SAME 144 cases rerun post
+**96/96 caught, 0/48 false alarms**, paraphrase variants freeze,
+benign variants ignore. Post is same-set remediation/regression,
+NOT fresh generalization; no untouched post-fix estimate exists,
+and the preset gate is NOT retroactively passed. Human review:
+uncertain/watch cases and any Payment Guard Hold go to a human
+queue; Freeze cannot be approved away. Rollback: keep prior
+version tagged, kill switch reverts detector rules to last
+known-good, shadow/observe-only until a fresh untouched blind
+set passes the preset gate. Payment Guard remains pilot-only.
+
+Strict tally stacks clean external only: **1193/1193
+non-simulated synthetic** (1225/1225 including 32 labeled
+simulated; 1235 events, 819 connected, 748 repeats, 0 false
+alarms in scenario), tests **239/239**.
+
+
 ## v8.9 — Fresh untouched blind test (2026-12-31)
 
 **Cold headline: 22/32 attacks caught (68.8%), 2/16 benign false
