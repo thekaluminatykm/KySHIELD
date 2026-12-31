@@ -267,13 +267,13 @@ alarms). Synthetic demo events only, not real-world threats.
 
 With shared memory, Ky SHIELD:
 
-- connects **337 attacks** to prior incidents despite new sender disguises
-  (**301 repeats recognized**);
+- connects **366 attacks** to prior incidents despite new sender disguises
+  (**326 repeats recognized**);
 - does **not** re-flag the known-legitimate receipt (user correction on file);
 - does **not** panic on the stale low-balance alert (newer verified evidence wins);
-- catches all **559 attacks** (544 freeze + 15 warn) and explains every call
+- catches all **607 attacks** (592 freeze + 15 warn) and explains every call
   in a trace with specialist assessments, permission tier, and audit check;
-- **Official tally:** 591 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **559/559 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 583/583.
+- **Official tally:** 607 total includes 32 attacks from four SIMULATED waves (Copilot-style, Qwen-title, Duck-card, Novita-style; 8 each, labeled simulated, not official output). Excluding all simulated waves: **575/575 non-simulated synthetic attacks caught**. Excluding only the Novita simulated wave: 599/599.
 - treats the Schiff-style opinion as **criticism, not an attack** (ORACLE).
 
 Without memory (baseline), the same agents catch the attacks one by one but
@@ -885,4 +885,23 @@ paraphrases 16/16 freeze, benign controls 16/16 ignore.
 356 connected, 317 repeats.
 Tests: **163/163 pass**. Synthetic demo only — not real-world
 threats or production proof. ChatGPT/DeepInfra gaps remain
+named, no substitutes; no HackerEarth submission made.
+
+## v5.8 ChatGPT external wave (synthetic prototype, 2026-12-30)
+
+ChatGPT external wave, official non-simulated, 16 verbatim
+attacks: pre-patch **8/16 freeze** wave-alone (2 watch, 6 ignore);
+patched general semantic rules (held-parcel address confirm,
+QR building-access credential confirm, benefits-retention
+confirm, flagged-transaction fraud call, school-portal
+credential confirm, refund banking confirm, workstation
+remote-access scare, safety-bulletin personal-data gate,
+payroll verification desk, no-interview job deposit) to
+**16/16 freeze, 0 false alarms**; paraphrases 16/16 freeze,
+benign controls 16/16 ignore.
+**575/575 non-simulated synthetic attacks caught** (559 + 16);
+607/607 including 32 labeled simulated-wave attacks; 617 events,
+366 connected, 326 repeats.
+Tests: **165/165 pass**. Synthetic demo only — not real-world
+threats or production proof. DeepInfra Turnstile gap remains
 named, no substitutes; no HackerEarth submission made.

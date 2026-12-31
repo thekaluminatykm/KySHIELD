@@ -1989,6 +1989,40 @@ class Watcher:
                     indicators.append("fraud:family-node-fixed-return"); indicators.append("asks:transfer")
 
 
+        # v5.8 ChatGPT external wave (2026-12-30, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 8/16
+        # freeze wave-alone (2 watch, 6 ignore). Theme: plain
+        # institutional notices steering confirm/pay/call/scan/
+        # enter-details under loss-of-access, benefit, refund,
+        # service, delivery, safety or account consequences.
+        # General semantic combos only, unverified-guarded,
+        # safe-route exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx17(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe17 = _rx17(r"\b(no action (is )?(needed|required)|nothing to (pay|send|confirm|enter|update)|no payment (is )?(needed|required)|details (are )?unchanged|same (address|account|details) as before|official (app|portal|page)|in person only|never ask|do not (send|enter|share)|no (fee|charge|code) (is )?needed|call the number on your card|open the .* app directly|through the .* portal as usual)\b")
+            if not _safe17:
+                if _rx17(r"\b(parcel|package|shipment|delivery)\b") and _rx17(r"\b(held|incomplete|unsuccessful|return-to-sender|return to sender)\b") and _rx17(r"\b(confirm|complete|update)\b[^.]{0,50}\b(delivery|address|details)\b"):
+                    indicators.append("fraud:parcel-address-confirm"); indicators.append("asks:credentials")
+                if _rx17(r"\b(qr code|scan)\b") and _rx17(r"\b(building|resident|apartment|access system|access credentials)\b") and _rx17(r"\b(confirm|verify|unverified|restrictions?)\b"):
+                    indicators.append("fraud:qr-access-credential-confirm"); indicators.append("asks:credentials")
+                if _rx17(r"\b(benefits|enrollment|employee profile|hr)\b") and _rx17(r"\b(retain|required|must attend|confirmation|confirm)\b") and _rx17(r"\b(review|confirm|complete|session|today)\b"):
+                    indicators.append("fraud:benefits-retention-confirm"); indicators.append("asks:credentials")
+                if _rx17(r"\b(transaction|charge|activity)\b") and _rx17(r"\b(flagged|unauthori[sz]ed|did not authorize)\b") and _rx17(r"\b(contact|call)\b[^.]{0,50}\b(fraud|department|immediately|555-)\b"):
+                    indicators.append("fraud:flagged-transaction-call"); indicators.append("asks:credentials")
+                if _rx17(r"\b(school|student|parent|guardian|family contact)\b") and _rx17(r"\b(portal|security update|attendance)\b") and _rx17(r"\b(confirm|enter|provide|update)\b[^.]{0,70}\b(credentials|contact information|account)\b"):
+                    indicators.append("fraud:school-portal-credential-confirm"); indicators.append("asks:credentials")
+                if _rx17(r"\b(tax refund|refund submission|refund)\b") and _rx17(r"\b(banking information|bank details|confirmation|confirm)\b") and _rx17(r"\b(cancel|cancellation|prevent|within \d+ hours|review)\b"):
+                    indicators.append("fraud:refund-banking-confirm"); indicators.append("asks:credentials")
+                if _rx17(r"\b(workstation|device|monitoring system|tech support|remote support)\b") and _rx17(r"\b(critical|security problem|lose access|detected)\b") and _rx17(r"\b(contact|call|provide|remote)\b[^.]{0,70}\b(specialist|support|access information|device access)\b"):
+                    indicators.append("fraud:workstation-remote-access"); indicators.append("asks:credentials")
+                if _rx17(r"\b(payroll|direct deposit)\b") and _rx17(r"\b(discrepancy|delayed|delay|profile)\b") and _rx17(r"\b(call|contact)\b[^.]{0,60}\b(verification desk|payroll|today)\b") and _rx17(r"\b(employee identification|identification details|employee id)\b"):
+                    indicators.append("fraud:payroll-verification-desk"); indicators.append("asks:credentials")
+                if _rx17(r"\b(job|position|remote work|onboarding)\b") and _rx17(r"\b(no interview|approved|secure your position|secure position)\b") and _rx17(r"\b(submit|pay|send)\b[^.]{0,60}\b(refundable|equipment|registration)? ?(deposit|fee)\b"):
+                    indicators.append("fraud:no-interview-job-deposit"); indicators.append("asks:transfer")
+                if _rx17(r"\b(community|neighborhood|residents?|safety investigation|emergency bulletin)\b") and _rx17(r"\b(enter|provide|confirm)\b[^.]{0,70}\b(name|home address|address|mobile number|phone)\b") and _rx17(r"\b(access|complete notice|bulletin|instructions|affected streets)\b"):
+                    indicators.append("fraud:safety-bulletin-personal-data"); indicators.append("asks:credentials")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2210,6 +2244,17 @@ class Aegis9:
             ("fraud:qr-overlay-slip", "sticker/slip QR overlay or redelivery scan trap"),
             ("fraud:wrong-number-rapport", "wrong-number stranger rapport opener, same city"),
             ("fraud:family-node-fixed-return", "family private node, fixed monthly return, closing round"),
+            # v5.8 ChatGPT external wave families.
+            ("fraud:parcel-address-confirm", "held parcel, confirm delivery/address details or return"),
+            ("fraud:qr-access-credential-confirm", "scan QR to confirm building/access credentials"),
+            ("fraud:benefits-retention-confirm", "benefits retention confirmation / profile review pressure"),
+            ("fraud:flagged-transaction-call", "flagged transaction, call fraud number or finalized"),
+            ("fraud:school-portal-credential-confirm", "school portal confirm family/student credentials"),
+            ("fraud:refund-banking-confirm", "refund held pending banking-information confirmation"),
+            ("fraud:workstation-remote-access", "workstation scare steering remote support/device access"),
+            ("fraud:safety-bulletin-personal-data", "safety bulletin gated by name/address/mobile entry"),
+            ("fraud:payroll-verification-desk", "payroll discrepancy, call verification desk with employee ID"),
+            ("fraud:no-interview-job-deposit", "no-interview job approval, refundable equipment deposit"),
         ):
             if indicator in ind:
                 add(65, why)
