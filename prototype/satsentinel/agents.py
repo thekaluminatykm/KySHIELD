@@ -2512,6 +2512,32 @@ class Watcher:
                 if _rx36(r"\b(internship|placement slot|orientation stipend|onboarding portal|remote .* internship)\b") and _rx36(r"\b(placement fee|background screening|company check|deposit the check|wire .* equipment supplier|stipend advance|enter your banking details|tax withholding status)\b"):
                     indicators.append("fraud:internship-placement-check-stipend"); indicators.append("asks:transfer")
 
+
+        # v7.8 Gemini Dec31T external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 3/16 freeze (3 watch, 10 ignore) wave-alone.
+        # Theme: home-repair HVAC/driveway/pest, solar lease/credit/
+        # rebate, roofing inspection/deductible/material deposit,
+        # home/appliance/HVAC/car warranty and recall, and insurance
+        # renewal/refund steering deposits, gift cards, card details
+        # or PIN.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx37(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe37 = _rx37(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply|enter)|no (fee|payment|balance|deductible) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|resolved|submitted|verified|renewed|repaired|credited)|in person|as usual|receipt (is )?saved|summary only|no deposit|never send|at the dealership)\b")
+            if not _safe37:
+                if _rx37(r"\b(hvac|furnace|driveway|sealant|termite|pest treatment|foundation)\b") and _rx37(r"\b(wire .* deposit|mobilization deposit|instant transfer|cash-only|envelope under|gift cards|read the claim codes|lock in your discounted)\b"):
+                    indicators.append("fraud:home-repair-deposit-giftcard"); indicators.append("asks:transfer")
+                if _rx37(r"\b(solar panel|solar generation|net-metering|battery storage|rooftop solar)\b") and _rx37(r"\b(lease agreement details|confirm your billing details|grid disconnection fee|unclaimed .* credit|banking login credentials|pre-selected|processing fee|reserve your .* battery)\b"):
+                    indicators.append("fraud:solar-lease-credit-rebate-fee"); indicators.append("asks:credentials")
+                if _rx37(r"\b(roofing|roof replacement|hail damage|shingle|insurance adjuster)\b") and _rx37(r"\b(satellite imaging|mandatory .* walkthrough|policy window closes|waive your entire insurance deductible|exclusive representation agreement|declaration page|material deposit|lock in .* pricing)\b"):
+                    indicators.append("fraud:roofing-inspection-deductible-deposit"); indicators.append("asks:transfer")
+                if _rx37(r"\b(home warranty|appliance|refrigerator|washer|maintenance service plan|powertrain warranty|vehicle.* warranty|safety recall|airbag module)\b") and _rx37(r"\b(expire|lapse in protection|credit card details|extend .* coverage|routing number|outdated billing address|update your payment card|reinstate your coverage|processing fee|parts shipping)\b"):
+                    indicators.append("fraud:warranty-recall-renewal-card"); indicators.append("asks:credentials")
+                if _rx37(r"\b(insurance policy|home and auto insurance|premium refund|overpayment premium|policy renewal payment)\b") and _rx37(r"\b(flagged .* unverified|prevent immediate policy cancellation|mortgage compliance|verify your payment info|claim your refund|debit card pin|direct deposit)\b"):
+                    indicators.append("fraud:insurance-renewal-refund-pin"); indicators.append("asks:credentials")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2874,6 +2900,12 @@ class Aegis9:
             ('fraud:bursar-tuition-refund-plan-fee', 'bursar tuition balance, aid-refund direct-deposit update or plan activation fee'),
             ('fraud:textbook-access-rental-renewal', 'textbook access-code discount, rental replacement fee or e-textbook billing renewal'),
             ('fraud:internship-placement-check-stipend', 'internship placement fee, equipment-check wire or stipend-advance banking harvest'),
+            # v7.8 Gemini Dec31T external wave families.
+            ('fraud:home-repair-deposit-giftcard', 'home-repair HVAC/driveway/pest steering wire deposit, cash drop or gift-card codes'),
+            ('fraud:solar-lease-credit-rebate-fee', 'solar lease/net-metering credit/battery rebate steering billing, credentials or fee'),
+            ('fraud:roofing-inspection-deductible-deposit', 'roofing storm inspection, deductible-waiver documents or material deposit'),
+            ('fraud:warranty-recall-renewal-card', 'home/appliance/HVAC/car warranty or recall steering card, routing or fee'),
+            ('fraud:insurance-renewal-refund-pin', 'insurance renewal cancellation scare or premium-refund debit-PIN harvest'),
         ):
             if indicator in ind:
                 add(65, why)

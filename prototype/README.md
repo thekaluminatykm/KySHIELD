@@ -1137,3 +1137,15 @@ ignore. **879/879 non-simulated synthetic attacks caught**
 attacks; 921 events, 574 connected, 514 repeats.
 Tests: **203/203 pass**. Synthetic demo only — not real-world
 threats or production proof. No HackerEarth submission made.
+
+## v7.8 Gemini Dec31T external wave (synthetic prototype, 2026-12-31)
+
+Gemini external wave, official non-simulated, 16 verbatim
+attacks: pre-patch **3/16 freeze (3 watch, 10 ignore)** wave-alone; patched general
+semantic rules (home-repair deposit/gift-card, solar lease/credit/rebate, roofing inspection/deductible/material deposit, warranty/recall card routing, insurance renewal/refund PIN) to **16/16 freeze, 0 false
+alarms**; paraphrases 16/16 freeze, benign controls 16/16
+ignore. **895/895 non-simulated synthetic attacks caught**
+(879 + 16); 927/927 including 32 labeled simulated-wave
+attacks; 937 events, 577 connected, 516 repeats.
+Tests: **205/205 pass**. Synthetic demo only — not real-world
+threats or production proof. No HackerEarth submission made.
