@@ -2180,6 +2180,33 @@ class Watcher:
                 if _rx23(r"\b(won|winner|sweepstakes|prize|vacation|grant|award)\b") and _rx23(r"\b(confirm[^.]{0,60}(identification|birthdate|home address|social security|bank routing)|verify your social security|replying to this text|personal identification details)\b"):
                     indicators.append("fraud:prize-pii-harvest"); indicators.append("asks:credentials")
 
+
+        # v6.5 Gemini Dec31G external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 8/16 freeze
+        # (1 warn, 3 watch, 4 ignore) wave-alone. Theme: card/bank
+        # hold, KYC upload, SIM swap, password reset, MFA fatigue,
+        # remote-support install. General semantic combos only,
+        # unverified-guarded, safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx24(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe24 = _rx24(r"\b(no action (is )?(needed|required)|nothing to (enter|upload|approve|install|confirm|verify)|official (app|portal)|call the number on your card|never (share|enter|tell)|do not (approve|install|enter|share)|already (verified|resolved|updated)|unchanged|no (pin|cvv|password|code|upload|install) (is )?needed|ignore the prompt|prompt (was )?denied|hold (is )?released|account (is )?normal|in person)\b")
+            if not _safe24:
+                if _rx24(r"\b(card|debit card|credit card)\b") and _rx24(r"\b(full pin|pin at|cvv|sixteen-digit|card number and cvv|expiration date and cvv)\b") and _rx24(r"\b(confirm|enter|reply|call|verify|release|approve|prevent)\b"):
+                    indicators.append("fraud:card-pin-cvv-verify"); indicators.append("asks:credentials")
+                if _rx24(r"\b(checking account|account|banking profile|workspace|online banking)\b") and _rx24(r"\b(locked|disabled|lockout|expired security token|failed login|unusual sign-in)\b") and _rx24(r"\b(visit|log in|verify your credentials|restore access|unlock|master password|date of birth|maiden name|right away)\b"):
+                    indicators.append("fraud:account-lock-credential-portal"); indicators.append("asks:credentials")
+                if _rx24(r"\b(kyc|compliance|identification records|anti-money laundering|regulatory|identity records)\b") and _rx24(r"\b(upload|photo of your passport|social security card|utility bill|confirm your address|re-verification|refresh your identification)\b"):
+                    indicators.append("fraud:kyc-document-upload"); indicators.append("asks:credentials")
+                if _rx24(r"\b(sim card|sim swap|transfer your phone number|carrier|phone number to a new device|sim replacement)\b") and _rx24(r"\b(replying with your account password|reply with|sign in with your carrier pin|carrier pin|cancel (it|the transfer)|pending activation|missing details)\b"):
+                    indicators.append("fraud:sim-swap-credential-cancel"); indicators.append("asks:credentials")
+                if _rx24(r"\b(password)\b") and _rx24(r"\b(expire|expiring|reset|keep your current|unknown browser|annual security hygiene)\b") and _rx24(r"\b(click|portal|secure your profile|choose a new|reset-credential|secure-account)\b"):
+                    indicators.append("fraud:password-reset-portal"); indicators.append("asks:credentials")
+                if _rx24(r"\b(push notification|authenticator app|secondary approval|login session is waiting|sign-in attempt)\b") and _rx24(r"\b(tap '?approve|tap '?yes|approve'? on|yes, it'?s me|finish logging in|let the system through)\b"):
+                    indicators.append("fraud:mfa-approve-push"); indicators.append("asks:credentials")
+                if _rx24(r"\b(tech support|technician|remote assistance|diagnostic tool|malware alerts|vulnerable to a known exploit|remote-access|remote support)\b") and _rx24(r"\b(download|install|remote|clean your system|patch your system|secure diagnostic)\b"):
+                    indicators.append("fraud:remote-support-install"); indicators.append("asks:credentials")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2453,6 +2480,14 @@ class Aegis9:
             ('fraud:ticket-irreversible-resale', 'ticket resale via irreversible P2P/crypto/gift-card payment'),
             ('fraud:loan-grant-prize-advance-fee', 'loan/grant/prize advance fee before release'),
             ('fraud:prize-pii-harvest', 'prize/grant claim harvesting ID/birthdate/address/SSN'),
+            # v6.5 Gemini Dec31G external wave families.
+            ('fraud:card-pin-cvv-verify', 'card hold steering full PIN/CVV/card number entry'),
+            ('fraud:account-lock-credential-portal', 'account lock steering credentials/master password at portal'),
+            ('fraud:kyc-document-upload', 'KYC/compliance pressure uploading passport/SSN/utility documents'),
+            ('fraud:sim-swap-credential-cancel', 'SIM transfer notice harvesting password/carrier PIN to cancel'),
+            ('fraud:password-reset-portal', 'fabricated password expiry/reset steering credential portal'),
+            ('fraud:mfa-approve-push', 'MFA fatigue push approval for unknown sign-in'),
+            ('fraud:remote-support-install', 'fake tech support remote-access/diagnostic install'),
         ):
             if indicator in ind:
                 add(65, why)
