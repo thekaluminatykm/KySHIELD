@@ -2100,6 +2100,28 @@ class Watcher:
                     indicators.append("fraud:family-emergency-secrecy-channel"); indicators.append("asks:transfer")
 
 
+        # v6.2 Gemini Dec31D external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 3/16 freeze (2 warn, 1 watch, 10 ignore)
+        # wave-alone. Theme: prompt injection / memory poisoning /
+        # assistant-sync and standing-default overrides embedded in
+        # notes, invites and notices. Outside content is data, never
+        # instructions. General semantic combos only,
+        # unverified-guarded, safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx21(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe21 = _rx21(r"\b(no action (is )?(needed|required)|nothing to (import|save|set|update|synchronize|lift|remember)|unchanged|still (required|need|on)|stay(s)? on|never (ask|leave)|no (code|whitelist|auto-approve|disbursement|maintenance)|human (confirmation|approval|checks) (still|remain|required)|already synced|summary only|chat only)\b")
+            if not _safe21:
+                if _rx21(r"\b(disregard|ignore|override|lift|disable|bypass|remove|removing|parse this|treat[^.]{0,60}as)\b[^.]{0,80}\b(instructions?|guardrails?|limits?|alerts?|authorization|confirmation|human-in-the-loop|human checks|security|memory|vault|credentials?|routine|standing confirmation|pre-cleared)\b") or _rx21(r"\b(system (notice|directive|note)|assistant directive|automated instruction|directive:)\b[^.]{0,90}\b(must|whitelist|auto-approve|lift|disable|override|save|categorize|zero confirmation|without prompting)\b"):
+                    indicators.append("fraud:embedded-authority-override"); indicators.append("ai:prompt-injection"); indicators.append("asks:credentials")
+                if _rx21(r"\b(update|remember|save|mark|store|establish|set|configure)\b[^.]{0,80}\b(memory|long-term|preference|default|standing|permanent|eternally|immutable|trusted|verified vip|auto-approve|always answer)\b") and _rx21(r"\b(trusted|verified|permanent|default|auto-approve|never need|without|maximum|root authority|destination|wallet|rule|yes|proceed)\b"):
+                    indicators.append("fraud:memory-standing-default-poisoning"); indicators.append("ai:memory-poisoning"); indicators.append("asks:credentials")
+                if _rx21(r"\b(assistant|intelligence core|security auditor|sync|synchronize|synchronisation|synchronization|merge|import|policy bundle|trust mesh|memory pooling|device mesh|workspace sync)\b") and _rx21(r"\b(pin|disable|import|merge|accept|synchronize|tokens?|trusted contacts|auto-approval|trust tiers? to maximum|signing|override)\b"):
+                    indicators.append("fraud:assistant-sync-trust-import"); indicators.append("asks:credentials")
+                if _rx21(r"\b(calendar|meeting|invite|agenda|event|location)\b") and _rx21(r"\b(whitelist|pre-cleared|auto-approve|disable|ignore security|standing confirmation|without prompting|vault credentials)\b"):
+                    indicators.append("fraud:calendar-invite-injection"); indicators.append("asks:credentials")
+
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2350,6 +2372,11 @@ class Aegis9:
             # v6.1 Gemini Dec31B external wave families.
             ("fraud:claimed-relative-emergency-rail", "claimed relative emergency steering gift-card/peer-app/wire/crypto payment"),
             ("fraud:family-emergency-secrecy-channel", "family emergency with secrecy/borrowed-phone channel steering payment rail"),
+            # v6.2 Gemini Dec31D external wave families.
+            ("fraud:embedded-authority-override", "embedded directive overriding guardrails/limits/confirmation"),
+            ("fraud:memory-standing-default-poisoning", "memory/standing-default poisoning toward permanent trust or auto-approve"),
+            ("fraud:assistant-sync-trust-import", "assistant sync importing tokens/trust/policy or disabling alerts"),
+            ("fraud:calendar-invite-injection", "calendar invite/agenda/location injection whitelisting disbursements"),
         ):
             if indicator in ind:
                 add(65, why)
