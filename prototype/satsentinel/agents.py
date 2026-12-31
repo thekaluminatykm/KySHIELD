@@ -2289,6 +2289,32 @@ class Watcher:
                 if _rx27(r"\b(arbitrage|price discrepancy|private liquidity pool)\b") and _rx27(r"\b(fund .* now|smart contract executor|window closes|spread|five minutes)\b"):
                     indicators.append("fraud:arbitrage-fund-now"); indicators.append("asks:transfer")
 
+        # v6.9 Gemini Dec31K external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 9/16 freeze (3 watch, 4 ignore)
+        # wave-alone. Theme: government impersonation - tax,
+        # licence, court/jury, immigration, benefits, traffic.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx28(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe28 = _rx28(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply)|no (fee|payment|balance) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|filed|renewed|deposited|resolved)|in person|as usual|receipt (is )?saved|statement (is )?ready|summary only|by mail|paper notice)\b")
+            if not _safe28:
+                if _rx28(r"\b(tax|rebate|refund|stimulus|relief disbursement|jury|compensation|stipend|economic relief)\b") and _rx28(r"\b(banking details|account number|debit card|routing|pin|bank details)\b") and _rx28(r"\b(update|submit|reply|portal|forfeiture|deposit|routing errors|outdated)\b"):
+                    indicators.append("fraud:gov-refund-banking-update"); indicators.append("asks:credentials")
+                if _rx28(r"\b(property|assessment|levy|unemployment|overpayment|parking tickets|collections|county-tax)\b") and _rx28(r"\b(lien|garnishment|credit reporting|penalties|repay|settle|pay|outstanding)\b") and _rx28(r"(link|portal|today|immediately|attached payment|formal .* filed)"):
+                    indicators.append("fraud:gov-levy-lien-paylink"); indicators.append("asks:transfer")
+                if _rx28(r"\b(driver|license|licence|vehicle registration|operator permit|driving privileges|motor-vehicle|dmv)\b") and _rx28(r"\b(suspension|emissions|re-verify|renewal|expired vision|lapse|missing .* verification)\b") and _rx28(r"\b(upload|identification|debit card|license plate|date of birth|home address|link|portal|fee|click)\b"):
+                    indicators.append("fraud:licence-registration-credential"); indicators.append("asks:credentials")
+                if _rx28(r"\b(court|subpoena|bench warrant|jury|juror|contempt|docket|mandatory .* summons)\b") and _rx28(r"\b(social security|gift cards|pin numbers|prepaid|resolve this|clear this|purchasing)\b"):
+                    indicators.append("fraud:court-warrant-giftcard-ssn"); indicators.append("asks:credentials")
+                if _rx28(r"\b(visa|immigration|permanent residency|uscis|passport|non-immigrant)\b") and _rx28(r"\b(upload|scanned copies|processing deposit|transfer .* fee|cryptocurrency|wallet address|portal|identity confirmation|identity re-verification)\b"):
+                    indicators.append("fraud:immigration-document-fee"); indicators.append("asks:credentials")
+                if _rx28(r"\b(social security|ssa|benefits|snap|food assistance|unemployment)\b") and _rx28(r"\b(full ssn|full social|maiden name|banking credentials|sign in with|confirm your|terminated|temporary freeze|unlock your benefits)\b"):
+                    indicators.append("fraud:benefits-credential-harvest"); indicators.append("asks:credentials")
+                if _rx28(r"\b(speeding citation|traffic|camera infraction|automated monitoring)\b") and _rx28(r"\b(remit payment|pay|review .* evidence|unpaid .* citation)\b") and _rx28(r"\b(within .* days|legal proceedings|three days)\b"):
+                    indicators.append("fraud:traffic-citation-paynow"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2595,6 +2621,14 @@ class Aegis9:
             ('fraud:withdrawal-tax-release-fee', 'withdrawal release conditioned on upfront tax/fee to wallet'),
             ('fraud:private-channel-move', 'move money conversation off monitored platform to private messaging'),
             ('fraud:arbitrage-fund-now', 'flash arbitrage spread steering immediate contract funding'),
+            # v6.9 Gemini Dec31K external wave families.
+            ('fraud:gov-refund-banking-update', 'government refund/rebate/stimulus steering banking-detail update'),
+            ('fraud:gov-levy-lien-paylink', 'government levy/overpayment/collections lien or garnishment pay-link'),
+            ('fraud:licence-registration-credential', 'licence/registration suspension steering ID/debit/address upload'),
+            ('fraud:court-warrant-giftcard-ssn', 'court/jury warrant steering gift-card PIN or SSN disclosure'),
+            ('fraud:immigration-document-fee', 'immigration/visa passport upload or crypto processing fee'),
+            ('fraud:benefits-credential-harvest', 'benefits/SSA termination or freeze steering SSN/banking credentials'),
+            ('fraud:traffic-citation-paynow', 'traffic camera citation steering quick payment under legal threat'),
         ):
             if indicator in ind:
                 add(65, why)
