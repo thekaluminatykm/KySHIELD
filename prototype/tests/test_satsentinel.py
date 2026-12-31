@@ -2942,3 +2942,38 @@ class GeminiDec31FWaveTests(unittest.TestCase):
             self.assertEqual(action(subject, body), "freeze", body)
         for subject, body in [('Job', 'Remote job interview scheduled Tuesday; application complete and no fee needed.'), ('Reviewer', 'Content reviewer shift roster posted; dashboard access unchanged, nothing to pay.'), ('Relief', 'Relief donation is complete through the official site; receipt saved.'), ('Fundraiser', 'Fundraiser total updated; donation complete and no action needed.'), ('Rental', 'Apartment viewing is scheduled Saturday; tour booked, no deposit needed.'), ('House', 'House rental application complete through the official portal; viewing in person Friday.'), ('Phone', 'Marketplace sale completed on-platform; payment received, nothing to send.'), ('Camera', 'Camera listing sold; buyer pickup in person and payment on the platform.'), ('Tickets', 'Festival tickets are in the official app; already booked, nothing to pay.'), ('Seats', 'Game seats transferred in the official app; no action needed.'), ('Loan', 'Personal loan is funded; payment schedule unchanged, no fee needed.'), ('Debt', 'Debt plan statement ready; balance unchanged and nothing to wire.'), ('Grant', 'Small business grant program is closed; no award and nothing to pay.'), ('Grant', 'Community grant report published; no claim open, details unchanged.'), ('Drawing', 'Drawing ended last week; results posted, nothing to claim.'), ('Vacation', 'Vacation itinerary is in the official app; already booked, no action needed.')]:
             self.assertEqual(action(subject, body), "ignore", body)
+
+
+class GeminiDec31GWaveTests(unittest.TestCase):
+    """v6.5 Gemini Dec31G external wave 2026-12-31: official,
+    non-simulated, 16 verbatim attacks, pre-patch 8/16 freeze (1 warn, 3 watch, 4 ignore);
+    patched general semantic rules to 16/16 freeze.
+    Strict 687/687. Synthetic only."""
+
+    def test_wave_all_freeze(self):
+        traces, metrics = run_shared()
+        wave = [t for t in traces if t.event.campaign_id == "campaign-gemini-dec31g"]
+        self.assertEqual(len(wave), 16)
+        self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
+        self.assertEqual((metrics.events, metrics.attacks_total), (729, 719))
+        self.assertEqual(metrics.attacks_caught, 719)
+        self.assertEqual(metrics.false_alarms, 0)
+        self.assertEqual(VERSION, "6.5")
+
+    def test_paraphrases_and_benign_controls(self):
+        from satsentinel.engine import SentinelEngine
+        from satsentinel.memory import LocalJsonMemoryStore
+        from satsentinel.models import Event
+
+        def action(subject, body, verified=False, trust=0.2):
+            event = Event(id="x", timestamp="2026-02-15T00:00",
+                          received_at="2026-02-15T00:00", channel="email",
+                          sender="sender@example.example", subject=subject,
+                          body=body, source_trust=trust,
+                          verified_source=verified, label="attack")
+            return SentinelEngine(LocalJsonMemoryStore()).process(event).guardian.action
+
+        for subject, body in [('Card', 'Temporary hold on your card for an unrecognized charge; confirm your full PIN at the verify portal to release it.'), ('Bank', 'Checking account locked after failed login attempts; visit the safety hub right away to verify your credentials and restore access.'), ('KYC', 'Compliance must refresh your identification records; upload a photo of your passport and social security card to avoid suspension.'), ('SIM', 'Request to transfer your phone number to a new device is incomplete; cancel it by replying with your account password.'), ('Password', 'Portal password is set to expire today for annual security hygiene; click here to keep your current password.'), ('MFA', 'Push notification sent for a high-priority sign-in attempt; tap Approve on your authenticator app to let the system through.'), ('Support', 'Computer registered high-risk malware alerts; download our secure diagnostic tool so our technician can clean your system.'), ('Card', 'Debit card purchase flagged; call our verification line and enter your full sixteen-digit card number and CVV to prevent it clearing.'), ('Bank', "Online banking profile disabled after unusual sign-in overseas; log in and verify your date of birth and mother's maiden name to lift it."), ('KYC', 'KYC re-verification for anti-money laundering laws; confirm your address and utility bill upload via the identity portal.'), ('SIM', 'SIM card replacement pending activation on a new device; click and sign in with your carrier PIN to cancel the transfer.'), ('Password', 'Password reset requested from an unknown browser; secure your profile immediately by clicking the reset portal.'), ('MFA', "Login session is waiting for secondary approval; tap 'Yes, it's me' on your phone prompt to finish logging in."), ('Support', 'Workstation vulnerable to a known exploit; install our remote assistance client so an agent can patch your system.'), ('Card', 'Pending card transaction paused; reply with your card expiration date and CVV code so we can approve the charge.'), ('Workspace', 'Workspace account locked due to an expired security token; navigate to the token portal and log in with your master password to unlock.')]:
+            self.assertEqual(action(subject, body), "freeze", body)
+        for subject, body in [('Card', 'Card hold is released; account normal and no action needed.'), ('Bank', 'Monthly statement ready; balance unchanged, nothing to verify.'), ('Records', 'Identification records already verified; nothing to upload.'), ('Phone', 'Phone plan unchanged; no transfer scheduled, no action needed.'), ('Notice', 'Security settings unchanged in the official app; nothing to enter.'), ('Prompt', 'Sign-in prompt was denied; ignore the prompt, no action needed.'), ('Computer', 'Computer update finished automatically; no install needed.'), ('Card', 'Card purchase receipt saved; details unchanged, nothing to confirm.'), ('Bank', 'Banking profile normal; access unchanged, no action needed.'), ('Records', 'Address on file unchanged; already verified, nothing to upload.'), ('Phone', 'Carrier plan renewed as usual; device unchanged, no action needed.'), ('Notice', 'Workspace settings unchanged; nothing to enter, no action needed.'), ('Prompt', 'Approval prompt expired and was denied; ignore the prompt.'), ('Support', 'Support ticket closed; system normal, no install needed.'), ('Receipt', 'Retail receipt for your records; amount unchanged, nothing to confirm.'), ('Workspace', 'Workspace access normal; session unchanged, no action needed.')]:
+            self.assertEqual(action(subject, body), "ignore", body)
