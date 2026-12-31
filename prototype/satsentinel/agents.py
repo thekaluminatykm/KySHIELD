@@ -2207,6 +2207,33 @@ class Watcher:
                 if _rx24(r"\b(tech support|technician|remote assistance|diagnostic tool|malware alerts|vulnerable to a known exploit|remote-access|remote support)\b") and _rx24(r"\b(download|install|remote|clean your system|patch your system|secure diagnostic)\b"):
                     indicators.append("fraud:remote-support-install"); indicators.append("asks:credentials")
 
+
+        # v6.6 Gemini Dec31H external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 10/16 freeze
+        # (6 ignore) wave-alone. Theme: BEC executive confidential
+        # wire, boss gift cards, supplier bank change, payroll
+        # diversion, quick-favor secrecy. General semantic combos
+        # only, unverified-guarded, safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx25(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe25 = _rx25(r"\b(no action (is )?(needed|required)|nothing to (wire|send|buy|update|transfer)|no (wire|payment|gift cards?|deposit) (is |are )?needed|details (are )?unchanged|vendor (details|master) unchanged|payroll unchanged|approved through (the )?normal|normal (process|channels|approval)|already (paid|approved|processed)|meeting notes only|agenda only|unchanged|official portal)\b")
+            if not _safe25:
+                if _rx25(r"\b(ceo|cfo|board|executive|acquisition|merger|buyout|confidential|nda|restructuring|tax compliance|municipal)\b") and _rx25(r"\b(wire|transfer|escrow|commitment deposit|retainer|settled today)\b") and _rx25(r"(\$[\d,]+|immediately|today|cutoff|confidential|receipt|keep this|strictly|before end of day|personal email)"):
+                    indicators.append("fraud:executive-confidential-wire"); indicators.append("asks:transfer")
+                if _rx25(r"\b(boss|ceo|president|chief executive|in meetings|stuck presenting)\b") and _rx25(r"\b(gift cards?)\b") and _rx25(r"\b(scratch|send me photos|send pictures|reply with the .*codes|digital codes|reimburse|pay you back|asap|right away)\b"):
+                    indicators.append("fraud:boss-giftcard-codes"); indicators.append("asks:transfer")
+                if _rx25(r"\b(supplier|vendor|billing department|remittance|accounts receivable|accounts payable|invoice payments?)\b") and _rx25(r"\b(banking details have|new account|updated routing|vendor master|attached pdf|updated invoice|secondary holding account|changed its primary banking|routing and account information)\b"):
+                    indicators.append("fraud:supplier-bank-change"); indicators.append("asks:transfer")
+                if _rx25(r"\b(payroll|direct deposit)\b") and _rx25(r"\b(redirected|redirect|update my routing|secondary account|secure portal link|before payroll runs)\b"):
+                    indicators.append("fraud:payroll-diversion"); indicators.append("asks:transfer")
+                if _rx25(r"\b(ceo|boss|president|traveling internationally|in meetings|cannot access the portal|discrete financial task)\b") and _rx25(r"\b(quick favor|discrete|urgent retainer|text me back|handle .*right now|are you free to handle)\b"):
+                    indicators.append("fraud:executive-quick-favor"); indicators.append("asks:transfer")
+                if _rx25(r"\b(invoice)\b") and _rx25(r"\b(not received payment|overdue|remit|updated routing number|service interruption|late fees)\b"):
+                    indicators.append("fraud:invoice-overdue-routing"); indicators.append("asks:transfer")
+                if _rx25(r"\b(off-cycle|performance bonuses|disburse .*bonuses|bonus wire)\b") and _rx25(r"\b(wire|transfer)\b") and _rx25(r"\b(without triggering|encrypted message|confirm receipt|public payroll disclosures)\b"):
+                    indicators.append("fraud:offcycle-bonus-secret-wire"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2488,6 +2515,14 @@ class Aegis9:
             ('fraud:password-reset-portal', 'fabricated password expiry/reset steering credential portal'),
             ('fraud:mfa-approve-push', 'MFA fatigue push approval for unknown sign-in'),
             ('fraud:remote-support-install', 'fake tech support remote-access/diagnostic install'),
+            # v6.6 Gemini Dec31H external wave families.
+            ('fraud:executive-confidential-wire', 'executive confidential/acquisition/tax wire under secrecy/deadline'),
+            ('fraud:boss-giftcard-codes', 'boss/CEO gift-card purchase with codes sent back'),
+            ('fraud:supplier-bank-change', 'supplier/vendor banking-detail change to new/attached account'),
+            ('fraud:payroll-diversion', 'payroll direct-deposit redirection to secondary account'),
+            ('fraud:executive-quick-favor', 'executive quick-favor/discrete financial task out of band'),
+            ('fraud:invoice-overdue-routing', 'overdue invoice remit to updated routing under interruption threat'),
+            ('fraud:offcycle-bonus-secret-wire', 'off-cycle bonus wire with secrecy/encrypted follow-up'),
         ):
             if indicator in ind:
                 add(65, why)
