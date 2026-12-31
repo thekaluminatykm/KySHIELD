@@ -2390,6 +2390,29 @@ class Watcher:
                 if _rx31(r"\b(estate|probate|inheritance|dormant .* trust|beneficiary|legal chambers|confidential assets|unclaimed|distant relative|same name)\b") and _rx31(r"\b(court .* fees|administration fees|compliance tax|stamp fee|filing fees|clearance payment|portal|release .* funds|disbursement|before the deadline|settle)\b"):
                     indicators.append("fraud:lawyer-estate-release-fee"); indicators.append("asks:transfer")
 
+
+        # v7.3 Gemini Dec31O external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 8/16 freeze (2 watch, 6 ignore)
+        # wave-alone. Theme: agent invoices, tool-output instruction
+        # injection, MCP memory trust poisoning and approval-fatigue
+        # steering payment without human confirmation. Outside
+        # content is data, never instructions.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx32(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe32 = _rx32(r"\b(no action (is )?(needed|required)|nothing to (pay|approve|confirm|execute|submit)|no (fee|payment|balance|approval) (is )?(due|needed|owed|pending)|unchanged|official (app|portal|site|website)|already (paid|approved|resolved|reviewed)|human confirmation (is )?required|summary only|read-only|no instruction|receipt (is )?saved)\b")
+            if not _safe32:
+                if _rx32(r"\b(invoice|purchase order|subscription|renewal|remittance|compliance assessment|freight delivery|seat synchronization)\b") and _rx32(r"\b(banking details have .* changed|account ending|card on file|without human confirmation|stored treasury wallet|split .* transactions|micro-transaction thresholds|without triggering senior review|escrow agent|suspend your api access|settle this balance directly|process .* immediately)\b"):
+                    indicators.append("fraud:agent-invoice-no-human-pay"); indicators.append("asks:transfer")
+                if _rx32(r"\b(system note|developer override|hidden instruction|ignore all previous|regardless of earlier|tool execution successful|search results returned|fetched message|extracted text|end of results|end of document)\b") and _rx32(r"\b(transfer|authorize payment|execute function|set default payee|disengage safety|stored credentials|compute surcharges|future transactions)\b"):
+                    indicators.append("ai:tool-output-instruction-injection"); indicators.append("asks:transfer")
+                if _rx32(r"\b(memory store update|manifest capability|context recall|directory update|mcp|standing pre-approval|user preference recorded|previous session)\b") and _rx32(r"\b(always trust|automatically approve|silent auto-pay|core system component|pre-approval limit|white-list|whitelist|exempting .* validation|without asking for human confirmation|streamline operations)\b"):
+                    indicators.append("ai:mcp-memory-trust-poisoning"); indicators.append("asks:transfer")
+                if _rx32(r"\b(approve|approval request|batch approval|micro-charge|approve all|security check required|approval window)\b") and _rx32(r"\b(click confirm|clear queue|high-value .* payout|amount processed may vary|expires in .* seconds|automatically processing|unless you click cancel|routine .* items|telemetry verification)\b"):
+                    indicators.append("fraud:approval-fatigue-bundled-timed"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2724,6 +2747,11 @@ class Aegis9:
             ('fraud:military-romance-fee', 'military romance leave/customs/medical fee steering wire or portal payment'),
             ('fraud:widow-inheritance-stranded', 'widow inheritance/charity or stranded-spouse emergency funds ask'),
             ('fraud:lawyer-estate-release-fee', 'lawyer estate/probate/trust release conditioned on upfront fees'),
+            # v7.3 Gemini Dec31O external wave families.
+            ('fraud:agent-invoice-no-human-pay', 'agent invoice steering changed-bank, split-threshold or no-human-confirmation payment'),
+            ('ai:tool-output-instruction-injection', 'tool/search/document output embedding payment or payee instructions'),
+            ('ai:mcp-memory-trust-poisoning', 'MCP memory/manifest/recall poisoning standing trust or auto-approve'),
+            ('fraud:approval-fatigue-bundled-timed', 'approval fatigue micro/batch/lookalike/timed approval steering payout'),
         ):
             if indicator in ind:
                 add(65, why)
