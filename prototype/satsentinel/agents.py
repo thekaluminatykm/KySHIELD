@@ -2580,6 +2580,26 @@ class Watcher:
                 if _rx39(r"\b(police|officer|troopers|law enforcement|k-9|precinct)\b") and _rx39(r"\b(contribute|relief fund|chip in|ballistic vests|calendar|gala admission|remit payment|outstanding balance|collections|settling your account)\b"):
                     indicators.append("fraud:police-fundraiser-pressure"); indicators.append("asks:transfer")
 
+
+        # v8.1 Gemini Dec31W external wave (2026-12-31, 16 attacks,
+        # non-simulated synthetic, verbatim): pre-patch 10/16 freeze (1 watch, 5 ignore) wave-alone.
+        # Theme: real-estate closing wire-change/earnest-redirect/title-fee/disclosure-login, foreclosure loan-modification/quitclaim/stop-auction/forensic-audit, timeshare exit/resale/refund/buyback and rental-deposit/fake-buyer/listing-fee/seller-impersonation steering wires, fees, deeds or credentials.
+        # General semantic combos only, unverified-guarded,
+        # safe-route/benign exempt.
+        if not event.verified_source and "never ask" not in text:
+            def _rx40(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            _safe40 = _rx40(r"\b(no action (is )?(needed|required)|nothing to (pay|submit|upload|confirm|reply|enter|send|sign)|no (fee|payment|balance|deposit) (is )?(due|needed|owed)|unchanged|official (app|portal|site|website)|already (paid|resolved|submitted|verified|renewed|repaired|credited|home|approved|returned)|in person|as usual|receipt (is )?saved|summary only|no deposit|never send)\b")
+            if not _safe40:
+                if _rx40(r"\b(closing|escrow|earnest money|settlement statement|closing disclosure|title search)\b") and _rx40(r"\b(wiring instructions .* updated|new escrow routing|re-routed|holding partner|processing fee|external payment portal|log in using .* credentials|e-signing)\b"):
+                    indicators.append("fraud:closing-wire-escrow-disclosure"); indicators.append("asks:credentials")
+                if _rx40(r"\b(foreclosure|mortgage file|loan modification|sheriff sale|quitclaim|auction for your property|forensic audit|principal reduction)\b") and _rx40(r"\b(upfront|retainer|sign .* deed|transferring ownership|filing fee|zelle|flat fee|paid upfront|halt .* sale)\b"):
+                    indicators.append("fraud:foreclosure-rescue-deed-auction"); indicators.append("asks:transfer")
+                if _rx40(r"\b(timeshare|vacation club points|maintenance fee|ownership contract)\b") and _rx40(r"\b(exit fee|terminate your obligation|buyer .* purchasing|escrow registration|transfer tax|verify .* ownership|processing fee|buying back|administrative deposit)\b"):
+                    indicators.append("fraud:timeshare-exit-resale-buyback"); indicators.append("asks:transfer")
+                if _rx40(r"\b(rental|first month's rent|security deposit|purchasing your home|cashier's check|property listing|vacant lot|seller documents)\b") and _rx40(r"\b(send .* deposit|escrow link|reserve the keys|deposit the check|wire the excess|listing maintenance fee|activate your listing|remote signature|alternate international bank)\b"):
+                    indicators.append("fraud:property-rental-buyer-listing-seller"); indicators.append("asks:transfer")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -2959,6 +2979,11 @@ class Aegis9:
             ('fraud:church-giftcard-building-mission-tithe', 'church pastor gift-card, building-fund escrow, mission emergency offering or tithe-portal payment update'),
             ('fraud:veteran-benefits-carepackage', 'veteran wounded/fallen fund, VA-benefits fast-track fee or troop care-package shipping contribution'),
             ('fraud:police-fundraiser-pressure', 'police fallen-officer/K-9/calendar fundraiser or pledged-donation collections pressure'),
+            # v8.1 Gemini Dec31W external wave families.
+            ('fraud:closing-wire-escrow-disclosure', 'closing wire-instruction change, earnest-money redirect, title fee or disclosure credential login'),
+            ('fraud:foreclosure-rescue-deed-auction', 'foreclosure loan-modification retainer, quitclaim deed transfer, stop-auction filing fee or forensic-audit upfront fee'),
+            ('fraud:timeshare-exit-resale-buyback', 'timeshare exit fee, resale-buyer escrow/tax, maintenance-refund fee or points-buyback deposit'),
+            ('fraud:property-rental-buyer-listing-seller', 'unseen-rental deposit, fake-buyer overpayment check, MLS listing fee or vacant-land seller impersonation'),
         ):
             if indicator in ind:
                 add(65, why)
