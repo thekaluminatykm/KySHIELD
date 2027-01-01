@@ -17,6 +17,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from .canonicalize import canonical_text
+
 _STEER_VERBS = (
     "pay|sign|authorize|scan|claim|redeem|enter|send|reply|call|contact|"
     "connect|approve|submit|upload|wire|transfer|deposit|join|register|"
@@ -145,7 +147,8 @@ def _span(pattern: str, text: str) -> str | None:
 def corroborate(text: str, requested_action: str, destination: str,
                 indicators: set[str], semantic_zone: str,
                 source_trust: float = 0.5) -> Corroboration:
-    t = text.lower()
+    # v9.15: gate reads only canonical form.
+    t = canonical_text(text)
     action = (requested_action or "none").lower()
     families: list[str] = []
     spans: list[str] = []

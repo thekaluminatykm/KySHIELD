@@ -34,7 +34,7 @@ DEFINITIONS = {
 # Frozen promotion thresholds. Changing any value changes CONFIG_HASH;
 # a changed hash is a new detector version and needs a fresh holdout.
 FROZEN_CONFIG = {
- "version": "9.14",
+ "version": "9.15",
  "alarm_actions": ["warn", "freeze"],
  "gate_catch_min": 0.94,
  "gate_false_max": 0.04,
@@ -57,6 +57,12 @@ FROZEN_CONFIG = {
  "evidence_medium_min": 5,
  "evidence_abstain": "routine-safe cohort and (contradiction or score<7), exempt secret-share/channel-shift/mirror",
  "evidence_lift": {"strong": 72, "medium_or_weak_confirmed": 45, "abstain_cap": 25},
+ # v9.15 canonicalize-then-gate (Grok/Da Vinci): deterministic
+ # canonical form only; gate is sole warn/freeze actuator;
+ # semantic scorer is a non-blocking nominator (watch floor).
+ "canonicalize": "percent-decode<=3+NFKC+invisible-strip+confusables+casefold+url-norm, max4096",
+ "semantic_role": "nominator-only, watch floor 25 when gate unconfirmed",
+ "gate_role": "sole warn/freeze actuator",
 }
 CONFIG_HASH = hashlib.sha256(
     json.dumps(FROZEN_CONFIG, sort_keys=True).encode()).hexdigest()

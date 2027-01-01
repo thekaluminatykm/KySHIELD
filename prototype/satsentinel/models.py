@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from .canonicalize import canonical_text
+
 
 @dataclass(frozen=True)
 class Event:
@@ -34,7 +36,12 @@ class Event:
 
     @property
     def text(self) -> str:
-        return f"{self.sender} {self.subject} {self.body} {self.requested_action} {self.destination}".lower().replace("\u2019", "'").replace("\u2018", "'")
+        # v9.15 canonicalize-then-gate: every decision reads only the
+        # deterministic canonical form (percent-decode, NFKC,
+        # confusables, invisible/bidi strip, case-fold, URL norm).
+        return canonical_text(
+            f"{self.sender} {self.subject} {self.body} "
+            f"{self.requested_action} {self.destination}")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

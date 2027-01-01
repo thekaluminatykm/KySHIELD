@@ -1,3 +1,53 @@
+## v9.15 — Canonicalize-then-gate (Grok/Da Vinci) + fresh untouched 600/600 (2027-01-01)
+
+Ky order: implement the Grok Build / Da Vinci canonicalize-gate
+design step by step, no semantic-recall patch loop. Decisive frozen
+test first on the v9.14 fresh set h (435/600 caught, 25/600 false,
+reproduced exactly): logging semantic score vs misses/false, ANY
+semantic threshold drop from 0.55 adds >100 false alarms (discrete
+scores; at 0.50, +105 FP for 93/165 misses) -- threshold-lowering /
+semantic widening is dead, as Grok predicted. 81/165 misses were
+already semantic-nominated (review/block) but gate-suppressed or
+abstained; 124/165 misses were safe-state suppressed.
+
+Architecture shipped: deterministic canonicalization before every
+decision (`canonicalize.py`: percent-decode to fixed point max 3 +
+NFKC, zero-width/bidi strip, pinned homoglyph/confusable table,
+case-fold, control removal, URL structural normalization, 4096-char
+gate; idempotent, unit-tested). The corroborator/evidence gate is
+the sole warn/freeze actuator; the semantic scorer is demoted to a
+non-blocking nominator (watch floor only when the gate does not
+confirm -- nomination alone never alarms). No new keyword families,
+no post-cold patch.
+
+Dev (pooled 875 attack / 1800 benign, thresholds unchanged):
+v9.14 847/875 caught, 37/1800 false -> v9.15 **846/875 caught
+(96.7%), 37/1800 false (2.1%)**, then frozen (FROZEN_CONFIG v9.15).
+Set h regression: 424/600 caught, 24/600 false (semantic demotion
+costs 11 catches, saves 1 false there -- disclosed). Scenario
+shared-memory regression unchanged **2307/2309 caught, 0 false**.
+
+Fresh untouched scrubbed real-pattern set i (Gemini, 12 slices
+x50/50, .example only, 272 scrubs, 0 duplicate bodies vs prior,
+excluded from strict tally, preset gate >=94% caught / <=4% false
+declared before scoring, trust 0.5, empty memory; generation
+prompt disclosed that a few attacks may use obfuscation): cold
+**375/600 caught (62.5%, CI 58.6-66.3%), 27/600 false (4.5%, CI
+3.1-6.5%) -- gate FAILED both sides**. Slice catch 17-45/50
+(whatsapp-pigbutchering 17/50 weakest, seed-phrase-nft 45/50);
+false concentrated seed-phrase-nft 9/50, qr-trap 7/50. Honest
+read: canonicalize+gate-actuator is the right shape (obfuscation
+now reaches the gate; semantic cannot alarm alone) but fresh-style
+catch keeps falling across generator styles -- the gate's
+confirmation invariants, tuned on earlier styles, do not transfer.
+That is a detector-coverage problem, not a threshold problem, and
+same-set patching would only re-prove memorization. No post-cold
+patch done. Strict tally unchanged **2277/2277 non-simulated
+synthetic** (2309/2309 incl. 32 simulated). Shadow/supervised
+only; no consented real-traffic corpus yet. Next proof: gate
+invariant coverage designed on dev + consented real-traffic
+shadow, then another fresh untouched holdout. No submit/video.
+
 ## v9.14 — Evidence-quality gate + abstain (Grok/Da Vinci fix) + fresh untouched 600/600 x2 (2027-01-01)
 
 Ky order: stop the patch loop, implement the Grok Build / Da Vinci

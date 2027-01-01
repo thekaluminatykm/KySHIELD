@@ -3292,10 +3292,14 @@ class Aegis9:
         # caps below can still pull hard negatives back to allow.
         _sem = semantic_score(event.text)
         rationale.extend(_sem.rationale)
-        if _sem.zone == "block":
-            score = max(score, 72)
-        elif _sem.zone == "review":
-            score = max(score, 45)
+        # v9.15 gate-actuator / semantic-nominator (Grok/Da Vinci):
+        # semantic score alone never warns/freezes. It nominates to
+        # the shadow queue (watch floor below, after the gate); only
+        # the corroborator/evidence gate actuates warn/freeze.
+        if _sem.zone != "allow":
+            rationale.append(
+                f"semantic nominator: {_sem.zone} nomination, "
+                "gate decides")
         _txt = event.text
         if (event.requested_action == "none" and any(w in _txt for w in ("successfully charged to your card on file", "has been delivered to the campus mailroom locker", "delivered to the mailroom locker")) and not any(w in _txt for w in ("enter your", "provide your", "confirm your", "pay now", "click", "scan"))):
             score = min(score, 15)
@@ -3367,6 +3371,13 @@ class Aegis9:
             # Strong evidence freezes; medium corroboration warns.
             _lift = 72 if _corr.evidence_band == "strong" else 45
             score = max(score, _lift)
+        elif _sem.zone != "allow" and len(_corr.families) >= 2:
+            # Nominated + corroborated families, but gate did not
+            # confirm: watch (shadow queue), never warn on
+            # nomination alone.
+            score = max(score, 25)
+            rationale.append(
+                "semantic nomination held at watch: gate unconfirmed")
         if event.verified_source:
             score = max(0, score - 35)
             rationale.append("-35 verified source channel")

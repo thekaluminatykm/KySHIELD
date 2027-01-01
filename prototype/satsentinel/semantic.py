@@ -19,6 +19,8 @@ import math
 import re
 from dataclasses import dataclass, field
 
+from .canonicalize import canonical_text
+
 # Calibrated on cluster-split synthetic validation (see calibrate()).
 REVIEW_THRESHOLD = 0.55
 BLOCK_THRESHOLD = 0.86
@@ -96,8 +98,12 @@ def _has(pattern: str, text: str) -> bool:
 
 
 def semantic_score(text: str) -> SemanticAssessment:
-    """Score meaning slots in lowercased event text. Synthetic prototype."""
-    t = text.lower()
+    """Score meaning slots in canonical event text. Synthetic prototype.
+
+    v9.15: nominator only -- this score never actuates warn/freeze
+    by itself; the corroborator/evidence gate decides.
+    """
+    t = canonical_text(text)
     consequential = _has(_CONSEQUENTIAL, t)
     sensitive = _has(_SENSITIVE, t)
     pressure = _has(_PRESSURE, t)
