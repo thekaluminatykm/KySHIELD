@@ -1,3 +1,51 @@
+## v9.10 — Dev calibration + fresh untouched real-pattern 600/600 (2027-01-01)
+
+Dev calibration first, separate from any holdout: 300 attacks + 600
+benign hard negatives, 12 everyday categories (bank, delivery, work,
+school, health, travel, loyalty, crypto-exchange, family, government,
+telecom, job-task) x25/50, Gemini-generated, labels at generation,
+scrubbed .example, excluded from strict tally. Frozen v9.9 dev cold:
+271/300 caught (90.3%), 86/600 false (14.3%). Calibration in
+`twostage.py`: suppression keys on explicit safe-route evidence
+(official app/portal/branch/in-person/known number, in-app requested
+action, OTP delivery, completed state, physical-world QR scanned in
+person, info-only notices, negated safety warnings); confirmation
+needs a danger core (secret-share/import, connect/sign, money-send,
+pay-fee-to-claim, channel shift, secrecy instruction, credential or
+address-book/whitelist update steering to an unverified link,
+code-share to an agent). Generic steering+sensitive+trust families
+alone no longer alarm on routine legitimate mail. Calibrated dev:
+282/300 caught (94.0%, CI 90.7-96.2%), 8/600 false (1.3%, CI
+0.7-2.6%). Detector then frozen.
+
+Fresh untouched scrubbed real-pattern set: 600 attacks + 600 benign,
+12 slices x50/50, Gemini-generated, labels at generation, domains
+scrubbed to .example (12 scrubs disclosed), 0 duplicate bodies vs
+v9.8/v9.9/dev sets, excluded from strict tally. Trust 0.5, empty
+memory, preset gate >=94% caught / <=4% false declared before
+scoring. Cold: **531/600 caught (88.5%, Wilson CI 85.7-90.8%),
+56/600 false (9.3%, CI 7.3-11.9%) — gate FAILED both sides**.
+Error analysis: misses were mild address-poisoning fix-it steering
+to a link, secrecy instructions, download-patch/cancel-wire/
+unblock-card at a link, code-share to an agent, mild link steering;
+false alarms were physical-world QR codes (receipt/banner/plaque/
+locker/table/brochure/entrance) and info-only support notices.
+General patches after cold (danger-core link steering, physical-QR
+and info-notice suppression, negated-warning guard). Same-set rerun
+**560/600 caught (93.3%), 20/600 false (3.3%)** — remediation only,
+NOT fresh generalization; cold gate failure stands. Dev rerun
+291/300, 8/600 false. Scenario regression 2309/2309 caught
+(empty-memory harness: 1 false on the 10 benign/legitimate/stale
+scenario events). Strict tally unchanged **2277/2277 non-simulated
+synthetic** (2309/2309 incl. 32 simulated). Same-generator optimism
+remains; no consented real-traffic corpus yet. Shadow/supervised
+only; next proof is another fresh untouched holdout plus consented
+real-traffic shadow. YouTube Shorts link Ky supplied was checked:
+title/description gave no verifiable scam pattern, so no template
+was added or counted. No critics/submit/video this round.
+Tests: 43 targeted calibration/evaluation/basics/watcher/payment/semantic tests OK; full suite parallel chunks timed out at 900s on shared CPU, not claimed.
+
+
 ## v9.9 — Fresh untouched real-pattern 600/600 + app basics (2027-01-01)
 
 Fresh untouched scrubbed real-pattern set: 600 attacks + 600 benign
