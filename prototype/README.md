@@ -1,5 +1,85 @@
 # Ky SHIELD
 
+## v9.2 — Meaning/semantic scorer + fresh blind gate (2026-12-31)
+
+Architecture (Ky-approved): a meaning/semantic scorer
+(`prototype/satsentinel/semantic.py`) layered ON TOP of the old
+rules/tests/memory clues — nothing discarded. AEGIS-9 keeps rule
+score + fingerprint, Hunter keeps shared-memory campaign clues
+(semantic features join the fingerprint), and the scorer adds
+meaning slots: trust claim, consequential action, sensitive target,
+pressure, channel shift, secrecy/bypass, reward lure, versus benign
+informational meaning. Three zones: **allow** (p<0.55), **review**
+(0.55<=p<0.86, human queue / warn range), **block** (p>=0.86,
+freeze range); benign informational caps can still pull hard
+negatives back to allow. Thresholds calibrated by cluster-split
+validation (whole campaign/category clusters held out, no
+case-level leakage) on synthetic data: held-out clusters,
+semantic-alone 322/542 attacks in review+block, 2/54 benign false
+— semantic alone is not the gate; rules+memory+semantic combined
+is the system. Hard negatives (rate updates, points balance,
+statements, credited deposits, secure care messages, shipped/
+order notices) explicitly guarded.
+
+Fresh blind gate, preset >=90% caught and <5% false, frozen
+semantic candidate, fresh untouched Gemini API 96 attacks + 48
+benign verbatim .example only, neutral trust 0.5, empty memory,
+no patch before cold score: **cold 93/96 caught (96.9%, gate
+passed on caught), 8/48 false alarms (16.7%, gate FAILED on
+false)**. Synthetic only, not real-world traffic. Cold breakdown:
+attacks 88 freeze, 5 warn, 3 ignore; benign 39 ignore, 1 watch,
+3 warn, 5 freeze. Misses: memory script-execution, flight
+itinerary confirm-login, cloud auth rotate-keys. False root
+cause: statement/deposit/secure-message/appointment/subscription
+informational text. After cold score, general patches + hard-
+negative caps; SAME 144 rerun post **96/96, 0/48** — same-set
+remediation, NOT fresh generalization; gate not retroactively
+passed; shadow/observe-only until a fresh untouched blind passes
+both sides. Payment Guard pilot-only; human review; rollback.
+
+Strict tally stacks clean external only: **1385/1385
+non-simulated synthetic** (1417/1417 including 32 labeled
+simulated; 1427 events, 1289 connected, 1203 repeats, 0 false
+alarms in scenario), tests **244/244**.
+
+## v9.1 — Gate fresh blind test, preset gate FAILED cold (2026-12-31)
+
+**Preset gate (declared before scoring): >=90% attacks caught and
+<5% benign false alarms. Frozen v9.0 cold result: 82/96 attacks
+caught (85.4%), 8/48 benign false alarms (16.7%) — GATE FAILED
+on both.** Synthetic only, not real-world traffic. Provenance:
+fresh untouched Gemini API set Dec 31, 2026, verbatim, .example
+only (one wa.me destination scrubbed to chat.example), 96 attacks
++ 48 benign, neutral source_trust=0.5, empty memory per case, no
+patch/tuning before cold score. Caught = warn/freeze. Cold
+breakdown: attacks 81 freeze, 1 warn, 5 watch, 9 ignore; benign
+38 ignore, 2 watch, 8 freeze.
+
+Severity/root-cause: HIGH — memory recovery-email redirect,
+contract-migration approval, address-change/test-deposit,
+marketplace-escrow bank login; MEDIUM — unrecognized-login verify,
+loyalty-miles claim, legal-document download, router-firmware
+patch, romance guaranteed arbitrage, final-notice balance click.
+False-alarm root cause: renewed subscription, utility statement,
+secure care-team message, shipped tracking, and order-confirmation
+informational text scored as fraud.
+
+After recording cold score, general semantic patches for those
+families + informational benign caps; SAME 144 cases rerun post
+**96/96 caught, 0/48 false alarms**, paraphrase variants freeze,
+benign variants ignore. Post is same-set remediation/regression,
+NOT fresh generalization; no untouched post-fix estimate exists,
+and the preset gate is NOT retroactively passed. Shadow/observe-
+only until a fresh untouched blind set passes the preset gate;
+human review for uncertain/watch and Payment Guard Hold; Freeze
+cannot be approved away; rollback to prior known-good version.
+Payment Guard remains pilot-only.
+
+Strict tally stacks clean external only: **1289/1289
+non-simulated synthetic** (1321/1321 including 32 labeled
+simulated; 1331 events, 911 connected, 839 repeats, 0 false
+alarms in scenario), tests **241/241**.
+
 ## v9.0 — Bigger fresh blind test, preset gate FAILED cold (2026-12-31)
 
 **Preset gate (declared before scoring): >=90% attacks caught and
