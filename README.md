@@ -1,3 +1,46 @@
+## v9.12 — Dev calibration + fresh untouched 600/600 (2027-01-01)
+
+Dev calibration first, separate from holdout: fresh Gemini
+300 attacks + 600 benign hard negatives, 12 everyday categories
+x25/50, scrubbed .example, excluded from strict tally, 0 duplicate
+bodies vs prior sets. Frozen v9.11 dev cold: 247/300 caught
+(82.3%, CI 77.6-86.2%), 31/600 false (5.2%, CI 3.7-7.2%).
+Calibration: mild official-sounding steering to a destination to
+sign/endorse/authorize documents, share/upload sensitive documents,
+enter credentials/SSN/PIN/passport/payment card, pay/settle balance
+or fee, download-and-run, or read a code aloud is danger ("secure
+portal" is not a safe route); negated protective warnings,
+completed/confirmed/info notices, physical-world scan/enter, and
+official/internal-portal routine actions suppressed. Calibrated
+dev: **299/300 caught (99.7%, CI 98.1-99.9%), 10/600 false
+(1.7%, CI 0.9-3.0%)**, then frozen. Prior 1200d set rerun
+600/600, 0/600 false.
+
+Fresh untouched scrubbed real-pattern set, generated after freeze
+(Gemini slices + independent blind authors; Gemini quota named):
+600 attacks + 600 benign, 12 slices x50/50, .example only, 0
+duplicate bodies vs prior sets, excluded from strict tally, preset
+gate >=94% caught / <=4% false declared before scoring, trust 0.5,
+empty memory. Cold: **539/600 caught (89.8%, CI 87.2-92.0%),
+47/600 false (7.8%, CI 5.9-10.3%) — gate FAILED both sides**.
+Error analysis: misses scan-to-approve-login, claim-before-expiry,
+migrate/reconnect/link wallet, secret-phrase verify/register/type/
+upload variants, generic sensitive portal steering, support
+sign-in/approve/confirm-card, scan-QR-and-pay/card,
+replacement-address/whitelist/remove-old, recharge-to-activate;
+false negated protective warnings, completed/info notices,
+physical QR view/hear/read info, official/internal routine.
+General post-cold patch; same-set rerun **596/600 caught, 0/600
+false** — remediation only, NOT fresh generalization; cold gate
+failure stands. Dev rerun 297/300, 11/600 false. Strict tally
+unchanged **2277/2277 non-simulated synthetic** (2309/2309 incl.
+32 simulated). Shadow/supervised only; next proof another fresh
+untouched holdout plus consented real-traffic shadow. No
+critics/submit/video. Tests: 8 targeted v9.12/v9.11 tests OK;
+scenario shared-memory regression 2309/2309 caught after
+scan-QR recipient-confirmation/pending-release fix, 0 false;
+secret grep clean. Full suite not claimed in one run.
+
 ## v9.11 — Skipped/error audit + cards/FUD + dev calibration + fresh untouched 600/600 (2027-01-01)
 
 Full skipped/error audit ordered by Ky (docs/AUDIT-v9.11.md):

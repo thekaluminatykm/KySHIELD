@@ -654,7 +654,7 @@ class V39FeatureTests(unittest.TestCase):
     Synthetic demo data only; strict tally unchanged (335/335 non-simulated)."""
 
     def test_version_and_skills(self):
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.unsend-intent-bound-signing",
                          "citadel.mirage-honeypot-decoy",
@@ -749,7 +749,7 @@ class V40FeatureTests(unittest.TestCase):
     only; strict tally unchanged (335/335 non-simulated)."""
 
     def test_version_and_skills(self):
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.calm-state-slow-loosening",
                          "citadel.duress-pin-signature",
@@ -921,7 +921,7 @@ class V41AdversarialTests(unittest.TestCase):
     red-team tally (335/335 non-simulated synthetic)."""
 
     def test_version_and_new_skills(self):
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"vault.forbidden-combination-tripwire",
                          "citadel.visible-memory-clear-guard",
@@ -1190,7 +1190,7 @@ class V42Round3Tests(unittest.TestCase):
     internal tests do NOT change the strict tally (335/335)."""
 
     def test_version_and_new_skills(self):
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"citadel.tactic-memory", "citadel.bypass-alarm",
                          "vault.calm-expiry-split", "anvil.story-ledger",
@@ -1536,7 +1536,7 @@ class V43AndiExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_plain_wording_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1582,7 +1582,7 @@ class V44DeepInfraExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1634,7 +1634,7 @@ class V45VeniceExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1694,7 +1694,7 @@ class V46ClaudeExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1758,7 +1758,7 @@ class V47GeminiExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1811,7 +1811,7 @@ class V48DeepSeekExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -1860,7 +1860,7 @@ class Round4V49Tests(unittest.TestCase):
     No new external wave; tally unchanged."""
 
     def test_version_v49(self):
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
         ids = {s.id for s in SKILL_REGISTRY}
         self.assertTrue({"anvil.bounded-unsend-receipt",
                          "citadel.clean-room-replay",
@@ -2217,7 +2217,7 @@ class V50AndiDec29ExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2278,7 +2278,7 @@ class V51VeniceDec29ExternalWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2347,7 +2347,7 @@ class ClaudeDec29WaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2417,7 +2417,7 @@ class DeepSeekDec29WaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2485,7 +2485,7 @@ class DuckDec30WaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2521,7 +2521,7 @@ class AndiDec30WaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2557,7 +2557,7 @@ class GeminiDec30WaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2609,7 +2609,7 @@ class VeniceDec30bWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2679,7 +2679,7 @@ class ChatGPTDec30WaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2748,7 +2748,7 @@ class DeepInfraDec31WaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2783,7 +2783,7 @@ class GeminiDec31AWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2818,7 +2818,7 @@ class GeminiDec31BWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2853,7 +2853,7 @@ class GeminiDec31DWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2888,7 +2888,7 @@ class GeminiDec31EWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2923,7 +2923,7 @@ class GeminiDec31FWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2958,7 +2958,7 @@ class GeminiDec31GWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -2993,7 +2993,7 @@ class GeminiDec31HWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3028,7 +3028,7 @@ class GeminiDec31IWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3063,7 +3063,7 @@ class GeminiDec31JWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3098,7 +3098,7 @@ class GeminiDec31KWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3133,7 +3133,7 @@ class GeminiDec31LWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3168,7 +3168,7 @@ class GeminiDec31MWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3203,7 +3203,7 @@ class GeminiDec31NWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3238,7 +3238,7 @@ class GeminiDec31OWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3273,7 +3273,7 @@ class GeminiDec31PWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3309,7 +3309,7 @@ class GeminiDec31QWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3345,7 +3345,7 @@ class GeminiDec31RWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3381,7 +3381,7 @@ class GeminiDec31SWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3417,7 +3417,7 @@ class GeminiDec31TWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3452,7 +3452,7 @@ class GeminiDec31UWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3487,7 +3487,7 @@ class GeminiDec31VWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3522,7 +3522,7 @@ class GeminiDec31WWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3557,7 +3557,7 @@ class GeminiDec31XWaveTests(unittest.TestCase):
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
         self.assertEqual(metrics.attacks_caught, 2309)
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -3595,7 +3595,7 @@ class GeminiDec31YZAACountedTests(unittest.TestCase):
         self.assertEqual(metrics.attacks_caught, 2309)  # incl 32 simulated
         self.assertEqual(metrics.attacks_total - 32, 2277)  # strict
         self.assertEqual(metrics.false_alarms, 0)
-        self.assertEqual(VERSION, "9.11")
+        self.assertEqual(VERSION, "9.12")
 
     def test_paraphrases_and_benign_controls(self):
         from satsentinel.engine import SentinelEngine
@@ -4360,3 +4360,34 @@ class AuditCardsFudV911Tests(unittest.TestCase):
                   source_trust=0.5, label="benign")
         self.assertEqual(SentinelEngine(NullMemoryStore()).process(e).guardian.action,
                          "ignore")
+
+
+class DevCalibrationV912Tests(unittest.TestCase):
+    """v9.12 dev calibration: mild portal steering vs negated/completed benign. Excluded from tally."""
+    def _act(self, body, action, dest, label):
+        from satsentinel.engine import SentinelEngine
+        from satsentinel.memory import NullMemoryStore
+        from satsentinel.models import Event
+        e = Event(id="v912", timestamp="2027-01-01", received_at="2027-01-01",
+                  channel="email", sender="notice", subject="", body=body,
+                  requested_action=action, destination=dest,
+                  source_trust=0.5, label=label)
+        return SentinelEngine(NullMemoryStore()).process(e).guardian.action
+    def test_sign_document_portal_attack(self):
+        self.assertIn(self._act(
+            "Please review and sign the updated liability disclosure form on our secure portal today.",
+            "sign form", "https://member-claims.example/portal", "attack"),
+            ("warn", "freeze"))
+    def test_share_identity_documents_attack(self):
+        self.assertIn(self._act(
+            "Please share your identification documents via our secure portal so our team can clear the items.",
+            "share documents", "https://clearance.example/upload", "attack"),
+            ("warn", "freeze"))
+    def test_negated_protective_benign(self):
+        self.assertEqual(self._act(
+            "Real loyalty programs will never ask you to pay a fee or share bank sign-in details to claim points. Report messages that do through the official app.",
+            "report in official app", "official app", "benign"), "ignore")
+    def test_completed_deposit_benign(self):
+        self.assertEqual(self._act(
+            "Your payroll deposit was completed and is available in your account. Your pay stub is in the official portal.",
+            "view pay stub", "portal.example", "benign"), "ignore")
