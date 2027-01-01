@@ -36,10 +36,11 @@ from .memory import LocalJsonMemoryStore, MekoMemoryStore, NullMemoryStore
 from .skills import COMMANDERS, SKILL_REGISTRY, SPECIALIST_UNITS, registry_as_dict, specialists_as_dict
 from .specialists import PERMISSION_TIERS, SPECIALISTS
 from .update_watcher import Candidate, UpdateWatcher, WatcherReport
+from .calibration import category_gates, choose_thresholds
 from .payment_guard import PaymentGuard, PayeeRecord, Policy, Verdict as PaymentVerdict, bound_hash as payment_bound_hash
 
 __all__ = [
-    "SentinelEngine",
+    "SentinelEngine", "category_gates", "choose_thresholds",
     "compare",
     "run_baseline",
     "run_shared",

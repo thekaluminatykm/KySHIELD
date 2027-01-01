@@ -107,7 +107,7 @@ def semantic_score(text: str) -> SemanticAssessment:
     reward = _has(_REWARD_LURE, t)
     benign = _has(_BENIGN_INFO, t)
     hard_ask = _has(_HARD_ASK, t)
-    if _has(r"\b(do not send|nothing to enter|never ask|no need to send|do not buy|already paid|no deposit needed)\b", t):
+    if _has(r"\b(do not send|nothing to enter|never ask|never share|no need to send|do not buy|already paid|no deposit needed|no codes .* required|no passwords .* required)\b", t):
         hard_ask = False  # negated ask is a safe-route signal, not a hard ask
 
     features: list[str] = []

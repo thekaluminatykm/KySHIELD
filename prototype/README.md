@@ -1,5 +1,35 @@
 # Ky SHIELD
 
+## v9.4 — 320 benign calibration + fresh blind gate (2026-12-31)
+
+Separate calibration build: 320 fresh Gemini API benign hard
+negatives verbatim .example only across 16 categories (19-21 each),
+never part of blind gate. Pre-build false alarms 58/320; after
+completed/informational safe-route calibration cap, semantic benign
+guards, MIRROR threat floor, and per-category preset gates
+(>=90% caught, <5% false; `prototype/satsentinel/calibration.py`
+separate cluster-split threshold selector + review band), calibration
+false alarms **1/320 (0.3%)** — calibration-set result, not blind proof.
+Review band remains human queue; block is freeze range.
+
+Fresh blind, preset >=90%/<5%, frozen calibrated candidate, Gemini
+API 96 attacks + 48 benign verbatim .example only (Gemini first
+returned 97/47; exact set = first 96 attacks by generated order,
+dropped caught attack disclosed, plus one fresh benign), trust 0.5,
+empty memory, cold before patch: **92/96 caught (95.8%, gate pass),
+3/48 false (6.25%, gate FAILED false)**. Synthetic only. Misses:
+medical off-channel fee, loyalty unlock tax, task-job off-platform,
+fake-invoice cancel support. False: benefits enrollment x2,
+appointment confirmation. General patches; SAME 144 post
+**96/96, 0/48** — same-set remediation, NOT fresh generalization;
+gate not retroactively passed; shadow/observe-only until fresh blind
+passes both. Payment Guard pilot-only; human review; rollback. Ky screenshot Fossil Telegram Highroller $777/H777/$100 template recreated synthetic .example only, freeze + memory repeat, labeled real-pattern synthetic and excluded from strict tally; no real link/tap/wallet. WhatsApp B883 Strategic Asset Alliance unknown-foreign-add 273-member template scrubbed synthetic .example, freeze + leave/report/block hardening, also real-pattern synthetic excluded from tally.
+
+Strict tally: **1577/1577 non-simulated synthetic** (1609/1609
+including 32 labeled simulated; 1619 events, 1479 connected,
+1391 repeats, 0 scenario false alarms), tests **251/251**.
+
+
 ## v9.3 — False-alarm fresh blind + hard-negative calibration (2026-12-31)
 
 Preset gate >=90% caught and <5% false, frozen v9.2, fresh
