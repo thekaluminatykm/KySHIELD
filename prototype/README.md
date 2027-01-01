@@ -1,5 +1,35 @@
 # Ky SHIELD
 
+## v9.5 — Bigger untouched holdout 200+240 (2026-12-31)
+
+Preset gate declared before scoring: **>=92% caught, <=4% false,
+<=1 false alarm per benign category**. Fresh Gemini API verbatim
+200 attacks (20 categories x10, incl. seed-phrase NFT collectible
+and lookalike-token/thin-liquidity token-guard families) + 240
+benign hard negatives (16 categories x15), .example only
+(non-.example domains scrubbed to .example, disclosed), frozen
+v9.4, trust 0.5, empty memory per case, cold before patch:
+**160/200 caught (80.0%), 20/240 false (8.33%) — GATE FAILED all
+sides** (several benign categories >1 false). Synthetic only, not
+real-world traffic. Miss families: press-1 agent steering,
+unverified-link sign/authenticate/confirm, token pump/migration,
+pig-butchering mentor platform, charity solicitation steering,
+identifier reply harvest, reward-expiry redeem link, clearance/
+survey lure. False root cause: completed/informational locker,
+statement, juror, training, reward, renewal notices.
+
+General patches for those families + completed-state benign cap
+(guarded so new fraud families cannot be capped away). SAME 440
+rerun post **200/200 caught, 0/240 false** — same-set remediation,
+NOT fresh generalization; preset gate NOT retroactively passed;
+shadow/observe-only until a fresh untouched holdout passes both
+sides. Payment Guard pilot-only; human review; rollback.
+
+Strict tally: **1777/1777 non-simulated synthetic** (1809/1809
+including 32 labeled simulated; 1819 events, 1677 connected,
+1588 repeats, 0 scenario false alarms), tests **254/254**.
+
+
 ## v9.4 — 320 benign calibration + fresh blind gate (2026-12-31)
 
 Separate calibration build: 320 fresh Gemini API benign hard
