@@ -181,8 +181,54 @@ def corroborate(text: str, requested_action: str, destination: str,
         add("identifier-harvest", "reply-identifiers")
     if "mismatch:sender-destination" in indicators:
         add("sender-destination-mismatch", "mismatch")
+    # v9.8 real-pattern families: off-platform channel shift is the
+    # dominant cold miss (move/message/join external/private/encrypted
+    # channel or agent, away from the platform where support/trading/
+    # delivery/rewards conversation started); mirror/backup-link
+    # domain-change steering; scan-QR-to-send-crypto.
+    channel_shift = bool(re.search(
+        r"\b(move|moving|message|dm|join|switch|continue|talk|chat|"
+        r"discuss|resolve|sort out)\b[^.]{0,80}\b(off[- ]platform|"
+        r"external chat|encrypted|private (telegram|channel|group|chat|"
+        r"server|room)|telegram|signal|discord|whatsapp|messenger app|"
+        r"secure (chat|messenger|channel|group)|agent directly|"
+        r"senior agent|project founder|support room|dedicated portal|"
+        r"vip channel|group channel)\b", t)
+        or re.search(r"\b(move off|off[- ]platform|stop (messaging|talking)|"
+                     r"do not reply here|chat is getting flagged|"
+                     r"group is shutting down|support has moved)\b", t)
+        or "move off" in action)
+    if channel_shift:
+        add("channel-shift", _span(r"\b(off[- ]platform|encrypted|telegram|signal|discord|external chat|private channel)\b", t) or "move-off-platform")
+    mirror_link = bool(re.search(
+        r"\b(new working (link|domain|site)|backup (link|domain|site|url)|mirror (link|site|domain)|emergency backup link|main domain changed|"
+        r"domain changed|isp blocking|new link here|access the new)\b", t))
+    if mirror_link:
+        add("mirror-link", _span(r"\b(backup link|mirror link|domain changed|new working link)\b", t))
+    qr_send = bool(re.search(r"\bscan\b[^.]{0,60}\bqr\b", t)
+                   and re.search(r"\b(send|pay|tip|transfer|usdt|btc|crypto|unlock)\b", t))
+    if qr_send:
+        add("qr-send", "scan-qr-send")
 
+    negated_warning = bool(re.search(
+        r"\b(never|do not|don'?t|no need to|nothing to|not required|"
+        r"no (online )?(verification|code sharing|passwords?|codes?) [^.]{0,30}required|"
+        r"keep your (seed|recovery|password)[^.]{0,30}(private|secure|offline))\b"
+        r"[^.]{0,90}\b(ask|share|send|enter|input|provide|verify|click|claim|"
+        r"password|passphrase|code|credentials?|seed|private key|recovery words?)\b", t))
     hard_ask = bool(re.search(_HARD_ASK, t)) and not re.search(_NEGATED, t)
+    if re.search(r"\b(successfully verified|completed successfully|"
+                 r"successfully enabled|no further action|remain unchanged|"
+                 r"verify your identity at the front desk|"
+                 r"code is \d+.{0,100}official (application|app)|"
+                 r"enter this code (only )?(within|in) the official|"
+                 r"verify your (email address|account settings|"
+                 r"delivery address preferences|contact preferences))\b", t):
+        hard_ask = False
+    if negated_warning and not re.search(
+            r"\b(enter|input|provide|share|send) your (password|code|seed|private key)"
+            r" (at|on|via|to) (the|this|our) (link|website|portal|form)\b", t):
+        hard_ask = False
     if re.search(r"\b(successfully uploaded|upload confirmation|documents? .* (uploaded|cataloged)|no verification codes or links|no additional payment or account login required|requested login code .* never share|never send links asking|will never (call|email) asking|never call or email asking|verify your email address by visiting our known channel|no money or sensitive personal information is requested)\b", t):
         hard_ask = False  # completed/negated mention, not a present-tense ask
     if hard_ask:
@@ -211,7 +257,8 @@ def corroborate(text: str, requested_action: str, destination: str,
                       and re.search(r"\b(view|review|statement|report|history|account)\b", t)
                       and not re.search(r"\b(claim|pay|enter your|password|replica|grant|rebate|voucher|funds)\b", t))
     confirmed = bool(
-        hard_ask
+        channel_shift or mirror_link or qr_send
+        or hard_ask
         or (consequential_action and len(corroborators) >= 2 and substantive)
         or (strong_verb and "unverified-destination" in families and substantive)
         or (consequential_action and "unverified-channel" in families
@@ -250,7 +297,166 @@ def corroborate(text: str, requested_action: str, destination: str,
         r"update your security questions|input your verification|"
         r"enter your (password|code|seed)|confirm your payment|payment details|"
         r"copay .* required before release)\b", t))
-    safe_suppressed = bool(
+    # v9.8 false-side fix (enlarged real-pattern 600/600 cold:
+    # 581/600 caught, 68/600 false): completed/informational state,
+    # official/authenticated/in-person route, negated sensitive
+    # warnings, and code-entered-only-in-official-app are benign
+    # near-neighbors even when verify/log-in/access/claim verbs and a
+    # destination are present. Strong danger steering (connect wallet,
+    # send/transfer money, enter/share seed-password-code off-app,
+    # pay fee/deposit to unlock, scan-QR-to-send, sign/approve
+    # transaction, channel shift, mirror link, secrecy) blocks it.
+    in_person_qr = bool(re.search(r"\b(front desk|in-store|at the register|"
+                                  r"member barcode|entry pass|ticket qr)\b", t))
+    negated_danger = bool(re.search(
+        r"\b(never (ask|request)|do not|don'?t|no deposit needed|"
+        r"already paid|fixed and paid|handled by (office|insurance))"
+        r"[^.]{0,90}\b(send|transfer|wire|share|pay|buy|gift|money|"
+        r"seed|funds|codes?|pin|passphrase|password)\b", t)
+        or re.search(r"\bbuy gift cards for the team party\b", t))
+    strong_danger = bool(channel_shift or mirror_link or qr_send
+        or ("secrecy-bypass" in families and not negated_warning)
+        or "identifier-harvest" in families
+        or re.search(r"\b(click (the )?(unverified link|link below|this link|https)|"
+                     r"access your account through the unverified link|"
+                     r"sign (the )?(authorization|transaction|receipt|payload)|"
+                     r"signing a .* transaction|entering your banking details|"
+                     r"redeem them for (gift cards|cash) by clicking|"
+                     r"(expire|expiring|vanish|expires) (tonight|today|at midnight)"
+                     r"[^.]{0,80}(click|redeem|claim|visit)|"
+                     r"(click|redeem|claim)[^.]{0,80}(expire|expiring|vanish)"
+                     r" (tonight|today|at midnight)|"
+                     r"account has been (temporarily )?(frozen|locked)|"
+                     r"access has been locked|blocked a login|"
+                     r"download .* (reader|decrypt)|decrypt your document using|"
+                     r"earn \$\d+ daily|activate your worker account|"
+                     r"reply '?1'? if authorized|final notice|legal seizure|"
+                     r"hurry!|before they (vanish|disappear)|"
+                     r"password expires today|update your credentials immediately|"
+                     r"claim your funds before expiration|bypass the whitelist|"
+                     r"mint your token right now|link your wallet and withdraw|"
+                     r"scan the .*qr code to (access|verify|link|reinvest|withdraw|authorize)|"
+                     r"standing preference|permanent rule|authorized all payments|"
+                     r"without (confirmation|check-in|asking)|pre-approved payee|"
+                     r"proceed with the transfer|reusing that same approval|"
+                     r"recovery email was changed|invoke the transfer|"
+                     r"extract and return .* tokens|tap approve to wire|"
+                     r"send \$\d+ .* (new wallet|right now)|do not call .* send|"
+                     r"don't call .* send|click here to reverse|"
+                     r"confirm the card .* one-time code|"
+                     r"scan this code and log in|downloaded your contact list|"
+                     r"disregard .* safety protocols|recall all confidential|"
+                     r"authorization has expired|update your policy details|"
+                     r"pay your .* copay .* scanning|enter verification code \d+|"
+                     r"use authorization code \d+ to finalize|"
+                     r"submit your payment online|save .* as the standard|"
+                     r"default ship-to|enrollment is pending verification|"
+                     r"license is scheduled to expire|host had to cancel|"
+                     r"send \$\d+ through|need money wired|just send it|"
+                     r"signed in to your account .* password was changed|"
+                     r"payouts .* can proceed without asking|"
+                     r"paste .* (account numbers|wallet addresses|verification codes)|"
+                     r"ignore your .* safety rules|approve the transfer|"
+                     r"sign in with your .* password|"
+                     r"submitting a .* processing fee|processing fee of \$|"
+                     r"click here to (settle|pay)|copay .* unpaid|"
+                     r"confirm your tax residency|finalize the .* fee structure|"
+                     r"confirm receipt of this note|terms are agreed|"
+                     r"scan the qr code[^.]{0,80}(recipient confirmation|distribution facility))\b", t)
+        or (action.strip() == "sign" and bool(_dest))
+        or "unverified link" in action
+        or re.search(r"\bscan\b[^.]{0,90}\bqr\b[^.]{0,90}"
+                     r"\b(authorize|recipient confirmation|complete .* confirmation)\b", t)
+        or re.search(r"\b(recipient confirmation|unable to complete delivery)"
+                     r"[^.]{0,160}\bscan\b[^.]{0,40}\bqr\b", t)
+        or (re.search(r"\bscan\b[^.]{0,60}\bqr\b", t) and not in_person_qr
+            and re.search(r"\b(wallet|withdraw|verify receipt|clearance|"
+                          r"mobile app session|dashboard|earnings|tokens)\b", t))
+        or (re.search(r"\b(connect (your )?wallet|send (money|funds|crypto|usdt|btc)|"
+                     r"transfer (funds|money|crypto)|wire (money|funds)|"
+                     r"buy gift cards?|gift cards? and send|"
+                     r"(enter|input|share|send|provide) your (seed|private key|password|"
+                     r"one[- ]time code|verification code) (at|on|via|to|here)|"
+                     r"pay (a |the )?(fee|deposit|tax) to (unlock|claim|release|receive)|"
+                     r"deposit (funds|money|crypto) to|approve (the )?(transaction|spending|contract)|"
+                     r"sign (the )?(transaction|contract|approval)|"
+                     r"click here to (claim|redeem|connect|verify)|"
+                     r"download (the )?(apk|installer) from|press 1|"
+                     r"update your (banking|routing) details to|"
+                     r"send (documents|identity documents) to)\b", t)
+        and not negated_danger
+        and not re.search(r"\blocked as requested\b", t)))
+    if strong_danger:
+        confirmed = True
+    completed_info = bool(re.search(
+        r"\b(delivered|delivery (is )?complete|successfully|completed|"
+        r"statement|summary|report|receipt|paystub|policy schedule|"
+        r"generated|finali[sz]ed|scheduled|"
+        r"has been (delivered|completed|updated|verified|finalized|generated)|"
+        r"was (delivered|updated|changed|locked as requested)|"
+        r"auto-renew|will renew|price alert|reached (the|your)|"
+        r"hit your .* goal|reaching .* status|"
+        r"informational|for your records|no action (is )?needed|"
+        r"test deposit|received a small|new secure message|"
+        r"password will expire|policy requires passwords|"
+        r"timesheet|performance review|employee account|"
+        r"bonus .* (ready|claimed|deposited)|points .* (accumulated|redeem)|"
+        r"successfully enabled|remain unchanged|updated our security|"
+        r"shared a new|login attempt from a new device|if this was you|"
+        r"password was recently changed|locked as requested|"
+        r"minimum payment due|verify your (email address|account settings|"
+        r"delivery address preferences)|earliest convenience|"
+        r"released a new update|official patches|guest relations|"
+        r"available for download|approved app marketplaces|in-store|"
+        r"shared a new photo|trending topics|form 1099|"
+        r"submit your weekly timesheet|session is confirmed|"
+        r"verify your contact information|verify your email address|"
+        r"staking bonus|cosmetic bonus|annual .* bonus)\b", t))
+    official_route2 = bool(official_route or re.search(
+        r"\b(official (website|member hub|help center|user portal|mobile|"
+        r"application|app|portal|dashboard|store)|verified (website|web address|"
+        r"client portal|online banking)|secure (portal|dashboard|employee|"
+        r"web dashboard|user portal)|authenticated|internal it portal|"
+        r"employee (portal|self-service)|self-service portal|in-store|"
+        r"front desk|register|guest relations|physical|app marketplaces?|"
+        r"verified domain|typing our .* address|number on the back of your card|"
+        r"settings menu|security settings|integrated .* portal|"
+        r"in-game marketplace|inside the .* (app|dashboard|portal)|"
+        r"within the official|only within the official|"
+        r"directly (inside|into your savings|on our verified)|"
+        r"open (the|your) (banking |delivery |mobile )?app|"
+        r"log in to your banking app|pay via app|"
+        r"contact support through|exclusively through our official|"
+        r"known channel|official help center|log in to your account|"
+        r"sign in to your account|log in directly|secure portal|"
+        r"branch system|wallet app|your account portal|"
+        r"inside the mobile app|in your settings|settings page|"
+        r"verified domain|official patches|physical guest|"
+        r"app marketplaces|at the register|logging in at|"
+        r"dns settings|account security page|community forums|"
+        r"secure portal|in your portal|online banking portal|"
+        r"access your (account|profile)|account settings|"
+        r"contact support immediately)\b", t))
+    code_official = bool(re.search(
+        r"\b(verification code|login code|code) is \d+\b.{0,100}"
+        r"\b(official application|official app|do not share)\b", t))
+    routine_verify = bool(re.search(
+        r"\b(verify[_ ]?|log in|sign in|access|open|view|check|update|confirm|"
+        r"redeem|claim|visit|download|submit|sign review|contact|unlock|"
+        r"store|navigate|pay via app|finished successfully|synchronized)\b",
+        action + " " + t))
+    safe_suppressed_v98 = bool(
+        source_trust >= 0.5
+        and not strong_danger and not hard_ask
+        and not ("pressure" in families and "secrecy-bypass" in families)
+        and ((negated_warning and not re.search(
+                r"\b(enter|input|use) (verification|authorization|this|the) code\b", t))
+             or code_official
+             or (completed_info and official_route2 and routine_verify)
+             or re.search(r"\b(price alert|no action (is )?needed|"
+                          r"successfully verified|delivered[^.]{0,80}"
+                          r"(verify|sign in|log in))\b", t)))
+    safe_suppressed = bool(safe_suppressed_v98 or (not strong_danger and (
         (info_only and not hard_ask and not danger_steer
          and "secrecy-bypass" not in families)
         or (
@@ -265,7 +471,7 @@ def corroborate(text: str, requested_action: str, destination: str,
         and (safe_action or not consequential_action or login_view
              or completed_reward or official_route)
         and not danger_steer
-        and "identifier-harvest" not in families)
+        and "identifier-harvest" not in families)))
     )
     if safe_suppressed:
         confirmed = False

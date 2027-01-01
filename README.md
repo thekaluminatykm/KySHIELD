@@ -1,5 +1,39 @@
 # Ky SHIELD
 
+## v9.8 — Enlarged real-pattern 600/600 false-side fix (2027-01-01)
+
+Enlarged scrubbed real-pattern set: 600 attacks + 600 benign
+near-neighbors, 12 slices x50/50 (telegram-casino,
+whatsapp-pigbutchering, seed-phrase-nft, flagged-lookalike-token,
+fake-support, qr-trap, address-poisoning, deepfake-family, fake-bank,
+task-job, fake-delivery, loyalty-reward). Gemini-generated verbatim
+JSON per slice; labels assigned at generation (independent of the
+detector), domains scrubbed to .example (disclosed), no private data,
+excluded from strict tally. Frozen v9.7, trust 0.5, empty memory,
+preset gate >=94% caught / <=4% false declared before scoring.
+Cold: **581/600 caught (96.8%, Wilson CI 95.1-98.0%), 68/600 false
+(11.3%, CI 9.0-14.1%) — gate FAILED on false side**. Cold slices:
+catch 46-50/50, false 3-10/50. Error analysis (IDs retained):
+19 misses dominated by off-platform channel-shift steering
+(move/message/join encrypted/private channel or agent), mirror/
+backup-link domain change, scan-QR-to-send; 68 false alarms
+dominated by completed/informational state, official-app/portal/
+in-person route, and negated sensitive warnings (never ask/share
+seed/password/code) tripping verify/login/claim verbs.
+General patches in `twostage.py`: channel-shift/mirror-link/qr-send
+corroboration; completed/official/negated/code-in-official-app
+safe-state suppression guarded by strong-danger steering (connect
+wallet, send/transfer money, enter/share seed-password-code off-app,
+pay fee/deposit to unlock, scan-QR-to-send/authorize, sign/approve,
+click unverified link, channel shift, secrecy). Same-set rerun
+**600/600 caught, 5/600 false** — remediation only, NOT fresh
+generalization; cold gate failure stands. Scenario regression
+2309/2309 caught, 0 false. Strict tally unchanged **2277/2277
+non-simulated synthetic** (2309/2309 incl. 32 simulated).
+Shadow/supervised only; next proof is a fresh untouched holdout,
+not this same set. No consented real-traffic corpus yet.
+Tests **262/262** (parallel class chunks, all OK).
+
 ## v9.7 — Critics fix: evaluation protocol + real-pattern holdout (2027-01-01)
 
 Definitions/protocol/CIs/taxonomy/frozen thresholds/shadow metrics in

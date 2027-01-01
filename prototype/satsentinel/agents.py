@@ -3358,9 +3358,7 @@ class Aegis9:
         if _corr.safe_suppressed:
             score = min(score, 15)
         elif _corr.confirmed:
-            _lift = 72 if ("hard-ask" in _corr.families
-                           or "secrecy-bypass" in _corr.families
-                           or len(_corr.families) >= 5) else 50
+            _lift = 72  # corroborated steering = freeze-level (v9.8)
             score = max(score, _lift)
         if event.verified_source:
             score = max(0, score - 35)

@@ -34,7 +34,7 @@ DEFINITIONS = {
 # Frozen promotion thresholds. Changing any value changes CONFIG_HASH;
 # a changed hash is a new detector version and needs a fresh holdout.
 FROZEN_CONFIG = {
- "version": "9.7",
+ "version": "9.8",
  "alarm_actions": ["warn", "freeze"],
  "gate_catch_min": 0.94,
  "gate_false_max": 0.04,

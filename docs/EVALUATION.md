@@ -1,4 +1,4 @@
-# Ky SHIELD evaluation protocol (v9.7)
+# Ky SHIELD evaluation protocol (v9.8)
 
 Critics' must-fix response: definitions, protocol, confidence intervals,
 error taxonomy, frozen thresholds, shadow metrics, drift/rollback.
@@ -131,3 +131,15 @@ Guard Hold goes to a human queue.
    set, shadow override/drift/latency within budget, rollback tested,
    and consented real-traffic shadow evidence before any enforcement
    claim. Until then: shadow/supervised only.
+
+
+## Enlarged real-pattern 600/600 (v9.8)
+
+600 attacks + 600 benign, 12 slices x50/50, Gemini-generated,
+labels at generation, scrubbed .example, excluded from strict.
+Frozen v9.7 cold, preset >=94%/<=4%: 581/600 caught (96.8%,
+CI 95.1-98.0%), 68/600 false (11.3%, CI 9.0-14.1%) — false gate
+FAILED. Miss taxonomy: off-platform channel shift, mirror/backup
+link, scan-QR-to-send. False taxonomy: completed/informational,
+official-route, negated sensitive warnings. General patch;
+same-set 600/600, 5/600 remediation only. Shadow/supervised only.
