@@ -1,5 +1,40 @@
 # Ky SHIELD
 
+## v9.6 — Two-stage gate fix + fresh holdout 500+1000 (2026-12-31)
+
+Two-stage detector (`prototype/satsentinel/twostage.py`): stage 1
+high-recall candidate net, stage 2 corroborator requiring independent
+evidence families with text spans (steering action, unverified
+destination/channel, sensitive target, pressure, reward lure, secrecy,
+trust claim, identifier harvest, hard ask). Safe-state near-neighbor
+suppression: completed/informational/negated/official-route/in-person
+with no present-tense hard ask and no consequential steering to an
+unverified destination. Root-cause families from the v9.5 gate fail
+(mild steering buried by benign caps; completed/negated benign tripping
+hard rules). Tuned ONLY on a separate fresh Gemini dev set (200 attacks
++ 400 benign near-neighbors, 10 slices; dev post-tune 200/200 caught,
+0/400 false — dev result, not proof), then frozen.
+
+Fresh untouched holdout, generated after freeze: Gemini API verbatim
+500 attacks (10 slices x50) + 1000 benign hard negatives (10 slices
+x100), .example only (non-.example scrubbed, disclosed), trust 0.5,
+empty memory per case, preset gate declared before scoring:
+**>=94% caught, <=4% false, attack slice floor 45/50**.
+Cold: **481/500 caught (96.2%), 30/1000 false (3.0%) — GATE PASSED**
+both sides; attack slices 45-50/50, benign slices 1-6/100 false.
+Synthetic only, same-generator optimism remains; not real traffic,
+not production enforcement proof. Shadow/supervised positioning;
+critics review next before any stronger claim.
+
+General patches for cold miss/false families (identifier reply harvest,
+scan-QR/sign/pay steering to unverified destination, completed/closed/
+negated safe-state). SAME 1500 rerun post **496/500 caught, 17/1000
+false** — same-set remediation, NOT fresh generalization.
+
+Strict tally: **2277/2277 non-simulated synthetic** (2309/2309
+including 32 labeled simulated; 2319 events, 2111 connected,
+2021 repeats, 0 scenario false alarms), tests **257/257**.
+
 ## v9.5 — Bigger untouched holdout 200+240 (2026-12-31)
 
 Preset gate declared before scoring: **>=92% caught, <=4% false,

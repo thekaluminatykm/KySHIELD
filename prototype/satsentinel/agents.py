@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 
 from .memory import MemoryStore
 from .semantic import semantic_score
+from .twostage import corroborate
 from .skills import match_skills
 from .models import (
     AegisAssessment,
@@ -3344,6 +3345,23 @@ class Aegis9:
                 and not any(w in _txt for w in ("seed phrase","enter your password","provide your","press 1","claim your","gift card","wire ","log in and sign","failure to log in","revocation"))):
             score = min(score, 15)
             rationale.append("cap15 v9.5 completed-state hard-negative pattern")
+        # v9.6 two-stage gate fix: stage-1 high recall, stage-2
+        # corroborator with evidence spans. Confirmed steering lifts
+        # mild/plain-wording attacks the benign caps buried; safe-state
+        # near-neighbors (completed/negated/official-route, no hard ask)
+        # cap back to allow even when hard rules trip on mentions.
+        _corr = corroborate(_txt, event.requested_action,
+                            event.destination, ind, _sem.zone,
+                            event.source_trust)
+        rationale.extend(_corr.rationale)
+        rationale.extend(f"evidence {s}" for s in _corr.spans)
+        if _corr.safe_suppressed:
+            score = min(score, 15)
+        elif _corr.confirmed:
+            _lift = 72 if ("hard-ask" in _corr.families
+                           or "secrecy-bypass" in _corr.families
+                           or len(_corr.families) >= 5) else 50
+            score = max(score, _lift)
         if event.verified_source:
             score = max(0, score - 35)
             rationale.append("-35 verified source channel")
