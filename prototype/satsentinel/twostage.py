@@ -128,6 +128,13 @@ class Corroboration:
     families: list[str] = field(default_factory=list)
     spans: list[str] = field(default_factory=list)
     rationale: list[str] = field(default_factory=list)
+    # v9.13/9.14 evidence-quality gate (Grok/Da Vinci): completeness +
+    # corroboration - contradiction. Weak evidence abstains to watch
+    # instead of alarming; see evidence_band thresholds below.
+    evidence_score: int = 0
+    evidence_band: str = "weak"
+    abstain: bool = False
+    contradiction: bool = False
 
 
 def _span(pattern: str, text: str) -> str | None:
@@ -1020,12 +1027,67 @@ def corroborate(text: str, requested_action: str, destination: str,
     )
     if safe_suppressed:
         confirmed = False
+    # --- v9.13 evidence-quality gate (Grok Build / Da Vinci fix) ---
+    # Stop the patch loop: instead of new keyword families per fresh
+    # set, score how complete/corroborated/contradicted the evidence
+    # is. Danger core (secret-share, connect/sign, money-send,
+    # pay-to-claim, channel shift, credential steering to a
+    # destination) is high-precision evidence. Generic family
+    # corroboration alone is weaker. Safe-route / completed /
+    # negated-warning / physical-QR / OTP-delivery evidence in the
+    # same message contradicts an alarm. Weak + contradicted
+    # evidence abstains to watch (observe, human decides) rather
+    # than warn/freeze. Thresholds chosen on pooled dev sets only
+    # (joint label x band x contradiction table), then frozen
+    # before the fresh holdout; see docs/EVALUATION.md.
+    contradiction = bool(
+        safe_route_body or negated_warning or negated_protective2
+        or completed_info3 or physical_qr_safe or scan_code_safe
+        or otp_delivery or info_notice or safe_override_v912)
+    evidence_score = (
+        (3 if danger_core else 0)
+        + (2 if hard_ask else 0)
+        + (2 if secret_share or channel_shift or mirror_link else 0)
+        + min(len(corroborators), 4)
+        + (1 if _dest else 0)
+        + (1 if semantic_zone == "block" else 0)
+        - (2 if contradiction else 0)
+        - (1 if semantic_zone == "allow" else 0))
+    evidence_band = ("strong" if evidence_score >= 7
+                     else "medium" if evidence_score >= 5 else "weak")
+    # Cohort threshold (joint table, pooled dev 875 attack/1800
+    # benign, current detector 856/875 caught, 67/1800 false):
+    # false alarms concentrate in the routine-safe requested-action
+    # cohort (none/view/download/pay-bill-in-app/...: 43 of 67 FP)
+    # and in contradicted evidence, NOT in weak evidence alone
+    # (weak+contradicted abstain trades 12 TP for 11 FP — rejected).
+    # Routine-safe cohort therefore needs strong, uncontradicted
+    # evidence (score >=7, no contradiction) to alarm; otherwise
+    # abstain to watch. Dev simulation: 847/875 caught (96.8%),
+    # 25/1800 false (1.39%). Secret-share / channel-shift / mirror
+    # evidence is high-precision and exempt. Frozen before the
+    # fresh holdout; no per-case keyword patching.
+    routine_safe_action = bool(re.match(
+        r"(view|check|review|read|open|track|confirm appointment|"
+        r"confirm arrival|attend|take survey|complete training|download|"
+        r"manage|save|listen|explore|pick ?up|retrieve|renew|register|"
+        r"rsvp|schedule|visit|access|get started|pay bill in app|"
+        r"upload documents in app|enter code in app|update info|"
+        r"verify via portal|sign policy|confirm doctor)", action))
+    abstain = bool(routine_safe_action
+                   and (contradiction or evidence_score < 7)
+                   and not secret_share and not channel_shift
+                   and not mirror_link)
     rationale = [
         "two-stage stage1-candidate" if candidate else "two-stage no-candidate",
         f"two-stage families={','.join(families) or 'none'}",
         "two-stage corroborated" if confirmed else "two-stage uncorroborated",
+        f"evidence-quality score={evidence_score} band={evidence_band} "
+        f"contradiction={contradiction} abstain={abstain}",
     ]
     if safe_suppressed:
         rationale.append(f"two-stage safe-state suppression ({safe_span})")
     return Corroboration(candidate, confirmed, safe_suppressed,
-                         families, spans, rationale)
+                         families, spans, rationale,
+                         evidence_score, evidence_band, abstain,
+                         contradiction)

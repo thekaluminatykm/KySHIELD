@@ -1,3 +1,56 @@
+## v9.14 — Evidence-quality gate + abstain (Grok/Da Vinci fix) + fresh untouched 600/600 x2 (2027-01-01)
+
+Ky order: stop the patch loop, implement the Grok Build / Da Vinci
+fix. Joint table first (pooled dev 875 attack / 1800 benign, v9.12
+detector 856/875 caught, 67/1800 false): false alarms concentrate
+in the routine-safe requested-action cohort (43 of 67 FP) and in
+contradicted evidence, NOT in weak evidence alone (weak+contradicted
+abstain trades 12 TP for 11 FP — rejected). Evidence score =
+danger-core/hard-ask/secret-or-shift points + corroborating
+families (cap 4) + destination + semantic-block, minus contradiction
+(safe-route/completed/negated/physical-QR/OTP/info-notice) and
+semantic-allow; bands strong >=7, medium >=5. Cohort threshold:
+routine-safe requested actions alarm only on strong uncontradicted
+evidence, otherwise abstain to watch (observe, human decides);
+secret-share/channel-shift/mirror exempt. Strong confirmed freezes,
+medium warns. Pooled dev with gate: **847/875 caught (96.8%, CI
+95.4-97.8%), 26/1800 false (1.4%, CI 1.0-2.1%)**, then frozen
+(FROZEN_CONFIG v9.13). No new keyword families, no post-cold patch.
+
+Fresh untouched scrubbed real-pattern set f (Gemini, 12 slices
+x50/50, .example only, 127 scrubs, 0 duplicate bodies vs prior,
+excluded from strict tally, preset gate >=94% caught / <=4% false,
+trust 0.5, empty memory): cold **448/600 caught (74.7%, CI
+71.0-78.0%), 14/600 false (2.3%, CI 1.4-3.9%) — gate FAILED catch
+side, false side passed**. Disclosed generator flaw: the generation
+prompt's example requested_actions leaked into attack labels
+("view statement" on 75 attacks, "pay bill in app" on 41), so the
+cohort gate abstained on 106 attacks. Detector unchanged; a second
+fresh set g was generated with an uncontaminated prompt (191 scrubs,
+0 duplicates): cold **456/600 caught (76.0%, CI 72.4-79.2%),
+20/600 false (3.3%, CI 2.2-5.1%) — gate FAILED catch side, false
+side passed**. Honest read: the evidence gate fixed the false-alarm
+side on truly fresh style (v9.12 cold false 47/600 -> 14/600 and
+20/600) but fresh-style catch is far below gate — prior catch rates
+were partly generator-style overfit. Misses are mostly weak/medium
+unconfirmed evidence, not abstentions (35 of 144 misses in g).
+Strict tally unchanged **2277/2277 non-simulated synthetic**
+(2309/2309 incl. 32 simulated). Shadow/supervised only; next proof
+is catch-side evidence improvement on dev only (semantic/recall,
+not keyword patching) plus consented real-traffic shadow. No
+critics/submit/video.
+
+v9.14 refinement (one principled change, disclosed): "none"
+requested_action removed from the routine-safe cohort -- missing
+action metadata is not safe-route evidence; v9.13 abstained 115
+scenario-regression attacks (2309 -> 2194 caught, 0 false).
+Pooled dev v9.14: 847/875 caught, 37/1800 false (2.1%). Scenario
+shared-memory regression v9.14: 2307/2309 caught, 0 false (2 watch
+abstentions; test expectations updated 2309 -> 2307). Third fresh
+untouched set h (Gemini, 203 scrubs, 0 duplicates, preset gate
+>=94%/<=4%): cold **435/600 caught (72.5%), 25/600 false (4.2%)
+-- gate FAILED both sides** (false marginal). No post-cold patch.
+
 ## v9.11 — Skipped/error audit + cards/FUD + dev calibration + fresh untouched 600/600 (2027-01-01)
 
 Full skipped/error audit ordered by Ky (docs/AUDIT-v9.11.md):

@@ -34,7 +34,7 @@ DEFINITIONS = {
 # Frozen promotion thresholds. Changing any value changes CONFIG_HASH;
 # a changed hash is a new detector version and needs a fresh holdout.
 FROZEN_CONFIG = {
- "version": "9.10",
+ "version": "9.14",
  "alarm_actions": ["warn", "freeze"],
  "gate_catch_min": 0.94,
  "gate_false_max": 0.04,
@@ -44,6 +44,19 @@ FROZEN_CONFIG = {
  "twostage_corroborators_min": 2,
  "source_trust_neutral": 0.5,
  "mode": "shadow-supervised",
+ # v9.13 evidence-quality gate (Grok/Da Vinci): evidence score =
+ # danger-core/hard-ask/secret-or-shift points + corroborating
+ # families (cap 4) + destination + semantic-block, minus
+ # contradiction (safe-route/completed/negated/physical-QR/OTP/
+ # info-notice) and semantic-allow. Bands strong>=7, medium>=5.
+ # Routine-safe requested-action cohort alarms only on strong
+ # uncontradicted evidence; otherwise abstain to watch.
+ # Secret-share/channel-shift/mirror exempt. Chosen on pooled
+ # dev joint table only, frozen before fresh holdout.
+ "evidence_strong_min": 7,
+ "evidence_medium_min": 5,
+ "evidence_abstain": "routine-safe cohort and (contradiction or score<7), exempt secret-share/channel-shift/mirror",
+ "evidence_lift": {"strong": 72, "medium_or_weak_confirmed": 45, "abstain_cap": 25},
 }
 CONFIG_HASH = hashlib.sha256(
     json.dumps(FROZEN_CONFIG, sort_keys=True).encode()).hexdigest()

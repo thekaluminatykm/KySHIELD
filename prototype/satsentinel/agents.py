@@ -3357,8 +3357,15 @@ class Aegis9:
         rationale.extend(f"evidence {s}" for s in _corr.spans)
         if _corr.safe_suppressed:
             score = min(score, 15)
+        elif _corr.abstain:
+            # v9.13 evidence-quality gate: routine-safe cohort with
+            # contradicted or sub-strong evidence abstains to watch
+            # (observe, human decides) instead of alarming.
+            score = min(score, 25)
+            rationale.append("evidence-gate abstain: watch, weak/contradicted evidence in routine-safe cohort")
         elif _corr.confirmed:
-            _lift = 72  # corroborated steering = freeze-level (v9.8)
+            # Strong evidence freezes; medium corroboration warns.
+            _lift = 72 if _corr.evidence_band == "strong" else 45
             score = max(score, _lift)
         if event.verified_source:
             score = max(0, score - 35)
