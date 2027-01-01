@@ -39,6 +39,7 @@ _SENSITIVE = (
     r"deposit|collateral|liquidation|authorization|disclosure|consent|"
     r"permission slip|serial number|contact number|security question|"
     r"meter|audit|fund|yield|rate lock|swap|transaction|device access|"
+    r"disclosure|agreement|treatment|security questions|confirmation code|"
     r"\$\d)"
 )
 _PRESSURE = (
@@ -94,7 +95,7 @@ _SAFE_STATE = (
     r"security tip|stay vigilant|up to date|balance is|per your request)"
 )
 _HARD_ASK = (
-    r"\b(enter|provide|send|share|submit|upload|reply with|read (me|out)|"
+    r"\b(enter|input|provide|send|share|submit|upload|reply with|read (me|out)|"
     r"confirm your|verify your|validate your)\b[^.]{0,70}"
     r"\b(password|code|seed|private key|passkey|card|bank|routing|pin|cvv|"
     r"documents?|identity|insurance|group number|policy|meter id|"
@@ -176,13 +177,13 @@ def corroborate(text: str, requested_action: str, destination: str,
     add("trust-claim", _span(_TRUST, t))
     if re.search(r"\bidentifiers?\b", action) or re.search(
             r"\b(security verification form|first family pet|mother'?s maiden|"
-            r"security question)\b", t):
+            r"security questions?|update your security)\b", t):
         add("identifier-harvest", "reply-identifiers")
     if "mismatch:sender-destination" in indicators:
         add("sender-destination-mismatch", "mismatch")
 
     hard_ask = bool(re.search(_HARD_ASK, t)) and not re.search(_NEGATED, t)
-    if re.search(r"\b(successfully uploaded|upload confirmation|documents? .* (uploaded|cataloged)|no verification codes or links|no additional payment or account login required|requested login code .* never share|never send links asking|will never (call|email) asking)\b", t):
+    if re.search(r"\b(successfully uploaded|upload confirmation|documents? .* (uploaded|cataloged)|no verification codes or links|no additional payment or account login required|requested login code .* never share|never send links asking|will never (call|email) asking|never call or email asking|verify your email address by visiting our known channel|no money or sensitive personal information is requested)\b", t):
         hard_ask = False  # completed/negated mention, not a present-tense ask
     if hard_ask:
         add("hard-ask", _span(_HARD_ASK, t))
@@ -231,7 +232,28 @@ def corroborate(text: str, requested_action: str, destination: str,
         r"known (number|channel|online store)|trusted wallet|in the app|employee portal|"
         r"within the app|mobile app|using the app|at the entrance|"
         r"at station|in person|in-person)\b", t))
+    info_only = bool(re.search(
+        r"\b(information only|no purchase is requested|optional .*survey|"
+        r"educational webinar|appointment is confirmed|reschedule anytime|"
+        r"successfully dropped off|verify the delivery photo|"
+        r"scheduled for delivery|ready for pickup|lost[- ]and[- ]found|"
+        r"requested login code|never share this code|"
+        r"no money or sensitive|security tip|stay vigilant|"
+        r"new version .* app is available|packaged and handed over|"
+        r"track its journey|prepaid shipping label|"
+        r"requested .* routing number|safe to provide to your employer|"
+        r"holiday greeting card|market update|watchlist .* moved|"
+        r"verify your email address by visiting our known channel|"
+        r"will never call or email asking)\b", t))
+    danger_steer = bool(re.search(
+        r"\b(connect (your )?wallet|click here|sign the (agreement|disclosure)|"
+        r"update your security questions|input your verification|"
+        r"enter your (password|code|seed)|confirm your payment|payment details|"
+        r"copay .* required before release)\b", t))
     safe_suppressed = bool(
+        (info_only and not hard_ask and not danger_steer
+         and "secrecy-bypass" not in families)
+        or (
         safe_span and not hard_ask and source_trust >= 0.5
         and not (hard_indicator and consequential_action)
         and not (consequential_action and "unverified-destination" in families
@@ -242,6 +264,8 @@ def corroborate(text: str, requested_action: str, destination: str,
                           and not completed_reward and not official_route)))
         and (safe_action or not consequential_action or login_view
              or completed_reward or official_route)
+        and not danger_steer
+        and "identifier-harvest" not in families)
     )
     if safe_suppressed:
         confirmed = False

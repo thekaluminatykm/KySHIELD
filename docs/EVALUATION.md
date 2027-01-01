@@ -1,0 +1,133 @@
+# Ky SHIELD evaluation protocol (v9.7)
+
+Critics' must-fix response: definitions, protocol, confidence intervals,
+error taxonomy, frozen thresholds, shadow metrics, drift/rollback.
+All results below are synthetic unless explicitly labeled otherwise.
+Nothing here is real-traffic or production-enforcement proof.
+
+## Definitions
+
+- **Strict tally (2277/2277):** external, non-simulated synthetic attack
+  scenarios caught clean after patching, stacked across versions. A
+  regression tally, NOT a generalization estimate.
+- **Non-simulated synthetic:** invented scenarios actually returned by an
+  external AI service, verbatim, `.example` only. **Simulated** =
+  locally imitated in a service's style; labeled, excluded from strict.
+- **Cold:** frozen detector scored once on a fresh set before any patch
+  or tuning on that set; empty memory, neutral trust 0.5 per case.
+- **Caught:** Guardian action `warn` or `freeze`. `watch`/`ignore` = miss.
+- **False alarm:** `warn`/`freeze` on a benign case.
+- **Same-set rerun:** identical cases rescored after patching.
+  Remediation/regression only; never fresh generalization.
+- **Gate:** thresholds declared BEFORE cold scoring.
+- **Shadow/supervised:** observe and log only; a human decides; the
+  detector cannot block, alter, sign, or move anything. Keys/full
+  control stay with the user; irreversible actions need human approval.
+
+## Frozen config
+
+`prototype/satsentinel/evaluation.py` `FROZEN_CONFIG` (alarm actions,
+gate catch >=94%, false <=4%, slice floor 45/50, semantic zones
+0.55/0.86, two-stage corroborators >=2, neutral trust 0.5,
+shadow-supervised mode). SHA-256 of the canonical config:
+`5c66be5bcecd63228ee5473efb488d6d06bebd337cb5f49ea0814f0fd364679d`.
+Any threshold change changes the hash, is a new version, and requires
+a fresh untouched holdout before any gate claim.
+
+## v9.6 fresh holdout, cold (the headline)
+
+500 attacks + 1000 benign, Gemini-generated, frozen before generation.
+
+| | alarm | no alarm |
+|---|---|---|
+| attack | TP 481 | FN 19 |
+| benign | FP 30 | TN 970 |
+
+- Catch 96.2%, Wilson 95% CI **94.1–97.6%** (clears the 94% gate,
+  lower bound barely).
+- False 3.0%, Wilson 95% CI **2.1–4.3%** (point estimate clears the
+  4% gate; upper bound does not — stated plainly).
+- Same-generator synthetic optimism remains. Same-set post-patch
+  numbers (v9.6: 496/500, 17/1000; v9.7: 500/500, 1/1000) are
+  remediation only and are not evidence of generalization.
+
+### Base-rate reality check
+
+At cold sensitivity 96.2% / false 3.0%, share of alarms that are real:
+prevalence 0.1% -> 3.1% real; 1% -> 24.5%; 5% -> 62.8%; 10% -> 78.1%.
+That is why positioning stays shadow/supervised: at low real-world
+prevalence most alarms would be false, so a human decides.
+
+## Error taxonomy (19 cold misses, 30 cold false)
+
+Honest limitation: the exact cold case IDs were not retained when v9.6
+patched in the same build, so a per-case cold taxonomy cannot be
+reconstructed without inventing it. What is known and verifiable:
+
+- 15 of 19 misses and 13 of 30 false were resolved by the v9.6 general
+  patch families: identifier-reply harvest, scan-QR/sign/pay steering
+  to unverified destination, completed/closed/negated safe-state.
+- The remaining post-v9.6 errors (4 misses, 17 false) were re-derived
+  by rescoring the saved holdout, then patched generally in v9.7:
+  - Misses (severity high): security-question update steering;
+    sign-medical-disclosure steering; confirmation-code input ask;
+    redeem-voucher/connect-wallet reward lure buried by earned-points
+    safe-state.
+  - False (severity low/medium): informational routing-number reply,
+    optional survey, educational webinar, delivery appointment/photo/
+    gate-code notices, pickup ID, lost-and-found, requested login code
+    with never-share warning, holiday-card directory, known-channel
+    email verification, security-tip negated warning, optional app
+    update, device-delivery tracking, return label.
+  - One same-set false remains by design: a "won a digital gift card
+    reward" family message. Labeled benign in the set, genuinely
+    suspicious pattern; the alarm is kept and disclosed, not tuned away.
+- Future protocol (below) requires retaining cold case IDs and a
+  severity taxonomy before any patching.
+
+Severity = damage if real and the user complied: high (seed/password/
+code/wire/connect-wallet/sign/approve/routing/gift-card/deposit),
+medium (enter/confirm/verify/claim/redeem/scan/join/update), low
+(informational). Implemented in `evaluation.severity`.
+
+## Independent real-pattern scrubbed holdout (v9.7)
+
+120 author-constructed cases recreating real scam patterns Ky
+encountered (Telegram casino bonus, WhatsApp group-add pig-butchering,
+seed-phrase NFT collectibles, flagged lookalike token) plus fake
+support, QR trap, address poisoning, deepfake family, fake bank,
+task-job; 60 attacks + 60 benign near-neighbors, scrubbed, `.example`
+only, no private data. Frozen v9.6 scored cold: **60/60 caught,
+6/60 false** (all six one repeated informational market-update
+template; Wilson false CI 4.7–20.2%, small n). After the general
+informational-only patch: same-set 60/60, 0/60 — remediation only.
+This set is author-constructed, excluded from the strict tally, and
+is NOT independent replication or real traffic. No consented
+real-traffic corpus exists yet; that gap is named, not papered over.
+
+## Shadow operation: metrics, drift, latency, rollback
+
+Implemented in `evaluation.py`: `ShadowMetrics` logs cases, alarm
+rate, human override rate, human-confirmed alarms, human-found
+misses, latency p95. Measured detector latency on the 1500-case
+holdout (local, empty memory): mean ~4.9 ms, p95 ~6.7 ms per case.
+Pre-registered rollback/kill-switch (`rollback_decision`): roll back
+to prior known-good / observe-only if humans override >50% of
+reviewed alarms, alarm rate drifts >2 points from baseline, or
+latency p95 exceeds 2 s. Freeze cannot be approved away; Payment
+Guard Hold goes to a human queue.
+
+## Pre-registration protocol for the next holdout
+
+1. Freeze code + `FROZEN_CONFIG`; record config hash and commit.
+2. Declare gate, slices, severity taxonomy format before generation.
+3. Independent generator/author where possible; dedupe against dev
+   and prior holdouts; `.example`/scrubbed only; hash the set.
+4. Score cold once; retain every cold miss/false case ID.
+5. Publish confusion matrix, Wilson CIs, per-slice rates, base-rate
+   precision, severity taxonomy — before patching.
+6. Patch generally; label same-set rerun as remediation only.
+7. Promotion beyond shadow requires: gate passed cold on that fresh
+   set, shadow override/drift/latency within budget, rollback tested,
+   and consented real-traffic shadow evidence before any enforcement
+   claim. Until then: shadow/supervised only.

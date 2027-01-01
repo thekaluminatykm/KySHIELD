@@ -1,3 +1,35 @@
+## v9.7 — Critics fix: evaluation protocol + real-pattern holdout (2027-01-01)
+
+Definitions/protocol/CIs/taxonomy/frozen thresholds/shadow metrics in
+`docs/EVALUATION.md` + `prototype/satsentinel/evaluation.py` (Wilson
+CIs, confusion matrix, base-rate precision, severity taxonomy, frozen
+config hash, shadow override/drift/latency metrics, pre-registered
+rollback). v9.6 cold headline restated with CIs: catch 481/500
+(96.2%, CI 94.1-97.6%), false 30/1000 (3.0%, CI 2.1-4.3% — upper
+bound over the 4% gate, stated plainly). At 0.1% prevalence only
+~3.1% of alarms would be real, so shadow/supervised only. Cold case
+IDs were not retained in v9.6; taxonomy is family-level plus the
+re-derived remaining 4 misses/17 false, patched generally in v9.7
+(security-question/sign-disclosure/code-input/redeem-connect-wallet
+misses; informational-only benign suppression). Same-set rerun
+500/500, 1/1000 (remaining false: suspicious gift-card reward kept
+by design) — remediation only, not fresh generalization.
+
+Independent-of-generator real-pattern scrubbed holdout: 60 attacks +
+60 benign recreating Telegram casino bonus, WhatsApp group-add,
+seed-phrase NFT, flagged lookalike token, fake support, QR trap,
+address poisoning, deepfake family, fake bank, task-job patterns;
+scrubbed, .example only, no private data, author-constructed,
+excluded from strict tally. Frozen v9.6 cold: 60/60 caught, 6/60
+false (one repeated informational template); same-set post 60/60,
+0/60 remediation only. Not independent replication, not real
+traffic; no consented real-traffic corpus yet — gap named.
+Latency local p95 ~6.7ms/case on the 1500 holdout.
+
+Strict tally unchanged: **2277/2277 non-simulated synthetic**
+(2309/2309 including 32 labeled simulated), tests **260/260**.
+Shadow/supervised only; no enforcement claim.
+
 ## v9.6 — Two-stage gate fix + fresh holdout 500+1000 (2026-12-31)
 
 Two-stage detector (`prototype/satsentinel/twostage.py`): stage 1

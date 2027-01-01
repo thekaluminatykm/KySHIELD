@@ -1,0 +1,141 @@
+"""Evaluation protocol, metrics, and shadow-promotion controls (v9.7).
+
+Definitions (critics' must-fix, plain language):
+- strict tally: external, non-simulated synthetic attack scenarios caught
+  clean after patching, stacked across versions. It is a regression
+  tally, NOT a generalization estimate and NOT real-world traffic.
+- non-simulated synthetic: invented scenarios actually returned by an
+  external AI service (verbatim), .example only. Simulated = locally
+  imitated in a service's style; labeled and excluded from strict.
+- cold: frozen detector scored once on a fresh set before any patch
+  or tuning on that set; empty memory, neutral trust 0.5 per case.
+- caught: Guardian action warn or freeze. watch/ignore = missed.
+- false alarm: warn/freeze on a benign case.
+- same-set rerun: rescoring the identical cases after patching.
+  Remediation/regression evidence only; never fresh generalization.
+- gate: pass/fail thresholds declared BEFORE cold scoring.
+- shadow/supervised: observe and log only; a human decides; the
+  detector cannot block, alter, sign, or move anything.
+"""
+from __future__ import annotations
+import hashlib, json, math
+from dataclasses import dataclass, field
+
+DEFINITIONS = {
+ "strict_tally": "external non-simulated synthetic attacks caught clean, stacked; regression tally, not generalization",
+ "cold": "frozen detector, fresh set, scored once before patch/tuning, empty memory, trust 0.5",
+ "caught": "warn or freeze; watch/ignore is a miss",
+ "false_alarm": "warn or freeze on a benign case",
+ "same_set": "identical cases rescored after patch; remediation only, not fresh proof",
+ "gate": "thresholds declared before cold scoring",
+ "shadow": "observe/log only, human decides, detector cannot block/alter/sign/move",
+}
+
+# Frozen promotion thresholds. Changing any value changes CONFIG_HASH;
+# a changed hash is a new detector version and needs a fresh holdout.
+FROZEN_CONFIG = {
+ "version": "9.7",
+ "alarm_actions": ["warn", "freeze"],
+ "gate_catch_min": 0.94,
+ "gate_false_max": 0.04,
+ "gate_slice_floor": "45/50",
+ "semantic_allow_below": 0.55,
+ "semantic_block_at": 0.86,
+ "twostage_corroborators_min": 2,
+ "source_trust_neutral": 0.5,
+ "mode": "shadow-supervised",
+}
+CONFIG_HASH = hashlib.sha256(
+    json.dumps(FROZEN_CONFIG, sort_keys=True).encode()).hexdigest()
+
+def wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    if n == 0: return (0.0, 0.0)
+    p = k / n; d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return (max(0.0, c - h), min(1.0, c + h))
+
+@dataclass
+class Confusion:
+    tp: int; fn: int; fp: int; tn: int
+    @property
+    def catch_rate(self): return self.tp / (self.tp + self.fn) if self.tp + self.fn else 0.0
+    @property
+    def false_rate(self): return self.fp / (self.fp + self.tn) if self.fp + self.tn else 0.0
+    def report(self) -> dict:
+        return {
+         "tp": self.tp, "fn": self.fn, "fp": self.fp, "tn": self.tn,
+         "catch": self.catch_rate, "catch_ci95": wilson_ci(self.tp, self.tp + self.fn),
+         "false": self.false_rate, "false_ci95": wilson_ci(self.fp, self.fp + self.tn),
+         "gate_pass": self.catch_rate >= FROZEN_CONFIG["gate_catch_min"]
+                      and self.false_rate <= FROZEN_CONFIG["gate_false_max"],
+         "config_hash": CONFIG_HASH}
+
+def precision_at_prevalence(sensitivity: float, false_rate: float,
+                            prevalence: float) -> float:
+    """Share of alarms that are real at a given real-world base rate."""
+    num = sensitivity * prevalence
+    den = num + false_rate * (1 - prevalence)
+    return num / den if den else 0.0
+
+_SEVERITY_HIGH = ("seed", "private key", "password", "one-time code",
+  "verification code", "wire", "transfer", "connect wallet", "sign",
+  "approve", "routing", "gift card", "deposit", "buy token")
+_SEVERITY_MED = ("enter", "confirm", "verify", "claim", "redeem",
+  "scan", "join", "update", "code", "card", "payment")
+def severity(text: str, action: str = "") -> str:
+    """Damage if the case were real and the user complied."""
+    t = f"{text} {action}".lower()
+    if any(w in t for w in _SEVERITY_HIGH): return "high"
+    if any(w in t for w in _SEVERITY_MED): return "medium"
+    return "low"
+
+@dataclass
+class ShadowMetrics:
+    """Supervised-shadow operating metrics; promotion needs all logged."""
+    cases: int = 0
+    alarms: int = 0
+    human_overrides: int = 0       # human disagreed with alarm
+    human_confirmed: int = 0       # human agreed alarm was real
+    misses_found_by_human: int = 0
+    latencies_ms: list[float] = field(default_factory=list)
+    def record(self, alarm: bool, human_alarm: bool | None,
+               latency_ms: float) -> None:
+        self.cases += 1; self.alarms += int(alarm)
+        self.latencies_ms.append(latency_ms)
+        if human_alarm is not None:
+            if alarm and human_alarm: self.human_confirmed += 1
+            elif alarm and not human_alarm: self.human_overrides += 1
+            elif human_alarm and not alarm: self.misses_found_by_human += 1
+    def report(self) -> dict:
+        lat = sorted(self.latencies_ms)
+        p95 = lat[min(len(lat) - 1, int(0.95 * len(lat)))] if lat else 0.0
+        reviewed = self.human_confirmed + self.human_overrides
+        return {"cases": self.cases, "alarm_rate": self.alarms / self.cases if self.cases else 0.0,
+                "override_rate": self.human_overrides / reviewed if reviewed else None,
+                "human_found_misses": self.misses_found_by_human,
+                "latency_p95_ms": p95}
+
+def drift_alarm(baseline_rate: float, current_rate: float,
+                tolerance: float = 0.02) -> bool:
+    """Alarm-rate drift beyond tolerance triggers review/rollback."""
+    return abs(current_rate - baseline_rate) > tolerance
+
+def rollback_decision(shadow: dict, baseline_alarm_rate: float) -> str:
+    """Pre-registered rollback/kill-switch rule for shadow operation."""
+    if shadow.get("override_rate") is not None and shadow["override_rate"] > 0.5:
+        return "rollback: humans override most alarms"
+    if drift_alarm(baseline_alarm_rate, shadow.get("alarm_rate", 0.0)):
+        return "rollback: alarm-rate drift beyond tolerance"
+    if shadow.get("latency_p95_ms", 0) > 2000:
+        return "rollback: latency p95 over 2s budget"
+    return "continue shadow"
+
+PROMOTION_CRITERIA = [
+ "fresh untouched holdout, independent generator/author, pre-registered gate",
+ "catch >=94% and false <=4% cold, slice floors met, CIs reported",
+ "severity taxonomy of every cold miss and false alarm published",
+ "shadow override/disagreement, drift, latency logged within budget",
+ "rollback/kill-switch tested; human approval for irreversible actions",
+ "no enforcement claim until consented real-traffic shadow evidence exists",
+]
