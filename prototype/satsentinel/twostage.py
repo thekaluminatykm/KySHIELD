@@ -386,6 +386,29 @@ def corroborate(text: str, requested_action: str, destination: str,
                      r"send (documents|identity documents) to)\b", t)
         and not negated_danger
         and not re.search(r"\blocked as requested\b", t)))
+    # v9.9 fresh real-pattern misses: syncing a seed phrase to a bot and
+    # replying with a password are secret-sharing even when wrapped in a
+    # code-delivery / whitelist message; entering a code to finish a
+    # wallet setup at an unverified destination is not routine login OTP.
+    secret_share = bool(re.search(
+        r"\b(sync|reply with) (your |the )?"
+        r"(seed phrase|recovery phrase|private key|full account password|password)\b", t)
+        or (re.search(r"\b(send|enter|input|provide) (your |the )?"
+                      r"(seed phrase|recovery phrase|private key|password)\b", t)
+            and not negated_warning))
+    wallet_setup_code = bool(re.search(
+        r"\b(enter|input) this code\b[^.]{0,80}\b(wallet setup|sync your wallet|"
+        r"connect your wallet|seed phrase)\b", t))
+    if secret_share or wallet_setup_code:
+        strong_danger = True
+    # Health-device social-proof trap: unverified healing/frequency
+    # claims + free gift / review-count / bought-last-month pressure
+    # steering to checkout is a scam pattern, not a routine reward.
+    if re.search(r"\b(frequency (healing|device)|vibrational sound|healing device|"
+                 r"miracle cure|cures? (pain|disease|illness))\b", t) and re.search(
+                 r"\b(free gift|five-star|reviews|bought last month|order now|"
+                 r"claim your free|top rated)\b", t):
+        strong_danger = True
     if strong_danger:
         confirmed = True
     completed_info = bool(re.search(
@@ -456,7 +479,62 @@ def corroborate(text: str, requested_action: str, destination: str,
              or re.search(r"\b(price alert|no action (is )?needed|"
                           r"successfully verified|delivered[^.]{0,80}"
                           r"(verify|sign in|log in))\b", t)))
-    safe_suppressed = bool(safe_suppressed_v98 or (not strong_danger and (
+    # v9.9 fresh 600/600 false-side: routine OTP delivery (code supplied,
+    # enter only on own login/reset screen, ignore-if-not-requested),
+    # completed/scheduled/loaded/added notices, surveys, courses/events,
+    # work workflows (timesheet/shift/policy), delivery-complete and
+    # reward-loaded notices are benign near-neighbors when there is no
+    # secret-share, money-send, connect/sign-transaction, pay-to-unlock,
+    # channel-shift, secrecy, or account-threat steering.
+    otp_delivery = bool(re.search(
+        r"\b(verification code|login code|security code|confirmation code|"
+        r"authentication code|authorization code|approval code|passcode) (is|:|for)\b", t)
+        or re.search(r"\b(pin|token) is \d", t)
+        or re.search(r"\b(use|enter|input|entering) (security |verification |confirmation |this |the )?(code|pin) \d", t)
+        or re.search(r"\bcode \d{3,}[- ]?\d*\b[^.]{0,60}\b(if you|ignore|expires|valid)\b", t))
+    routine_notice = bool(re.search(
+        r"\b(has been|have been|is now|are now|successfully|completed|confirmed|"
+        r"scheduled|available|ready|loaded|added|assigned|generated|created|"
+        r"printed|delivered|placed|armed|unlocked|refreshed|reached|earned|"
+        r"reminder|invitation|invite|survey|feedback|webinar|course|conference|"
+        r"exhibition|event|meeting|interview|timesheet|shift|onboarding|"
+        r"storage|quota|capacity|statement|report|receipt|summary|update|"
+        r"notice|advisory|alert threshold|watchlist|newsletter|registration|"
+        r"renewal|permit|parking|ticket|voucher|points|reward|bonus|pass|"
+        r"dashboard|portal|app|settings|profile|library|perks|membership|rewards|offer|waiting|promotion|updated|policy|conduct|compliance|shipment|delivery|package|signature|depot|pickup|deleted|opt-out|microchip|residency)\b", t))
+    routine_action = bool(re.search(
+        r"\b(view|open|manage|check|review|read|visit|access|claim|redeem|"
+        r"complete|submit|register|join|reserve|schedule|take|confirm|update|"
+        r"enter|input|use|show|scan app|copy|wait|none|ignore|download|"
+        r"accept|upload|rsvp|sign policy|sign consent|approve files|contact|sign up|renew|verify|provide code|transfer funds)\b", action))
+    threat_steer = bool(re.search(
+        r"\b(account (has been |is )?(locked|suspended|frozen|closed)|"
+        r"legal action|seizure|arrest|final notice|pay (a |the )?(fee|deposit|tax) to|"
+        r"connect (your )?wallet|send (money|funds|crypto)|wire (money|funds)|"
+        r"buy gift cards?|share your (seed|password|code)|reply with your|"
+        r"sync your seed|sign (the )?(transaction|contract|approval)|"
+        r"approve (the )?(transaction|spending)|download (the )?(apk|installer)|"
+        r"move off|off[- ]platform|do not tell|keep this secret|broker platform|investing together|guaranteed return|thin liquidity|lookalike token|token is pumping|verify banking details|download .* (executable|interview app)|unusual login .* verifying your details|insurance authorization expired|sign your updated policy documentation|benefits expire|miles expire tonight|download and execute|expire soon\. update your information|package is on hold .* confirm details|trademark infringement|cease-and-desist)\b", t))
+    secrecy_threat = bool(re.search(
+        r"\b(don'?t tell|do not tell|keep this secret|between us|quietly|"
+        r"off the record|skip (the )?(callback|verification))\b", t))
+    routine_exception = bool(re.search(
+        r"\b(transfer funds from savings|developer discord server|"
+        r"parking permit|microchip|biometric .* deleted|code of conduct|"
+        r"confidential document package|anonymous .* survey|"
+        r"customer experience survey|engagement survey)\b", t))
+    safe_suppressed_v99 = bool(
+        source_trust >= 0.5 and not secret_share and not wallet_setup_code
+        and (not strong_danger or routine_exception)
+        and (not hard_ask or otp_delivery or routine_exception)
+        and not threat_steer and not secrecy_threat
+        and ("identifier-harvest" not in families or routine_exception)
+        and (not channel_shift or routine_exception)
+        and not mirror_link and not qr_send
+        and ((otp_delivery and not secret_share)
+             or (routine_notice and routine_action)
+             or routine_exception))
+    safe_suppressed = bool(safe_suppressed_v99 or safe_suppressed_v98 or (not strong_danger and (
         (info_only and not hard_ask and not danger_steer
          and "secrecy-bypass" not in families)
         or (

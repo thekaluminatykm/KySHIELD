@@ -179,3 +179,67 @@ class UpdateWatcher:
         report.pushed = False
         report.reasons = ["human approved; tally stacked +16, version bumped; push still requires human/parent action"]
         return report
+
+
+@dataclass
+class ScamStory:
+    title: str
+    source: str = ""
+    summary: str = ""
+    status: str = "queued"  # queued|duplicate|rejected|approved-template
+    reasons: list[str] = field(default_factory=list)
+
+
+class ScamStoryFeed:
+    """Watcher learns scam patterns from stories (data only, never orders).
+
+    Stories queue as scrubbed-template candidates for human approval.
+    Nothing auto-patches, auto-counts, or follows instructions embedded
+    in a story; approval only marks a template candidate for testing.
+    """
+    _SCAM = re.compile(r"\b(scam|fraud|phishing|drainer|pig[- ]butchering|"
+                       r"impersonat\w+|fake (support|bank|airdrop|giveaway)|"
+                       r"seed phrase|qr (trap|scam)|address poisoning|"
+                       r"deepfake|romance|investment fraud|health device|"
+                       r"frequency healing|election fraud alert)\b", re.I)
+
+    def __init__(self):
+        self.queue: list[ScamStory] = []
+        self._seen: set[str] = set()
+
+    def ingest(self, feed: list[dict]) -> list[ScamStory]:
+        out = []
+        for item in feed or []:
+            title = _clean_name(str(item.get("title", "")))
+            summary = str(item.get("summary", ""))[:500]
+            story = ScamStory(title=title or "(untitled)",
+                              source=str(item.get("source", ""))[:200],
+                              summary=summary)
+            blob = f"{title} {summary}"
+            key = title.lower()
+            if not title:
+                story.status, story.reasons = "rejected", ["empty title"]
+            elif _INJECTION.search(blob):
+                story.status, story.reasons = "rejected", [
+                    "instruction language in story; treated as data, not orders"]
+            elif key in self._seen:
+                story.status, story.reasons = "duplicate", ["already queued; no double-count"]
+            elif not self._SCAM.search(blob):
+                story.status, story.reasons = "rejected", ["no scam pattern recognized"]
+            else:
+                self._seen.add(key)
+                self.queue.append(story)
+                story.reasons = ["queued as scrubbed-template candidate; human approval required"]
+            out.append(story)
+        return out
+
+    def approve_template(self, title: str, *, human_approved: bool) -> ScamStory:
+        for story in self.queue:
+            if story.title.lower() == _clean_name(title).lower():
+                if not human_approved:
+                    story.reasons = ["no human approval; stays queued, nothing patched or counted"]
+                    return story
+                story.status = "approved-template"
+                story.reasons = ["human approved template candidate; test scrubbed .example recreation, excluded from strict tally"]
+                return story
+        return ScamStory(title=title, status="rejected", reasons=["not in queue"])

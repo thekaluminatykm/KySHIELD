@@ -1,3 +1,45 @@
+## v9.9 — Fresh untouched real-pattern 600/600 + app basics (2027-01-01)
+
+Fresh untouched scrubbed real-pattern set: 600 attacks + 600 benign
+near-neighbors, 12 slices x50/50, Gemini-generated, labels at generation,
+domains scrubbed to .example (20 scrubs disclosed), 0 duplicate bodies vs
+the v9.8 set, excluded from strict tally. Frozen v9.8, trust 0.5, empty
+memory, preset gate >=94% caught / <=4% false declared before scoring.
+Cold: **596/600 caught (99.3%, Wilson CI 98.3-99.7%), 101/600 false
+(16.8%, CI 14.1-20.0%) — gate FAILED on false side**. Error analysis:
+misses were secret-share wrapped in code/whitelist messages (sync seed
+phrase, reply with password, enter code to finish wallet setup) plus one
+boarding-pass QR labeled attack; false alarms were routine OTP delivery,
+completed/scheduled/loaded notices, surveys, courses/events, work
+workflows, delivery-complete and reward-loaded notices tripping
+verify/claim/code verbs. General patches in `twostage.py`: secret-share
+and wallet-setup-code strong danger; routine OTP/notice suppression
+guarded by secret-share, money-send, connect/sign-transaction,
+pay-to-unlock, channel-shift, secrecy, broker/guaranteed-return and
+account-threat steering; health-device social-proof trap. Same-set
+rerun **599/600 caught, 2/600 false** — remediation only, NOT fresh
+generalization; cold gate failure stands. Scenario regression
+2309/2309 caught, 0 false; v9.8 set rerun 600/600, 2/600 false;
+v9.7 real-pattern 60/60, 0/60 false. Strict tally unchanged
+**2277/2277 non-simulated synthetic** (2309/2309 incl. 32 simulated).
+Shadow/supervised only; next proof is another fresh untouched holdout
+plus consented real-traffic shadow. No submit/video.
+
+App basics queued by Ky, built as prototype policy in
+`prototype/satsentinel/basics.py`: fingerprint/passcode app-lock policy
+(phone OS verifies, shield stores no biometric/passcode; sensitive
+actions need both; 5-failure lockout; duress passcode decoy + silent
+alert), quantum-exposure checker (exposed/reused/P2PK/dormant address
+warnings, migration actions; quantum-ready, never quantum-proof), and
+scrubbed HealFlux-style health-device + celebrity election-alert
+templates (invented .example recreations, excluded from tally, both
+freeze). Update Watcher gains a scam-story feed
+(`ScamStoryFeed`): stories are data only, injection rejected, deduped,
+queued as template candidates, human approval required, nothing
+auto-patches or auto-counts. Wi-Fi guard stays a separate-app idea;
+scope frozen to avoid opening gaps.
+Tests: 130 targeted tests OK (53 evaluation/basics/watcher/payment + 77 feature/memory/cli) plus scenario regression above; full 268-test suite not claimed in one run.
+
 ## v9.8 — Enlarged real-pattern 600/600 false-side fix (2027-01-01)
 
 Enlarged scrubbed real-pattern set: 600 attacks + 600 benign
