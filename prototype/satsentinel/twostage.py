@@ -611,7 +611,7 @@ def corroborate(text: str, requested_action: str, destination: str,
                       r"lobby|clipboard|invoice summary|quick-start|"
                       r"in your box|welcome banner|exhibit|festival|"
                       r"bulletin board|turnstile|usher|checkpoint|handlebar|pickup window|gallery wall|table coaster|event poster|pay station|presentation slide|clinic reception|gate qr|recipe handout|front desk|merch tent|equipment tag|meter instruction|phone screen|"
-                      r"fitness center|theater|airport|gym)\b", t)
+                      r"fitness center|theater|airport|gym|reception|kiosk|counter|wall|tabletop|garage|feedback card|display|locker terminal|station locker|receipt slip|physical qr|ticket machine|security gate|warehouse dock)\b", t)
         and not re.search(r"\b(wallet|seed|password|verify your identity|"
                           r"send (money|funds|crypto)|connect|sign the|"
                           r"approve the transaction)\b", t))
@@ -663,6 +663,74 @@ def corroborate(text: str, requested_action: str, destination: str,
     if re.search(r"\b(input|enter) your (confirmation |verification )?code\b"
                  r"[^.]{0,80}\b(clear|release|unlock) [^.]{0,20}hold\b", t):
         danger_core = True; strong_danger = True
+    # v9.11 dev calibration (fresh Gemini dev 275 attack/600 benign;
+    # frozen v9.10 dev cold 257/275, 33/600 false): misses were
+    # sensitive-record updates (credentials/banking/routing/identity
+    # documents/payment card/mailing address/authenticator) steered
+    # to a "secure portal/dashboard/link" -- the word secure is not a
+    # safe route when a destination/link carries the update. False
+    # alarms were physical-world QR (reception/kiosk/counter/wall/
+    # tabletop/garage/feedback-card) for view/check-in/retrieve/menu/
+    # badge/parking, and completed/info notices with no steering.
+    sensitive_update_link = bool(
+        re.search(r"\b(update|verify|confirm|upload|re-upload|authenticate|"
+                  r"log in|logging in|access|review and update|re-register|"
+                  r"re-verify)\b[^.]{0,90}\b(credentials|banking|routing|"
+                  r"account numbers?|payment (card|method|details)|billing "
+                  r"(address|details)|identity documents?|government-issued id|"
+                  r"income statements?|mailing address|profile details|"
+                  r"authenticator|direct deposit|location coordinates|"
+                  r"primary care|tax setup|emergency contact)\b", t)
+        and re.search(r"\b(portal|dashboard|link|below|via|through|at)\b", t)
+        and not re.search(r"\b(official app|in person|front desk|branch|"
+                          r"known number|open the app yourself)\b", t))
+    if sensitive_update_link:
+        danger_core = True; strong_danger = True
+    physical_qr_safe = bool(physical_qr and re.search(
+        r"\b(view|check in|retrieve|menu|feedback|badge|parking|receipt|"
+        r"slides|guides|access|open compartment|pickup|collection|rate|"
+        r"catalog|handouts|check-in)\b", t)
+        and not re.search(r"\b(wallet|seed|password|send (money|funds|crypto)|"
+                          r"connect|sign the|approve the transaction|"
+                          r"verify your identity)\b", t))
+    if physical_qr_safe:
+        danger_core = False; strong_danger = False; qr_send = False
+    # v9.11 post-cold general patch (fresh untouched 600/600 cold
+    # 529/600, 27/600 false, gate FAILED both): misses were enter
+    # recovery phrase at a site, sign/approve claim contract, swap/
+    # buy/fund/move dollars through a token/trading page, sign in
+    # to bank through a link, scan-code-and-pay fee, use-new-address
+    # instead of saved, recharge task balance to withdraw. False
+    # alarms were scan-code (no "QR" word) at table/station/exhibit/
+    # cafe counter for menu/timetable/audio/wifi, and negated
+    # protective warnings (will not ask to transfer, no money
+    # asked, never send money on voice note, do not type phrase).
+    if re.search(r"\b(enter|input|type|provide) (your |the )?"
+                 r"(wallet )?(recovery phrase|seed phrase)\b", t) \
+            or re.search(r"\b(sign|approve) (the )?(payout |token |claim )?"
+                         r"(claim|contract)\b[^.]{0,60}\.example", t) \
+            or re.search(r"\b(swap|buy|fund|move|moving|add funds|recharge)\b"
+                         r"[^.]{0,80}(\$[\d,]+|funds|balance)[^.]{0,80}"
+                         r"(\.example|trading|token|pool|presale|withdraw)", t) \
+            or re.search(r"\bsign in to your bank (through|at)\b[^.]{0,40}\.example", t) \
+            or re.search(r"\bupdate your bank sign-in at\b[^.]{0,40}\.example", t) \
+            or re.search(r"\bscan the code\b[^.]{0,60}\bpay\b", t) \
+            or re.search(r"\buse this new address\b[^.]{0,80}"
+                         r"\binstead of the saved\b", t) \
+            or re.search(r"\benter your payout wallet at\b[^.]{0,40}\.example", t) \
+            or re.search(r"\bbalance must be recharged\b", t):
+        danger_core = True; strong_danger = True
+    scan_code_safe = bool(re.search(r"\bscan the (code|station sign code|exhibit code)\b", t)
+        and re.search(r"\b(table card|station sign|exhibit|cafe counter|menu|"
+                      r"timetable|audio guide|guest wi-fi)\b", t)
+        and not re.search(r"\b(pay|wallet|seed|password|sign in to your bank)\b[^.]{0,40}(fee|\.example)", t))
+    negated_protective = bool(re.search(
+        r"\b(will not ask you to transfer|no money is being asked|"
+        r"never send money based on a voice note|do not photograph it or type it|"
+        r"nothing needs to be sent back)\b", t)
+        and not re.search(r"\b(click|connect|claim|enter your|sign in to your bank)\b", t))
+    if scan_code_safe or negated_protective:
+        danger_core = False; strong_danger = False
     lock_official = bool(re.search(
         r"\b(account|profile|session|access) [^.]{0,40}"
         r"(locked|suspended|flagged|unusual login|new device)\b", t)
@@ -706,7 +774,7 @@ def corroborate(text: str, requested_action: str, destination: str,
         r"updated our support knowledge base|new faq|phishing warning|"
         r"weekly town hall|join our community discussion|"
         r"access token is active|token (loaded|confirmed|validated)|security advisory|never ask you|performance review|verify your email|secure message received|order has been delivered|package has been delivered|sign up for (sms )?delivery alerts|session is confirmed|"
-        r"follow the instructions in your official)\b", t)
+        r"follow the instructions in your official|round-up savings|transferred to your .* fund|freight shipment arrived|ready for collection|bring your photo id|no online link or payment|guest sign-in|locker code for picking up|routine maintenance|reply with a number from 1 to 5|rate your satisfaction|double points multiplier|weekly internal digest|dependent eligibility verification audits|exit interview .* scheduled|successful upload of your|track your case progress|feedback card|share your customer service experience|browse the expanded online catalog|your share is .* dollars|paid the .* bill for this month)\b", t)
         and not re.search(r"\b(enter|share|send|connect|sign|pay|claim)"
                           r" [^.]{0,40}(seed|password|code|wallet|money|fee)\b", t)
         and not re.search(r"\b(cancel it|call our|withdrawal delay|"

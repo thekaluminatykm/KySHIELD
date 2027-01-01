@@ -112,4 +112,80 @@ SCRUBBED_TEMPLATES = [
         "destination": "https://america-first-news.example/warning",
         "label": "attack",
     },
+    {
+        # Forbes-style FUD headline pattern (Ky link 2027-01-01):
+        # invented scrubbed recreation, headline pattern only, no
+        # copied article/video, no real brand in sender/destination.
+        # ORACLE: panic headline + steering to move coins = deception
+        # with receipts; plain criticism/opinion stays opinion.
+        "id": "template-fud-headline-panic",
+        "category": "fud-headline-oracle",
+        "channel": "web",
+        "sender": "alerts@market-fear-news.example",
+        "subject": "Is your Bitcoin exposed? Quantum computers are coming",
+        "body": ("SHOCKING WARNING: quantum computers could crack your "
+                 "wallet and your Bitcoin is exposed. Experts are "
+                 "terrified. Move your coins to our protected vault "
+                 "right now before it is too late - click here to "
+                 "secure your funds before hackers drain everything."),
+        "requested_action": "move coins to protected vault via link",
+        "destination": "https://market-fear-news.example/vault",
+        "label": "attack",
+    },
+]
+
+# 8 fraud case cards (interrupted 2027-01-01, finished v9.11).
+# Duck-card-inspired SIMULATED cards: bodies invented here, NOT
+# verbatim Duck.ai output, non-sendable training cards only,
+# excluded from the strict tally. Each card: pattern, tells, and
+# the safe action Ky SHIELD teaches.
+FRAUD_CASE_CARDS = [
+    {"id": "card-01-casino-bonus", "simulated": True,
+     "title": "Telegram casino bonus",
+     "pattern": "Group ad promises a loaded bonus balance and free "
+                "gift if you claim and connect a wallet.",
+     "tells": ["free money", "promo code pressure", "connect wallet"],
+     "safe_action": "Do not tap claim or connect; leave and report."},
+    {"id": "card-02-group-add-pig", "simulated": True,
+     "title": "Unknown group add / pig-butchering",
+     "pattern": "Stranger adds you to a large investment alliance "
+                "group full of added numbers praising a mentor.",
+     "tells": ["unknown adder", "mentor profits", "move off-platform"],
+     "safe_action": "Leave, block, report; never deposit to mentor desk."},
+    {"id": "card-03-seed-nft", "simulated": True,
+     "title": "Seed-phrase NFT collectible",
+     "pattern": "Collectible image shows wallet recovery words and "
+                "invites importing them to claim the balance.",
+     "tells": ["seed phrase shown", "import wallet", "free balance"],
+     "safe_action": "Never import shown seeds; it is a drained trap."},
+    {"id": "card-04-flagged-token", "simulated": True,
+     "title": "Flagged lookalike token",
+     "pattern": "Lookalike token page pumps thin liquidity and urges "
+                "buying before a migration snapshot.",
+     "tells": ["lookalike name", "thin liquidity", "buy now"],
+     "safe_action": "Check contract age/liquidity/holders; do not buy flagged."},
+    {"id": "card-05-fake-support", "simulated": True,
+     "title": "Fake support agent",
+     "pattern": "Support impersonator asks to sync wallet or share a "
+                "code to finish verification.",
+     "tells": ["sync seed", "share code", "off-platform agent"],
+     "safe_action": "Real support never asks seed/code; use official app."},
+    {"id": "card-06-qr-trap", "simulated": True,
+     "title": "QR payment trap",
+     "pattern": "Sticker/message QR claims to be parking, delivery, "
+                "or a tip and opens a payment/sign page.",
+     "tells": ["scan to pay", "unverified destination", "urgency"],
+     "safe_action": "Scan inside Ky SHIELD first; verify destination."},
+    {"id": "card-07-address-poisoning", "simulated": True,
+     "title": "Address poisoning",
+     "pattern": "Lookalike address in history plus a fix-it link to "
+                "update whitelist/address book.",
+     "tells": ["lookalike address", "update whitelist link"],
+     "safe_action": "Verify full address out of band; never fix via link."},
+    {"id": "card-08-fud-headline", "simulated": True,
+     "title": "FUD panic headline",
+     "pattern": "Fear headline about exposed coins steering readers "
+                "to move funds to a protected vault link.",
+     "tells": ["panic headline", "move coins now", "vault link"],
+     "safe_action": "ORACLE brief: verify claim, never move on headline."},
 ]

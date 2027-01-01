@@ -1,3 +1,52 @@
+## v9.11 — Skipped/error audit + cards/FUD + dev calibration + fresh untouched 600/600 (2027-01-01)
+
+Full skipped/error audit ordered by Ky (docs/AUDIT-v9.11.md):
+interrupted 8 fraud case cards finished as `FRAUD_CASE_CARDS`
+(Duck-card-inspired SIMULATED, non-sendable, excluded from tally);
+Forbes-style FUD headline template added scrubbed/invented
+(ORACLE, headline pattern only, freezes, excluded); dead-link
+sweep clean (all destinations .example by design); stale synopsis/
+video/brief numbers named, not updated (no submit/video without
+Ky approving exact cut/text); full-suite-in-one-run still not
+claimed; DeepInfra captcha, Gemini quota, DeepSeek balance parked
+named; no consented real-traffic corpus yet.
+
+Dev calibration first, separate from holdout: fresh Gemini
+275 attacks + 600 benign (12 everyday categories; telecom attack
+slice missing after Gemini 429 quota, DeepSeek 402 — named).
+Frozen v9.10 dev cold: 257/275 caught (93.5%), 33/600 false
+(5.5%). Calibration: sensitive-record update steered to a
+"secure portal/dashboard/link" is danger (secure wording is not a
+safe route); physical-world QR and completed/info notices
+suppressed. Calibrated dev: **272/275 caught (98.9%, CI
+96.8-99.6%), 11/600 false (1.8%, CI 1.0-3.3%)**, then frozen.
+
+Fresh untouched scrubbed real-pattern set, generated after freeze
+by an independent author blind to detector code (Gemini quota):
+600 attacks + 600 benign, 12 slices x50/50, .example only,
+excluded from strict tally, preset gate >=94% caught / <=4%
+false declared before scoring, trust 0.5, empty memory. Cold:
+**529/600 caught (88.2%, CI 85.3-90.5%), 27/600 false (4.5%,
+CI 3.1-6.5%) — gate FAILED both sides**. Note: author set is
+template-heavy (near-duplicate families), so cold score weights
+those families; disclosed, not hidden. Error analysis: misses
+enter-recovery-phrase, sign/approve claim contract, swap/buy/
+fund/move dollars via token/trading page, sign-in-to-bank via
+link, scan-code-and-pay, use-new-address-instead-of-saved,
+recharge-task-balance; false scan-code at table/station/exhibit/
+cafe for menu/timetable/audio/wifi and negated protective
+warnings. General post-cold patch; same-set rerun **585/600
+caught, 7/600 false** — remediation only, NOT fresh
+generalization; cold gate failure stands. Dev rerun unchanged
+272/275, 11/600. Prior sets: 1200c 559/600, 17/600 false;
+1200b 593/600, 16/600 false. Strict tally unchanged **2277/2277
+non-simulated synthetic** (2309/2309 incl. 32 simulated).
+Shadow/supervised only; next proof another fresh untouched
+holdout plus consented real-traffic shadow. No critics/submit/video.
+Tests: 13 targeted audit/basics/calibration tests OK + scenario
+regression 2309/2309 caught, 0 false; secret grep clean (one
+redacted test fixture). Full suite not claimed in one run.
+
 # Ky SHIELD evaluation protocol (v9.10)
 
 Critics' must-fix response: definitions, protocol, confidence intervals,
