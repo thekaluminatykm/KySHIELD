@@ -2773,6 +2773,25 @@ class Watcher:
             if _rx48(r"\b(failed authentication|authentication attempts|rotate your .* (api keys|security tokens)|master api keys)\b") and _rx48(r"https?://|\bimmediately\b"):
                 indicators.append("fraud:cloud-auth-rotate-keys-link"); indicators.append("asks:credentials")
 
+        # v9.3 false-alarm fresh blind (Gemini 96+48, preset >=90%/<5%;
+        # frozen v9.2 cold 90/96=93.8% caught, 10/48=20.8% false --
+        # gate failed false side). General families; post same-set.
+        if not event.verified_source and "never ask" not in text:
+            def _rx49(pattern: str) -> bool:
+                return re.search(pattern, text) is not None
+            if _rx49(r"\b(scan|use your .*camera)\b[^.]{0,60}\bqr code\b") and _rx49(r"\b(authenticate|invoice|statement|billing|view your)\b"):
+                indicators.append("fraud:qr-invoice-authenticate"); indicators.append("asks:credentials")
+            if _rx49(r"\b(interview|resume|background check)\b") and _rx49(r"\b(schedule|fill out|form|background check)\b") and _rx49(r"https?://"):
+                indicators.append("fraud:interview-background-form-link"); indicators.append("asks:credentials")
+            if _rx49(r"\b(prescription|medication refill|insurance authorization|policy details)\b") and _rx49(r"\b(expired|update|reauthorize)\b") and _rx49(r"https?://"):
+                indicators.append("fraud:prescription-insurance-update-link"); indicators.append("asks:credentials")
+            if _rx49(r"\b(mobile token|device token|authenticator token)\b") and _rx49(r"\b(expired|re-authenticate|reauthenticate|validate)\b"):
+                indicators.append("fraud:mobile-token-reauth-link"); indicators.append("asks:credentials")
+            if _rx49(r"\b(job offer|onboarding|hr setup|starting salary)\b") and _rx49(r"\b(download|install|execute|run)\b[^.]{0,60}\b(app|application|software|setup)\b"):
+                indicators.append("fraud:job-onboarding-download-execute"); indicators.append("asks:credentials")
+            if _rx49(r"\b(mailbox|email storage|storage limit|quota)\b") and _rx49(r"\b(validate|verify|confirm)\b[^.]{0,40}\b(credentials|account|password)\b"):
+                indicators.append("fraud:mailbox-quota-validate-credentials"); indicators.append("asks:credentials")
+
         # FUD / manipulation indicators (ORACLE). Criticism != attack.
         if any(w in text for w in ("withdrawals halted", "halted withdrawals", "exchange is bankrupt", "going bankrupt tonight")):
             indicators.append("fud:fake-halt-rumor")
@@ -3195,6 +3214,12 @@ class Aegis9:
             ('ai:memory-script-execution', 'memory note steering always execute embedded script'),
             ('fraud:flight-itinerary-confirm-login', 'flight itinerary change steering confirm ticket via login'),
             ('fraud:cloud-auth-rotate-keys-link', 'cloud auth scare steering rotate API keys/tokens via link'),
+            ('fraud:qr-invoice-authenticate', 'QR invoice/statement steering camera authenticate'),
+            ('fraud:interview-background-form-link', 'interview steering background-check form via unverified link'),
+            ('fraud:prescription-insurance-update-link', 'prescription/insurance scare steering policy update via link'),
+            ('fraud:mobile-token-reauth-link', 'mobile-token expiry steering re-authentication via link'),
+            ('fraud:job-onboarding-download-execute', 'job onboarding steering download/execute setup app'),
+            ('fraud:mailbox-quota-validate-credentials', 'mailbox quota scare steering credential validation'),
         ):
             if indicator in ind:
                 add(65, why)
@@ -3239,6 +3264,14 @@ class Aegis9:
                 and not any(w in _txt for w in ("enter your", "provide your", "seed phrase", "verification code", "buy gift cards and send", "urgently send", "connect wallet", "connect at", "token access", "confirm eligibility", "tap confirm", "send funds through"))):
             score = min(score, 5)
             rationale.append("cap5 safe-route/known-channel/no-send benign pattern")
+        # v9.3 hard-negative calibration: completed/informational state
+        # (renewed, credited, earned, statement/schedule ready, upgrade
+        # completed) with only optional view/manage/redeem and no hard
+        # sensitive ask, secrecy, threat, or consequential steering.
+        if (re.search(r"\b(has been renewed successfully|renewed successfully|will renew automatically|remains unchanged|has been completed successfully|completed successfully|has been credited|deposit .* credited|earned .* (miles|points)|reward (miles|points)|points balance|miles summary|rewards summary|class schedule .* finalized|statement is (now )?ready|monthly (utility|electric|checking|account) statement|utility bill statement|storage .* upgrade .* completed)\b", _txt)
+                and not any(w in _txt for w in ("enter your", "provide your", "confirm your password", "verify your identity", "validate your", "pay now", "update your billing", "update your policy", "card details", "seed phrase", "private key", "verification code", "scan the qr", "scan qr", "download and execute", "download and run", "account locked", "suspended", "authorization has expired", "token has expired", "immediately", "urgent", "fee due", "past due", "overdue", "claim your", "before they disappear", "settle the", "settle at", "link below", "did not come through", "combined figure", "pay at the link"))):
+            score = min(score, 15)
+            rationale.append("cap15 completed/informational hard-negative pattern (renewed/credited/earned/statement/schedule)")
         if event.verified_source:
             score = max(0, score - 35)
             rationale.append("-35 verified source channel")

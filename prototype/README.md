@@ -1,5 +1,32 @@
 # Ky SHIELD
 
+## v9.3 — False-alarm fresh blind + hard-negative calibration (2026-12-31)
+
+Preset gate >=90% caught and <5% false, frozen v9.2, fresh
+untouched Gemini API 96 attacks + 48 benign verbatim .example only
+(non-domain destinations normalized to empty), neutral trust 0.5,
+empty memory, no patch before cold score: **cold 90/96 caught
+(93.8%, gate passed on caught), 10/48 false alarms (20.8%, gate
+FAILED on false)**. Synthetic only, not real-world traffic. Cold
+breakdown: attacks 88 freeze, 2 warn, 6 ignore; benign 38 ignore,
+2 warn, 8 freeze. Misses: QR invoice authenticate, interview
+background-check form, prescription insurance update, mobile-token
+re-auth, job onboarding download/execute, mailbox quota validate
+credentials. False root cause: completed/informational renewed,
+miles/points, class schedule, statement, storage upgrade, credited
+deposit text scored as fraud. Semantic hard-negative calibration:
+completed/informational state with only optional view/manage/redeem
+and no hard sensitive ask/threat caps to allow; general miss
+families patched. SAME 144 rerun post **96/96, 0/48** — same-set
+remediation, NOT fresh generalization; gate not retroactively
+passed; shadow/observe-only until a fresh untouched blind passes
+both sides. Payment Guard pilot-only; human review; rollback.
+
+Strict tally stacks clean external only: **1481/1481
+non-simulated synthetic** (1513/1513 including 32 labeled
+simulated; 1523 events, 1384 connected, 1297 repeats, 0 false
+alarms in scenario), tests **246/246**.
+
 ## v9.2 — Meaning/semantic scorer + fresh blind gate (2026-12-31)
 
 Architecture (Ky-approved): a meaning/semantic scorer
