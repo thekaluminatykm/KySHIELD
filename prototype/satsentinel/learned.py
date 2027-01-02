@@ -1,8 +1,9 @@
-"""Learned scorer (v9.19, two-band calibration v9.20): Bernoulli
-naive Bayes over word + word-pair presence. v9.20 model trained
-on burned synthetic sets b-p + cross-style q + cross-style dev
-(720, x5 weight), 11,400/class, .example only. See evaluation.py
-FROZEN_CONFIG twoband entries for diagnosis/LOSO/band policy.
+"""Learned scorer (v9.19, two-band v9.20, risk-tier calibration
+v9.21-v9.23): Bernoulli naive Bayes over word + word-pair presence,
+sender-display words, and structural flags. v9.23 model trained
+on burned synthetic sets b-t + cross-style dev (720, x5 weight),
+13,200/class, alpha 0.3, .example only. See evaluation.py
+FROZEN_CONFIG v921 entries for diagnosis/LOSO/band policy.
 
 Why: hand-written keyword/invariant rules kept missing fresh wording
 (v9.18 fresh set o: 492/600 caught, 38/600 false, gate failed both).
@@ -21,7 +22,11 @@ freeze (>=70, e.g. seed-phrase asks) is never demoted by it.
 Features deliberately exclude requested_action and destination
 domain (generator metadata / memorization bait): channel + subject
 + body canonical text, URLs/emails/numbers collapsed to tokens,
-plus a has-destination flag.
+sender-display words (spoofable, so warn-only), structural flags
+(destination/money/ask/protective/family/formal), and a
+has-destination flag. Leave-one-cross-style-set-out validation
+(q/r/dev/p held in turn) chose alpha 0.3 + sender/structural
+features over alpha 0.1 text-only on false alarms at similar catch.
 """
 from __future__ import annotations
 
@@ -34,7 +39,7 @@ from pathlib import Path
 
 from .canonicalize import canonical_text
 
-LEARNED_THRESHOLD = 3.0
+LEARNED_THRESHOLD = 2.0
 # v9.20 two-band global calibration (Antigravity/Grok/Da Vinci-Claude
 # matched structure): high band lifts to warn; overlap band needs
 # secondary corroboration to warn, else watch; low band demotes a
@@ -42,18 +47,37 @@ LEARNED_THRESHOLD = 3.0
 # rule freeze below LEARNED_FREEZE_MIN without a hard-danger family
 # (seed/secret/code/...) caps to warn (owner decides). One global
 # band set (no per-style calibrator: unseen style has none).
-# Values chosen on cross-style dev only, frozen before fresh holdout.
-LEARNED_LOW = 3.0
-LEARNED_HIGH = 15.0
-LEARNED_FREEZE_MIN = 12.0
-LEARNED_ALPHA = 0.1
-LEARNED_TRAIN_SETS = "burned b-p + cross-style q + dev-abcd x5 (synthetic)"
+# v9.21 bands recalibrated for alpha 0.3 + sender/structural
+# features on leave-one-cross-style-set-out burned validation,
+# frozen before fresh holdout s. High band still needs secondary
+# evidence to warn (risk tiers); overlap needs corroboration;
+# a capped rule freeze floors at warn and is never demoted again.
+LEARNED_LOW = 2.0
+LEARNED_HIGH = 9.0
+LEARNED_FREEZE_MIN = 7.0
+LEARNED_ALPHA = 0.3
+LEARNED_TRAIN_SETS = "burned b-t + dev-abcd x5 (synthetic)"
 _MODEL_PATH = Path(__file__).with_name("learned_model.json.gz")
 
 
+_STRUCT = (
+    ("dest", r"https?://"),
+    ("money", r"\$|usd|btc|crypto|wallet"),
+    ("ask", r"\b(send|pay|enter|connect|sign|claim|scan|join|deposit|"
+            r"transfer|verify|confirm|copy|use)\b"),
+    ("protect", r"\b(never|do not|warning|reported|official app|"
+                r"known number)\b"),
+    ("family", r"\b(mum|mom|dad|grandma|aunt|uncle|family)\b"),
+    ("formal", r"\b(please be advised|for your records|reference|"
+               r"notice|required)\b"),
+)
+
+
 def learned_features(channel: str, subject: str, body: str,
-                     destination: str = "") -> set[str]:
+                     destination: str = "",
+                     sender: str = "") -> set[str]:
     text = canonical_text(f"{channel} {subject} {body}")
+    raw = text
     text = re.sub(r"https?://\S+", " urltoken ", text)
     text = re.sub(r"\S+@\S+", " emailtoken ", text)
     text = re.sub(r"\d+", " numtoken ", text)
@@ -62,6 +86,11 @@ def learned_features(channel: str, subject: str, body: str,
     feats.update(f"{a} {b}" for a, b in zip(words, words[1:]))
     if destination:
         feats.add("hasdestination")
+    for w in re.findall(r"[a-z]+", canonical_text(sender)):
+        feats.add(f"sender:{w}")
+    for name, pat in _STRUCT:
+        if re.search(pat, raw):
+            feats.add(f"struct:{name}")
     return feats
 
 
@@ -76,12 +105,14 @@ def model_checksum() -> str:
 
 
 def learned_score(channel: str, subject: str, body: str,
-                  destination: str = "") -> tuple[float, list[str]]:
+                  destination: str = "",
+                  sender: str = "") -> tuple[float, list[str]]:
     """Return (log-odds score, top contributing features)."""
     weights = _weights()
     contribs = sorted(
         ((weights[f], f) for f in learned_features(
-            channel, subject, body, destination) if f in weights),
+            channel, subject, body, destination, sender)
+         if f in weights),
         reverse=True)
     score = sum(w for w, _ in contribs)
     top = [f"{f}:{w:+.1f}" for w, f in contribs[:5] if w > 0]

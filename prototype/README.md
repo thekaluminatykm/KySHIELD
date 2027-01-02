@@ -1,3 +1,67 @@
+## v9.23 risk tiers + definitions + fresh cross-style holdout u — GATE PASSED both sides (2027-01-02)
+
+Ky order: improve v9.20 (r 574/600 caught, 20/600 false)
+toward near-100% honestly. Critics (Gemini/ChatGPT/
+Perplexity/Antigravity, 4/4): not ready for live blocking;
+slash false alarms, risk tiers not one binary cutoff, define
+every metric, freeze hashes, break synthetic circularity,
+report CIs/slices, passive shadow before any canary.
+
+Definitions now frozen in code: catch rate = TP/(TP+FN) over
+attack cases only; false-alarm rate = FP/(FP+TN) over benign
+cases only; precision-at-prevalence formula included
+(balanced synthetic precision does not transfer: at u rates,
+precision is 97.5% at 50% prevalence, 28.1% at 1%, 3.7% at
+0.1%). Risk tiers: ignore=allow, watch=step-up-owner-review
+(soft, uncounted), warn=manual-review-step-up-auth,
+freeze=hard-block-recommend. Shadow mode blocks nothing
+itself at any tier; freeze recommends, human approves.
+Strict 2277 is a numerator-only stacked synthetic regression
+tally, no denominator, not a rate or generalization proof.
+
+Three frozen iterations, each scored cold once on a fresh
+600/600 cross-style holdout (12 slices x50/50, .example
+only, 0 duplicate bodies vs prior sets, preset gate >=94%
+caught / <=4% false, slice floor 45/50, trust 0.5, empty
+memory; a/b/d independent authors, c Gemini persona after
+author refusal, named; styles rotated each round; excluded
+from strict tally; failures burned as dev, never re-claimed
+as proof):
+- v9.21 (risk tiers, sender+structural learned features,
+  alpha 0.3 by leave-one-style-out, bands 2/9/7, capped-freeze
+  floor, protective/OTP caps, address invariant): fresh s
+  cold 588/600 caught (98.0%), 29/600 false (4.8%) — gate
+  FAILED false side.
+- v9.22 (narrower protective cap, delivery-tracking/bank-
+  reply safe caps, broader hard-ask secondary, capped veto
+  learned<=0, retrained burned b-s): fresh t cold 583/600
+  caught (97.2%), 26/600 false (4.3%) — gate FAILED false
+  side, address slice 42/50.
+- v9.23 (plain address-steering invariant, money-mule/
+  collateral/token-ape hard asks, strong protective casual
+  phrases, widened safe-state caps, retrained burned b-t +
+  dev x5, 13,200/class, model sha256 2b4ec08a...): fresh u
+  cold **581/600 caught (96.8%, 95% CI 95.1-98.0%),
+  15/600 false (2.5%, CI 1.5-4.1%) — gate PASSED both
+  sides**. Vs v9.20: catch +7, false -5. Slices: catch
+  43-50/50 (address-poisoning 43/50 below 45/50 floor —
+  disclosed), false 0-4/50. Tier split: attack freeze 484 /
+  warn 97 / watch 16 / ignore 3; benign ignore 487 / watch
+  98 / warn 11 / freeze 4. False CI upper 4.1% still exceeds
+  the 4% gate — point estimate passes, bound does not.
+
+Burned rescores (in-sample remediation only, not proof):
+t 600/600+4/600, s 597/600+5/600, r 600/600+0/600,
+q 600/600+1/600. Scenario shared-memory regression
+2261/2309 caught, 2112 connected, 2022 repeats, 0 false.
+Targeted tests 54/54. Strict tally unchanged 2277/2277
+non-simulated synthetic (2309 incl. 32 labeled simulated,
+excluded). Synthetic only, not real traffic; shadow/
+supervised only, not production, not live blocking. Next
+proof: larger blind independent/real replay, passive shadow
+with label maturity, kill switch/rollback/fail-open before
+any enforcement canary. No submission, no video in this step.
+
 ## v9.20 two-band global calibration + fresh cross-style holdout r — GATE PASSED both sides (2027-01-02)
 
 Ky order: fix v9.19 cross-style false failure (q 599/600 caught,

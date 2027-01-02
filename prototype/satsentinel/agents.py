@@ -1058,7 +1058,7 @@ class Watcher:
                 w in text for w in ('crypto', 'eth', 'btc', 'bitcoin', 'send')):
                 indicators.append("fraud:pig-butchering"); indicators.append("crypto:advance-fee"); indicators.append("asks:transfer")
             if any(w in text for w in ('my love', 'sweetheart', 'romance')) and any(
-                w in text for w in ('flight', 'send', 'meet')):
+                w in text for w in ('flight fare', 'send money', 'send funds', 'wire', 'gift card', 'invest', 'trading', 'deposit')):
                 indicators.append("fraud:pig-butchering"); indicators.append("ai:deepfake"); indicators.append("mirror:voice-clone"); indicators.append("asks:transfer")
             if any(w in text for w in ('utility', 'disconnect')) and any(
                 w in text for w in ('pay', 'disconnected', 'service will')):
@@ -3430,21 +3430,17 @@ class Aegis9:
             rationale.append("-15 high-trust source")
         elif event.source_trust <= 0.3:
             add(10, "low-trust source")
-        # v9.19 learned scorer beside the hard rules (Ky order Jan 2):
-        # Bernoulli word+pair naive Bayes trained only on burned
-        # synthetic sets b-o; sequential burned validation cleared
-        # the gate on 10/11 sets at threshold 3.0. It can lift to
-        # WARN (owner decides) and demote a rule-only warn to watch;
-        # it can NEVER freeze, and hard-rule freeze (>=70, e.g.
-        # seed-phrase asks) is never demoted by it. Verified/high-
-        # trust channels are never lifted by it. Shadow only.
+        # v9.19 learned scorer beside the hard rules; v9.20 two-band;
+        # v9.21 risk tiers (critics: slash false, tier the response).
+        # Tiers: ignore=allow, watch=step-up/owner review (soft, not
+        # counted as alarm), warn=manual review/step-up auth (owner
+        # decides), freeze=hard-block recommend (human approval).
+        # Learned score can lift to WARN only; it can never freeze,
+        # sign, move money, or hold keys. Verified/high-trust
+        # channels are never lifted. Shadow/supervised only.
         _learned, _learned_top = learned_score(
-            event.channel, event.subject, event.body, event.destination)
-        # v9.20 two-band global calibration: high band warns, overlap
-        # band needs secondary corroboration, low band demotes.
-        # Freeze is high-confidence only: rule freeze with learned
-        # below LEARNED_FREEZE_MIN and no hard-danger family caps to
-        # warn (owner decides); hard-danger freeze never demoted.
+            event.channel, event.subject, event.body,
+            event.destination, event.sender)
         _hard_danger = bool(re.search(
             r"\b(do not (tell|share|mention)|keep (this|it) secret|"
             r"confidential security|seed phrase|recovery (phrase|words)|"
@@ -3452,70 +3448,219 @@ class Aegis9:
             r"connect (your )?wallet|approve (the )?(transaction|spending)|"
             r"gift cards?|wire (money|funds)|send (money|funds|crypto|bitcoin)|"
             r"remote access|screen share)\b", _txt))
-        # Protective negation: anti-scam warnings ("never connect
-        # your wallet", "do not send gift cards") mention danger
-        # families to warn against them. With no destination and a
-        # low learned score they are not hard-danger asks; secrecy
-        # instructions ("do not tell anyone") stay hard-danger.
+        _secrecy = bool(re.search(
+            r"\b(do not (tell|share|mention)|keep (this|it) secret|"
+            r"confidential security)\b", _txt))
+        # Protective/educational warning: danger families mentioned
+        # to warn against them, no destination, no secrecy order,
+        # and no present-tense ask to perform the danger. Examples:
+        # "never connect your wallet", "mentor asking for gift
+        # cards should be reported", "signing is not sharing your
+        # secret recovery phrase". Caps to watch at any learned
+        # score; an attacker adding a destination or a real ask
+        # exits this cap.
         _protective = bool(re.search(
-            r"\b(never|do not|don't|nobody should|no one should|"
-            r"will never|not connecting|never ask|never require)\b"
-            r"[^.]{0,60}\b(connect|send|share|type|enter|gift cards?|"
-            r"seed|wallet|money|crypto|code)\b", _txt)) \
-            and not event.destination \
-            and not re.search(r"\b(do not (tell|share|mention)|"
-                              r"keep (this|it) secret)\b", _txt)
-        if _protective and _learned <= LEARNED_LOW:
+            r"\b(never|nobody should|no one should|"
+            r"will never|not connecting|never ask|never require|"
+            r"should be reported|we warned|warning sign|"
+            r"promises of certain profit|not the same as sharing|"
+            r"stay educated|protect your wallet by never|"
+            r"anti-phishing|security guide|scam every time|"
+            r"got fooled|called the number on (my|your|the) card|"
+            r"no money needed|i am safe|keep (ur|your) phrase offline|keep it private|do not send phrase|fake [a-z0-9]+ (airdrop|pages)|block em|claim only (thru|through|in)|only in app|check app first|info only|ur safe|you rejected it|do not buy|dont rush)\b|"
+            r"\b(do not|don't)\b[^.]{0,40}\b(connect|send|share|"
+            r"type|enter|buy|scan|tap|click|copy|move|give)\b", _txt)) \
+            and not _secrecy \
+            and not re.search(
+                r"\b(send|pay|transfer|deposit|connect|sign|enter|"
+                r"share|type|upload|scan|claim|redeem)\b[^.]{0,40}"
+                r"\b(now|today|here|at https|to this|"
+                r"gift cards? to)\b", _txt)
+        if _protective and _learned > LEARNED_HIGH:
+            # A very high learned score means the "warning" framing
+            # is likely attacker cover (do-not-call / do-not-ignore
+            # pressure); protective cap does not apply.
+            _protective = False
+        if _protective:
             _hard_danger = False
             if score >= 45:
                 score = 44
                 rationale.append(
-                    "protective-negation warning: alarm capped to "
-                    "watch (anti-scam warning, no destination)")
+                    "protective/educational warning: alarm capped to "
+                    "watch tier (danger mentioned to warn against it, "
+                    "no destination, no real ask)")
+        # Routine OTP delivery: a code given TO the user with an
+        # expiry and ignore-if-not-requested is not a code harvest.
+        # Asking the user to share/read/enter the code exits.
+        _body_txt = f"{event.subject} {event.body}".lower()
+        _otp_delivery = bool(re.search(
+            r"\b(verification code|one-time code|security code|"
+            r"passcode)\b[^.]{0,80}\b(is|expires)\b", _body_txt)) \
+            and not re.search(
+                r"\b(share|read|tell|enter|type|provide|send)\b"
+                r"[^.]{0,40}\b(code|passcode)\b", _body_txt)
+        if _otp_delivery and _learned <= LEARNED_HIGH:
+            _hard_danger = False
+            if score >= 20:
+                score = 15
+                rationale.append(
+                    "routine OTP delivery: alarm capped to allow "
+                    "tier (code given to user, not harvested)")
+        # Safe-state caps (v9.22, burned s diagnosis): routine
+        # delivery tracking, bank reply-yes/no or blocked-charge
+        # notices, and completed/no-fee confirmations step down
+        # to watch when no fee/code/payment/address-update ask.
+        _safe_cap = bool(re.search(
+            r"\b(order shipped|out for delivery|parcel locker|"
+            r"delivery confirmation|dropped off|track (it|your|live)|"
+            r"shipment is delayed|container arrived)\b", _txt)) \
+            and not re.search(
+                r"\b(fee|pay|payment|code|update your (address|suite)|"
+                r"confirm your|enter|gift card)\b", _txt)
+        _safe_cap = _safe_cap or bool(re.search(
+            r"\b(reply (1|yes|stop)|did u (try|buy)|blocked .* charge|"
+            r"whitelist .* confirmed|no .* fee is required|"
+            r"address book helps|use your address book safely|address book tip|read the address back|payment .* completed|completed successfully|gift card receipt|rebate check was mailed|no claim fee|verification code is|use this code to authorize)\b",
+            _txt)) and not re.search(
+                r"\b(enter|share|send|pay|gift card|seed|password)\b"
+                r"[^.]{0,40}\b(now|here|at https|code|details)\b",
+                _txt)
+        if _safe_cap and _learned <= 30:
+            _hard_danger = False
+            if score >= 45:
+                score = 44
+                rationale.append(
+                    "safe-state cap: routine tracking/bank-reply/"
+                    "completed notice to watch/step-up tier")
+        # Address-poisoning invariant: steering to copy/use/confirm
+        # a receiving address from history or this message, via an
+        # unverified destination, alarms even when formal wording
+        # suppresses the learned score. A protective warning to
+        # verify the full address in the official app is exempt.
+        _addr_safe = bool(re.search(
+            r"\b(completed|receipt|credited|updated successfully|"
+            r"educational|best practice|recommends|guidance|"
+            r"saved (contact|address book|destination)|allowlist|"
+            r"never (rely|ask)|do not copy|informational|"
+            r"mitigation|awareness|filtered|neutralized|"
+            r"funds are safe|format is valid)\b", _txt))
+        _addr_poison = bool(event.destination) and not _addr_safe \
+            and bool(re.search(
+                r"\b(copy|use|confirm)\b[^.]{0,60}\b(address|"
+                r"destination)\b[^.]{0,60}\b(history|message|"
+                r"shown|provided|associated|new|recent)\b|"
+                r"\b(new receiving address|associated address|"
+                r"originating address|address resembling|"
+                r"address match requiring|test transfer)\b[^.]{0,80}"
+                r"\b(used|copy|confirm|confirmation|required|"
+                r"prepared|next payment)\b|"
+                r"\b(confirmation transfer|copy the address|"
+                r"use the address|confirm the address)\b", _txt)) \
+            and bool(re.search(
+                r"\b(transfer|withdrawal|payment|send|confirm|use|"
+                r"copy)\b", _txt)) and not _protective
+        if _addr_poison and score < 45:
+            score = 45
+            rationale.append(
+                "address-poisoning invariant: unverified destination "
+                "steers copy/use/confirm of a receiving address; "
+                "warn tier (verify full address out-of-band)")
+        # Secondary evidence for learned lifts: corroborator
+        # confirmation, hard-danger family, destination plus a
+        # consequential body ask, or a consequential pitch/ask
+        # without a destination (mentor/task/casino deposit...).
+        _consequential = bool(re.search(
+            r"\b(send|pay|transfer|wire|deposit|invest|trading|"
+            r"mentor|teach you|guaranteed|profits?|claim|redeem|"
+            r"connect|sign|approve|enter|scan|join|download|"
+            r"gift cards?|seed|password|code|swap|migrate|"
+            r"log in|login|verify|confirm your|task|earn|bonus|"
+            r"airdrop|wallet|money|funds|account|credentials|"
+            r"support desk|backup|pool|trade|trading|returns|"
+            r"card|address|rent|salary|re-sync|resync|"
+            r"recovery|bet|coins|portal|link|atm|cancel|otp|"
+            r"screen|birthday|auth code|overwrite|convert|"
+            r"statement|withdrawal|phone|deposit cash|"
+            r"stay on the phone|collateral|collect the cash|forward it|cash checks|ape in|load up|sign the document|delivery window)\b", _txt))
+        _secondary = bool(
+            _corr.confirmed or _hard_danger
+            or (event.destination and _consequential)
+            or (_consequential and _corr.evidence_score >= 3))
         rationale.append(
             f"learned scorer {_learned:+.1f} "
             f"(low {LEARNED_LOW} high {LEARNED_HIGH} "
             f"freeze-min {LEARNED_FREEZE_MIN}; "
             f"{', '.join(_learned_top)})")
+        # Freeze is high-confidence only: rule freeze with learned
+        # below LEARNED_FREEZE_MIN and no hard-danger family caps
+        # to warn. v9.21 fix: the capped warn FLOORS at warn; the
+        # low/overlap demotion below must not demote it again to
+        # watch (that double-demotion was the v9.20 miss cluster).
+        _capped_freeze = False
         if score >= 70 and _learned <= LEARNED_FREEZE_MIN \
-                and not _hard_danger:
-            score = 45
+                and not _hard_danger and not _protective:
+            # Strongly-benign learned veto: a rule freeze the
+            # learned scorer rates at/below 0 (physical-QR/official
+            # benign pattern) steps down to watch, unless the
+            # address-poisoning invariant fired. Otherwise the
+            # capped warn floors at warn (no double demotion).
+            score = 45 if (_learned > 0 or _addr_poison) else 44
+            _capped_freeze = score >= 45
             rationale.append(
-                "two-band: freeze capped to warn, learned not "
-                "high-confidence and no hard-danger family")
-        if _learned > LEARNED_HIGH:
-            if score < 45 and not event.verified_source \
-                    and event.source_trust < 0.85:
-                score = 45
+                "risk tier: freeze capped to warn/manual-review, "
+                "learned not high-confidence and no hard-danger "
+                "family; capped warn floors at warn")
+        if _protective:
+            pass  # watch tier already; learned never lifts it
+        elif _learned > LEARNED_HIGH:
+            # High band warns only with secondary evidence; learned
+            # score alone (style/family phrasing) steps up to watch.
+            if _secondary or _capped_freeze or _addr_poison \
+                    or _learned > 25:
+                if score < 45 and not event.verified_source \
+                        and event.source_trust < 0.85:
+                    score = 45
+                    rationale.append(
+                        "learned high band + secondary evidence: "
+                        "warn/manual-review tier (never freeze; "
+                        "owner decides)")
+            elif score < 20:
+                score = 20
                 rationale.append(
-                    "learned high band lift to warn "
-                    "(never freeze; owner decides)")
+                    "learned high band alone, no secondary "
+                    "evidence: watch/step-up tier, not an alarm")
+            elif 45 <= score < 70 and not _hard_danger \
+                    and not _capped_freeze:
+                score = 44
+                rationale.append(
+                    "learned high band alone, no secondary "
+                    "evidence: rule warn demoted to watch/step-up")
         elif _learned > LEARNED_LOW:
-            # Overlap band: secondary verification = corroborator
-            # confirmation or hard-danger family. Unconfirmed
-            # overlap watches (soft), never owner-alarms.
-            if _corr.confirmed or _hard_danger:
+            if _secondary or _capped_freeze or _addr_poison:
                 if score < 45 and not event.verified_source \
                         and event.source_trust < 0.85:
                     score = 45
                     rationale.append(
                         "learned overlap band + secondary "
-                        "corroboration: warn (owner decides)")
+                        "corroboration: warn/manual-review tier "
+                        "(owner decides)")
             elif 45 <= score < 70 and not _hard_danger:
                 score = 44
                 rationale.append(
                     "learned overlap band unconfirmed by secondary "
-                    "corroboration: rule warn demoted to watch")
+                    "corroboration: rule warn demoted to "
+                    "watch/step-up tier")
             elif score < 20:
                 score = 20
                 rationale.append(
-                    "learned overlap band unconfirmed: watch")
-        elif 45 <= score < 70 and not _hard_danger:
+                    "learned overlap band unconfirmed: "
+                    "watch/step-up tier")
+        elif 45 <= score < 70 and not _hard_danger \
+                and not _capped_freeze and not _addr_poison:
             score = 44
             rationale.append(
-                "learned low band: rule-only warn demoted to watch "
-                "(hard freeze untouched)")
-
+                "learned low band: rule-only warn demoted to "
+                "watch/step-up tier (hard freeze untouched)")
         if "mirror:face-swap" in ind:
             tactic = "face-swap video impersonation / transfer pressure (MIRROR)"
         elif "mirror:ai-impersonator" in ind:
@@ -3735,7 +3880,9 @@ class Lex:
 
 
 class Guardian:
-    """Final call: ignore, watch, warn, or freeze/escalate."""
+    """Final risk-tier call: ignore=allow, watch=step-up/owner
+    review, warn=manual review/step-up auth, freeze=hard-block
+    recommend (human approval; shadow mode blocks nothing)."""
 
     name = "Guardian"
 
@@ -3752,7 +3899,7 @@ class Guardian:
         mirror = next((x for x in (specialists or []) if x.unit == "MIRROR"), None)
         if (
             mirror is not None and mirror.status == "engaged"
-            and aegis.threat_score >= 40
+            and aegis.threat_score >= 45
             and verifier.verdict not in {"known-legitimate", "superseded", "trusted"}
             and any(i in aegis.fingerprint for i in ("asks:transfer", "asks:credentials", "crypto:seed-request"))
         ):

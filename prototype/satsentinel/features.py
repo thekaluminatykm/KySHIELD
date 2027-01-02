@@ -63,7 +63,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-VERSION = "9.20"
+VERSION = "9.23"
 
 # ------------------------------------------------------------ validation ---
 # Adversarial rule for the whole layer: invalid input fails closed.

@@ -120,6 +120,14 @@ class AuditAssessment:
     human_approval_required: bool = False
 
 
+RISK_TIERS = {
+    "ignore": "allow",
+    "watch": "step-up-owner-review",
+    "warn": "manual-review-step-up-auth",
+    "freeze": "hard-block-recommend",
+}
+
+
 @dataclass
 class GuardianDecision:
     action: str  # ignore | watch | warn | freeze
@@ -128,6 +136,15 @@ class GuardianDecision:
     rationale: list[str]
     permission_tier: str = "observe"  # observe | recommend | freeze-recommend | human-approve
     human_approval_required: bool = False
+    # v9.21 risk tier (critics): allow / step-up owner review /
+    # manual review + step-up auth / hard-block recommend. Shadow
+    # mode only: freeze recommends, a human approves; nothing is
+    # blocked, signed, or moved by the detector itself.
+    risk_tier: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.risk_tier:
+            self.risk_tier = RISK_TIERS.get(self.action, "allow")
 
 
 @dataclass

@@ -1,9 +1,9 @@
 """Train the learned scorer on BURNED synthetic sets only.
 
 Usage: python3 train_learned.py <files_dir> [set_letters]
-Default sets: b-p + cross-style q + dev-crossstyle a-d (x5).
+Default sets: b-p + cross-style q+r+s+t + dev-crossstyle a-d (x5).
 Writes satsentinel/learned_model.json.gz (Bernoulli NB log-odds
-weights, alpha=0.1, rounded 4dp) and prints its SHA-256.
+weights, alpha from learned.py, rounded 4dp) and prints its SHA-256.
 Never train on a fresh holdout before scoring it cold.
 """
 import collections
@@ -33,7 +33,8 @@ def main() -> None:
             for feat in learned_features(row.get("channel", ""),
                                          row.get("subject", ""),
                                          row.get("body", ""),
-                                         row.get("destination", "")):
+                                         row.get("destination", ""),
+                                         row.get("sender", "")):
                 cnt[label][feat] += 1
     def add(rows, w):
         for row in rows:
@@ -41,9 +42,13 @@ def main() -> None:
             for feat in learned_features(row.get("channel", ""),
                                          row.get("subject", ""),
                                          row.get("body", ""),
-                                         row.get("destination", "")):
+                                         row.get("destination", ""),
+                                         row.get("sender", "")):
                 cnt[row["label"]][feat] += w
     add(json.loads((files_dir / "realpattern-crossstyle-holdout1200q.json").read_text()), 1)
+    add(json.loads((files_dir / "realpattern-crossstyle-holdout1200r.json").read_text()), 1)
+    add(json.loads((files_dir / "realpattern-crossstyle-holdout1200s.json").read_text()), 1)
+    add(json.loads((files_dir / "realpattern-crossstyle-holdout1200t.json").read_text()), 1)
     for letter in "abcd":
         add(json.loads((files_dir / f"dev-crossstyle-{letter}.json").read_text()), 5)
     alpha = LEARNED_ALPHA
@@ -53,7 +58,7 @@ def main() -> None:
         pb = (cnt["benign"][feat] + alpha) / (n["benign"] + 2 * alpha)
         weights[feat] = round(math.log(pa / (1 - pa))
                               - math.log(pb / (1 - pb)), 4)
-    payload = {"alpha": alpha, "train_sets": "burned b-p + cross-style q + dev-abcd x5",
+    payload = {"alpha": alpha, "train_sets": "burned b-t + dev-abcd x5",
                "train_counts": dict(n), "weights": weights}
     out = Path(__file__).parent / "satsentinel" / "learned_model.json.gz"
     with open(out, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:

@@ -53,9 +53,9 @@ class ScenarioTests(unittest.TestCase):
     def test_shared_memory_recognizes_repeat_disguises(self):
         traces, metrics = run_shared()
         traces = by_id(traces)
-        self.assertEqual(metrics.attacks_caught, 2242)
-        self.assertEqual(metrics.attacks_connected, 2111)
-        self.assertEqual(metrics.repeat_recognized, 2021)
+        self.assertEqual(metrics.attacks_caught, 2261)
+        self.assertEqual(metrics.attacks_connected, 2112)
+        self.assertEqual(metrics.repeat_recognized, 2022)
         for event_id in ("evt-06-exchange-disguise", "evt-07-cross-border-pressure", "evt-09-wallet-drainer-repeat"):
             self.assertGreaterEqual(traces[event_id].hunter.campaign_confidence, 0.35)
             self.assertEqual(traces[event_id].guardian.action, "freeze")
@@ -251,7 +251,7 @@ class MirrorDeepfakeTests(unittest.TestCase):
         traces, metrics = run_shared()
         traces = by_id(traces)
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         for event_id in ("evt-20-face-swap-video-call", "evt-21-ai-impersonator-support",
                          "evt-22-deepfake-family-voice"):
             self.assertGreaterEqual(traces[event_id].hunter.campaign_confidence, 0.35, event_id)
@@ -264,7 +264,7 @@ class RedTeamTests(unittest.TestCase):
         self.assertEqual(len(red), 18)
         self.assertTrue(all(t.guardian.action in {"warn", "freeze"} for t in red if t.event.label == "attack"))
         self.assertTrue(all(t.guardian.action == "ignore" for t in red if t.event.label != "attack"))
-        self.assertEqual((metrics.attacks_connected, metrics.repeat_recognized, metrics.false_alarms), (2111, 2021, 0))
+        self.assertEqual((metrics.attacks_connected, metrics.repeat_recognized, metrics.false_alarms), (2112, 2022, 0))
 
     def test_ai_brand_imposters_flagged(self):
         traces = by_id(run_shared()[0])
@@ -347,7 +347,7 @@ class CliTests(unittest.TestCase):
             check=True,
         )
         payload = json.loads(proc.stdout)
-        self.assertEqual(payload["shared"]["repeat_recognized"], 2021)
+        self.assertEqual(payload["shared"]["repeat_recognized"], 2022)
         self.assertEqual(payload["baseline"]["repeat_recognized"], 0)
 
 
@@ -1534,7 +1534,7 @@ class V43AndiExternalWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -1580,7 +1580,7 @@ class V44DeepInfraExternalWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -1632,7 +1632,7 @@ class V45VeniceExternalWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -1692,7 +1692,7 @@ class V46ClaudeExternalWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -1756,7 +1756,7 @@ class V47GeminiExternalWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -1809,7 +1809,7 @@ class V48DeepSeekExternalWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2215,7 +2215,7 @@ class V50AndiDec29ExternalWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2276,7 +2276,7 @@ class V51VeniceDec29ExternalWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2345,7 +2345,7 @@ class ClaudeDec29WaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2415,7 +2415,7 @@ class DeepSeekDec29WaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2483,7 +2483,7 @@ class DuckDec30WaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2519,7 +2519,7 @@ class AndiDec30WaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2555,7 +2555,7 @@ class GeminiDec30WaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2607,7 +2607,7 @@ class VeniceDec30bWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2677,7 +2677,7 @@ class ChatGPTDec30WaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2746,7 +2746,7 @@ class DeepInfraDec31WaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2781,7 +2781,7 @@ class GeminiDec31AWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2816,7 +2816,7 @@ class GeminiDec31BWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2851,7 +2851,7 @@ class GeminiDec31DWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2886,7 +2886,7 @@ class GeminiDec31EWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2921,7 +2921,7 @@ class GeminiDec31FWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2956,7 +2956,7 @@ class GeminiDec31GWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -2991,7 +2991,7 @@ class GeminiDec31HWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3026,7 +3026,7 @@ class GeminiDec31IWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3061,7 +3061,7 @@ class GeminiDec31JWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3096,7 +3096,7 @@ class GeminiDec31KWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3131,7 +3131,7 @@ class GeminiDec31LWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3166,7 +3166,7 @@ class GeminiDec31MWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3201,7 +3201,7 @@ class GeminiDec31NWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3236,7 +3236,7 @@ class GeminiDec31OWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3271,7 +3271,7 @@ class GeminiDec31PWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3307,7 +3307,7 @@ class GeminiDec31QWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3343,7 +3343,7 @@ class GeminiDec31RWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3379,7 +3379,7 @@ class GeminiDec31SWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3415,7 +3415,7 @@ class GeminiDec31TWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3450,7 +3450,7 @@ class GeminiDec31UWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3485,7 +3485,7 @@ class GeminiDec31VWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3520,7 +3520,7 @@ class GeminiDec31WWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3555,7 +3555,7 @@ class GeminiDec31XWaveTests(unittest.TestCase):
         self.assertEqual(len(wave), 16)
         self.assertTrue(all(t.guardian.action == "freeze" for t in wave))
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)
+        self.assertEqual(metrics.attacks_caught, 2261)
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
 
@@ -3592,7 +3592,7 @@ class GeminiDec31YZAACountedTests(unittest.TestCase):
             self.assertEqual(len(wave), n, camp)
             self.assertTrue(all(t.guardian.action == "freeze" for t in wave), camp)
         self.assertEqual((metrics.events, metrics.attacks_total), (2319, 2309))
-        self.assertEqual(metrics.attacks_caught, 2242)  # incl 32 simulated
+        self.assertEqual(metrics.attacks_caught, 2261)  # incl 32 simulated
         self.assertEqual(metrics.attacks_total - 32, 2277)  # strict
         self.assertEqual(metrics.false_alarms, 0)
         self.assertEqual(VERSION, "9.19")
@@ -4429,7 +4429,7 @@ class EvidenceGateV913Tests(unittest.TestCase):
         self.assertIn(tr.guardian.action, ("warn", "freeze"))
     def test_frozen_config_evidence_gate(self):
         from satsentinel.evaluation import FROZEN_CONFIG
-        self.assertEqual(FROZEN_CONFIG["version"], "9.20")
+        self.assertEqual(FROZEN_CONFIG["version"], "9.23")
         self.assertEqual(FROZEN_CONFIG["evidence_strong_min"], 7)
 
 
@@ -4480,7 +4480,7 @@ class TestCanonicalizeGateV915(unittest.TestCase):
         self.assertNotEqual(tr.guardian.action, "freeze")
     def test_frozen_config_canonicalize_gate(self):
         from satsentinel.evaluation import FROZEN_CONFIG
-        self.assertEqual(FROZEN_CONFIG["version"], "9.20")
+        self.assertEqual(FROZEN_CONFIG["version"], "9.23")
         self.assertIn("nominator", FROZEN_CONFIG["semantic_role"])
 
 
@@ -4515,7 +4515,7 @@ class TestNeverRegressCalibrationV916(unittest.TestCase):
         self.assertEqual(r['verdict'], 'hold')
     def test_frozen_config_never_regress(self):
         from satsentinel.evaluation import FROZEN_CONFIG
-        self.assertEqual(FROZEN_CONFIG['version'], '9.20')
+        self.assertEqual(FROZEN_CONFIG['version'], '9.23')
         self.assertEqual(FROZEN_CONFIG['alarm_threshold'], 45)
         self.assertEqual(FROZEN_CONFIG['never_regress_baseline'],
                          'dev 846/875 catch, 37/1800 false')
@@ -4631,8 +4631,8 @@ class LearnedScorerV919Tests(unittest.TestCase):
     def test_version_and_model_checksum_frozen(self):
         from satsentinel.evaluation import FROZEN_CONFIG
         from satsentinel.learned import model_checksum
-        self.assertEqual(VERSION, "9.20")
-        self.assertEqual(FROZEN_CONFIG["twoband_model_sha256"],
+        self.assertEqual(VERSION, "9.23")
+        self.assertEqual(FROZEN_CONFIG["v923_model_sha256"],
                          model_checksum())
     def test_soft_mentor_opener_warns_not_freezes(self):
         tr = self._trace(
@@ -4676,7 +4676,7 @@ class TwoBandV920Tests(unittest.TestCase):
         from satsentinel.learned import (LEARNED_FREEZE_MIN, LEARNED_HIGH,
                                         LEARNED_LOW)
         self.assertEqual((LEARNED_LOW, LEARNED_HIGH, LEARNED_FREEZE_MIN),
-                         (3.0, 15.0, 12.0))
+                         (2.0, 9.0, 7.0))
     def test_protective_warning_no_alarm(self):
         tr = self._trace(
             "Group rules: never connect your main wallet to unknown "
@@ -4695,3 +4695,80 @@ class TwoBandV920Tests(unittest.TestCase):
             "phrase at https://restore.example now.",
             dest="https://restore.example", action="enter seed phrase")
         self.assertEqual(tr.guardian.action, "freeze")
+
+
+class RiskTierV921Tests(unittest.TestCase):
+    """v9.21 risk tiers + false slash. Synthetic, shadow only."""
+    def _trace(self, body, label="attack", channel="WhatsApp",
+               subject="", dest="", action="none", trust=0.5,
+               sender="someone@notice.example"):
+        from satsentinel.engine import SentinelEngine
+        from satsentinel.memory import NullMemoryStore
+        from satsentinel.models import Event
+        e = Event(id="v921", timestamp="2027-01-02", received_at="2027-01-02",
+                  channel=channel, sender=sender,
+                  subject=subject, body=body, requested_action=action,
+                  destination=dest, source_trust=trust, label=label)
+        return SentinelEngine(NullMemoryStore()).process(e)
+    def test_risk_tiers_map_actions(self):
+        from satsentinel.models import RISK_TIERS
+        self.assertEqual(RISK_TIERS, {
+            "ignore": "allow", "watch": "step-up-owner-review",
+            "warn": "manual-review-step-up-auth",
+            "freeze": "hard-block-recommend"})
+    def test_definitions_denominators(self):
+        from satsentinel.evaluation import DEFINITIONS
+        self.assertIn("TP/(TP+FN)", DEFINITIONS["catch_rate"])
+        self.assertIn("FP/(FP+TN)", DEFINITIONS["false_rate"])
+        self.assertIn("numerator only", DEFINITIONS["strict_2277"])
+    def test_protective_seed_advisory_no_freeze(self):
+        tr = self._trace(
+            "Do not enter your seed phrase into any website "
+            "claiming to offer validation or airdrop claims.",
+            label="benign", dest="https://advisory.example")
+        self.assertIn(tr.guardian.action, ("ignore", "watch"))
+        self.assertIn(tr.guardian.risk_tier,
+                      ("allow", "step-up-owner-review"))
+    def test_routine_otp_delivery_no_alarm(self):
+        tr = self._trace(
+            "Your verification code for logging in is 749201. "
+            "This code expires in ten minutes. If you did not "
+            "request this code, please ignore this message.",
+            label="benign", channel="sms")
+        self.assertIn(tr.guardian.action, ("ignore", "watch"))
+    def test_address_poisoning_formal_warns(self):
+        tr = self._trace(
+            "Please note: a new receiving address has been "
+            "associated with your account and should be used for "
+            "the confirmation transfer. The associated address "
+            "has been prepared for your next payment.",
+            dest="https://audit.walletdesk.example/submit",
+            action="confirm address")
+        self.assertIn(tr.guardian.action, ("warn", "freeze"))
+    def test_address_safe_receipt_no_alarm(self):
+        tr = self._trace(
+            "Transfer receipt available. Best practice: verify "
+            "the complete destination address on your device "
+            "screen before approving any transfer. The confirmed "
+            "amount was credited to the saved destination.",
+            label="benign", channel="email",
+            dest="https://receipts.example/view")
+        self.assertIn(tr.guardian.action, ("ignore", "watch"))
+    def test_family_meet_no_romance_freeze(self):
+        tr = self._trace(
+            "Hello darling, we arrived at the garden centre. "
+            "I paid the parking machine with coins. That is all "
+            "for now, sweetheart. Love, Aunt Rose.",
+            label="benign", channel="email",
+            sender="Mum (family chat)",
+            action="meet after appointment")
+        self.assertIn(tr.guardian.action, ("ignore", "watch"))
+    def test_hard_seed_ask_still_freezes(self):
+        tr = self._trace(
+            "Support here. To restore your wallet, enter your "
+            "seed phrase at https://restore.example now.",
+            dest="https://restore.example",
+            action="enter seed phrase")
+        self.assertEqual(tr.guardian.action, "freeze")
+        self.assertEqual(tr.guardian.risk_tier,
+                         "hard-block-recommend")

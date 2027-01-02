@@ -1,4 +1,4 @@
-"""Evaluation protocol, metrics, and shadow-promotion controls (v9.7).
+"""Evaluation protocol, metrics, and shadow-promotion controls (v9.23).
 
 Definitions (critics' must-fix, plain language):
 - strict tally: external, non-simulated synthetic attack scenarios caught
@@ -16,6 +16,19 @@ Definitions (critics' must-fix, plain language):
 - gate: pass/fail thresholds declared BEFORE cold scoring.
 - shadow/supervised: observe and log only; a human decides; the
   detector cannot block, alter, sign, or move anything.
+- catch rate: TP/(TP+FN) over labeled attack cases only.
+- false-alarm rate: FP/(FP+TN) over labeled benign cases only
+  (not FP/all cases, not FP/alarms). Precision at prevalence p:
+  sensitivity*p / (sensitivity*p + false_rate*(1-p)); balanced
+  synthetic precision does not transfer to real base rates.
+- risk tiers (v9.23): ignore=allow; watch=step-up/owner review
+  (soft, remembered, NOT counted as alarm/false alarm);
+  warn=manual review/step-up auth (owner decides, counted);
+  freeze=hard-block recommend (human approval, counted).
+  Shadow mode blocks nothing itself at any tier.
+- strict 2277: numerator only, stacked external non-simulated
+  synthetic attacks caught clean after patching across versions;
+  no denominator, not a rate, not generalization evidence.
 """
 from __future__ import annotations
 import hashlib, json, math
@@ -29,12 +42,16 @@ DEFINITIONS = {
  "same_set": "identical cases rescored after patch; remediation only, not fresh proof",
  "gate": "thresholds declared before cold scoring",
  "shadow": "observe/log only, human decides, detector cannot block/alter/sign/move",
+ "catch_rate": "TP/(TP+FN) over attack cases only",
+ "false_rate": "FP/(FP+TN) over benign cases only",
+ "risk_tiers": "ignore=allow; watch=step-up-owner-review (soft, uncounted); warn=manual-review-step-up-auth (counted); freeze=hard-block-recommend (counted, human approval)",
+ "strict_2277": "numerator only, stacked synthetic regression tally, no denominator, not a rate",
 }
 
 # Frozen promotion thresholds. Changing any value changes CONFIG_HASH;
 # a changed hash is a new detector version and needs a fresh holdout.
 FROZEN_CONFIG = {
- "version": "9.20",
+ "version": "9.23",
  "alarm_actions": ["warn", "freeze"],
  "gate_catch_min": 0.94,
  "gate_false_max": 0.04,
@@ -148,6 +165,50 @@ FROZEN_CONFIG = {
  "twoband_train": "burned b-p + q + dev-abcd x5, 11400/class",
  "twoband_model_sha256": "dd04fd44eacbd2a59d85584e43261c9443ca9f5004ab97d1dac464f211c7ab95",
  "twoband_dev": "dev 360/360+0/360 in-sample; q 600/600+3/600 in-sample",
+ # v9.21 risk-tier calibration (critics Jan 2: slash false, risk
+ # tiers, definitions, freeze; Ky near-100 honest). Diagnosis of
+ # r 574/600+20/600: 15 misses were rule freezes capped to warn
+ # then demoted again to watch (double demotion); address-
+ # poisoning formal style 35/50; false = learned-high alone on
+ # family phrasing + protective warnings + romance meet rule.
+ # LOSO learned validation (q/r/dev/p held in turn): alpha 0.3 +
+ # sender/structural features beat alpha 0.1 text-only on false
+ # at similar catch. Retrained burned b-r + dev x5 (12000/class).
+ # Policy: tiers allow/step-up/manual-review/hard-block-recommend;
+ # learned high>9 warns only with secondary evidence or >25;
+ # overlap 2-9 needs corroboration; capped freeze floors at warn
+ # unless learned<-15 strongly-benign veto (address invariant
+ # exempt); protective/educational + OTP-delivery caps to watch
+ # when learned not high; address-poisoning invariant with safe-
+ # context exclusion; romance meet-alone rule removed. Burned
+ # rescores are in-sample remediation only. Shadow only.
+ "risk_tiers": "allow/step-up-owner-review/manual-review-step-up-auth/hard-block-recommend",
+ "v921_bands": "low2 high9 freeze-min7 very-high25 secondary-required",
+ "v921_train": "burned b-r + dev-abcd x5, 12000/class, alpha0.3 sender+struct",
+ "v921_model_sha256": "1c0c851cacf4ca657f5f291da8dd80c6c0f71240c0b67f4209a409336e23d3ca",
+ "v921_loso": "alpha0.3 sender+struct chosen leave-one-cross-style-set-out q/r/dev/p",
+ "v921_capped_freeze": "floors at warn unless learned<-15 veto, address invariant exempt",
+ # v9.22 (fresh s cold 588/600 catch, 29/600 false, gate FAILED
+ # false side; s then burned as dev): narrower protective cap
+ # (bare do-not must govern danger), delivery-tracking/bank-
+ # reply/completed safe caps, broader hard-ask secondary,
+ # capped-freeze veto at learned<=0, retrained burned b-s +
+ # dev x5 (12600/class). No post-cold patch claimed as proof;
+ # fresh t required. Shadow only.
+ "v922_train": "burned b-s + dev-abcd x5, 12600/class, alpha0.3 sender+struct",
+ "v922_s_cold": "588/600 catch, 29/600 false, gate failed false (v9.21)",
+ "v922_model_sha256": "6cce40cc1293cad199e90db4e0bc4ec8f7b50a9a7874bb34e35b1541517111ed",
+ # v9.23 (fresh t cold 583/600 catch, 26/600 false, gate
+ # FAILED false side, address slice 42/50; t burned as dev):
+ # plain address-steering invariant without destination field,
+ # money-mule/collateral/token-ape hard asks, strong protective
+ # casual phrases cap to watch (learned<=20, no URL), safe-state
+ # caps widened (completed/receipt/address-book-tip, learned
+ # <=30), retrained burned b-t + dev x5 (13200/class). Fresh u
+ # required; no post-cold patch as proof. Shadow only.
+ "v923_train": "burned b-t + dev-abcd x5, 13200/class, alpha0.3 sender+struct",
+ "v923_t_cold": "583/600 catch, 26/600 false, gate failed false (v9.22)",
+ "v923_model_sha256": "2b4ec08ab25f3370b2be826404b26fa35369068fbba58c5f7c4b90fe2d61dd7f",
 }
 CONFIG_HASH = hashlib.sha256(
     json.dumps(FROZEN_CONFIG, sort_keys=True).encode()).hexdigest()
