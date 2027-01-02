@@ -15,7 +15,8 @@ import re
 from urllib.parse import urlparse
 
 from .memory import MemoryStore
-from .learned import LEARNED_THRESHOLD, learned_score
+from .learned import (LEARNED_FREEZE_MIN, LEARNED_HIGH, LEARNED_LOW,
+                      LEARNED_THRESHOLD, learned_score)
 from .semantic import semantic_score
 from .twostage import corroborate
 from .skills import match_skills
@@ -3439,27 +3440,81 @@ class Aegis9:
         # trust channels are never lifted by it. Shadow only.
         _learned, _learned_top = learned_score(
             event.channel, event.subject, event.body, event.destination)
-        if _learned > LEARNED_THRESHOLD:
-            # Not added to fingerprint/indicators: a generic learned
-            # alarm would pollute attacker-memory matching.
+        # v9.20 two-band global calibration: high band warns, overlap
+        # band needs secondary corroboration, low band demotes.
+        # Freeze is high-confidence only: rule freeze with learned
+        # below LEARNED_FREEZE_MIN and no hard-danger family caps to
+        # warn (owner decides); hard-danger freeze never demoted.
+        _hard_danger = bool(re.search(
+            r"\b(do not (tell|share|mention)|keep (this|it) secret|"
+            r"confidential security|seed phrase|recovery (phrase|words)|"
+            r"private key|one-time code|verification code|"
+            r"connect (your )?wallet|approve (the )?(transaction|spending)|"
+            r"gift cards?|wire (money|funds)|send (money|funds|crypto|bitcoin)|"
+            r"remote access|screen share)\b", _txt))
+        # Protective negation: anti-scam warnings ("never connect
+        # your wallet", "do not send gift cards") mention danger
+        # families to warn against them. With no destination and a
+        # low learned score they are not hard-danger asks; secrecy
+        # instructions ("do not tell anyone") stay hard-danger.
+        _protective = bool(re.search(
+            r"\b(never|do not|don't|nobody should|no one should|"
+            r"will never|not connecting|never ask|never require)\b"
+            r"[^.]{0,60}\b(connect|send|share|type|enter|gift cards?|"
+            r"seed|wallet|money|crypto|code)\b", _txt)) \
+            and not event.destination \
+            and not re.search(r"\b(do not (tell|share|mention)|"
+                              r"keep (this|it) secret)\b", _txt)
+        if _protective and _learned <= LEARNED_LOW:
+            _hard_danger = False
+            if score >= 45:
+                score = 44
+                rationale.append(
+                    "protective-negation warning: alarm capped to "
+                    "watch (anti-scam warning, no destination)")
+        rationale.append(
+            f"learned scorer {_learned:+.1f} "
+            f"(low {LEARNED_LOW} high {LEARNED_HIGH} "
+            f"freeze-min {LEARNED_FREEZE_MIN}; "
+            f"{', '.join(_learned_top)})")
+        if score >= 70 and _learned <= LEARNED_FREEZE_MIN \
+                and not _hard_danger:
+            score = 45
             rationale.append(
-                f"learned scorer {_learned:+.1f} > {LEARNED_THRESHOLD} "
-                f"({', '.join(_learned_top)})")
+                "two-band: freeze capped to warn, learned not "
+                "high-confidence and no hard-danger family")
+        if _learned > LEARNED_HIGH:
             if score < 45 and not event.verified_source \
                     and event.source_trust < 0.85:
                 score = 45
                 rationale.append(
-                    "learned lift to warn (never freeze; owner decides)")
-        elif 45 <= score < 70 and not re.search(
-                r"\b(do not (tell|share|mention)|keep (this|it) secret|"
-                r"confidential security|seed phrase|recovery (phrase|words)|"
-                r"private key|one-time code|verification code)\b", _txt):
-            # Secrecy/secret-share hard families exempt from learned
-            # demotion (mirrors evidence-gate exemptions).
+                    "learned high band lift to warn "
+                    "(never freeze; owner decides)")
+        elif _learned > LEARNED_LOW:
+            # Overlap band: secondary verification = corroborator
+            # confirmation or hard-danger family. Unconfirmed
+            # overlap watches (soft), never owner-alarms.
+            if _corr.confirmed or _hard_danger:
+                if score < 45 and not event.verified_source \
+                        and event.source_trust < 0.85:
+                    score = 45
+                    rationale.append(
+                        "learned overlap band + secondary "
+                        "corroboration: warn (owner decides)")
+            elif 45 <= score < 70 and not _hard_danger:
+                score = 44
+                rationale.append(
+                    "learned overlap band unconfirmed by secondary "
+                    "corroboration: rule warn demoted to watch")
+            elif score < 20:
+                score = 20
+                rationale.append(
+                    "learned overlap band unconfirmed: watch")
+        elif 45 <= score < 70 and not _hard_danger:
             score = 44
             rationale.append(
-                f"learned scorer {_learned:+.1f} <= {LEARNED_THRESHOLD}: "
-                "rule-only warn demoted to watch (hard freeze untouched)")
+                "learned low band: rule-only warn demoted to watch "
+                "(hard freeze untouched)")
 
         if "mirror:face-swap" in ind:
             tactic = "face-swap video impersonation / transfer pressure (MIRROR)"

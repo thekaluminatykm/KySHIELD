@@ -1,3 +1,56 @@
+## v9.20 two-band global calibration + fresh cross-style holdout r — GATE PASSED both sides (2027-01-02)
+
+Ky order: fix v9.19 cross-style false failure (q 599/600 caught,
+91/600 false). Antigravity/Grok/Da Vinci-Claude matched on the
+two-band structure (high-confidence block/warn, unsure warn
+owner / secondary verification); Claude correction adopted:
+one global band set, no per-style calibrator (unseen style has
+none), no scorer hard-block, soft warnings count as false.
+
+Diagnosis of q's 91 false: 62 warn + 29 rule-freeze; 65/91 had
+learned score >3. Benign family-investment talk and anti-scam
+warnings ("never connect your wallet") over-alarmed. Separate
+cross-style dev built first (720 cases, 12 slices x30/30, 4
+styles: a+d independent authors, b+c Gemini persona after two
+author refusals, named; 0 duplicate bodies vs q). Under v9.19
+dev was 360/360 caught, 47/360 false. Leave-one-style-out:
+dev upweighting did not help held author a. Bands alone
+(burned diagnostics): dev 356/360 + 16/360 false, p 571/600 +
+7/600, q 595/600 + 46/600.
+
+Shipped: retrained learned model on burned b-p + cross-style
+q + dev x5 (11,400/class, sha256 dd04fd44...); two-band policy
+— learned >15 warn (owner decides, never freeze), overlap
+3-15 warns only with secondary corroboration/hard-danger
+family else watch/demote, learned <=3 demotes rule-only warn;
+freeze caps to warn unless learned >12 or hard-danger family
+(seed/secret/code/wallet-connect/...); protective-negation
+warnings with no destination and low learned score cap to
+watch. Detector frozen before fresh generation. Dev/q rescores
+(360/360+0/360, 600/600+3/600) are in-sample remediation only.
+
+Fresh untouched cross-style holdout r (600/600, 12x50/50,
+.example only, 54 scrubs, 0 duplicate bodies vs prior/dev,
+excluded from strict tally, preset gate >=94% caught / <=4%
+false declared before scoring, trust 0.5, empty memory;
+a+d independent authors in new styles, b+c Gemini new
+personas): cold **574/600 caught (95.7%, CI 93.7-97.0%),
+20/600 false (3.3%, CI 2.2-5.1%) — gate PASSED both sides**.
+Slices: catch 35-50/50 (address-poisoning 35/50 weakest,
+below the 45/50 slice floor — disclosed; loyalty 45/50),
+false 0-8/50 (whatsapp-pigbutchering 8/50, qr-trap 7/50).
+False split 14 warn / 6 freeze. No post-cold patch.
+
+Honest limits: synthetic only; fresh authors are LLM-family
+styles, not real traffic; false CI upper bound 5.1% exceeds
+the 4% gate; address-poisoning slice weak. Strict tally
+unchanged **2277/2277 non-simulated synthetic** (2309/2309
+incl. 32 simulated). Shadow/supervised only — consented
+real-traffic shadow still missing. Disclosed regression:
+low-band demotion watches one v9.7 security-questions case;
+scenario shared-memory regression 2242/2309 caught (was 2294),
+2111 connected, 2021 repeats, 0 false alarms.
+
 ## v9.19 — Learned scorer beside hard rules + fresh untouched 600/600 GATE PASS (2027-01-02)
 
 Ky order: try the learned scorer (rules v9.18 fresh set o

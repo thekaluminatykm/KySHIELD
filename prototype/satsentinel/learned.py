@@ -1,6 +1,8 @@
-"""Learned scorer (v9.19): Bernoulli naive Bayes over word + word-pair
-presence, trained ONLY on burned synthetic real-pattern sets b-o
-(14 x 1200 = 16,800 labeled synthetic cases, .example only).
+"""Learned scorer (v9.19, two-band calibration v9.20): Bernoulli
+naive Bayes over word + word-pair presence. v9.20 model trained
+on burned synthetic sets b-p + cross-style q + cross-style dev
+(720, x5 weight), 11,400/class, .example only. See evaluation.py
+FROZEN_CONFIG twoband entries for diagnosis/LOSO/band policy.
 
 Why: hand-written keyword/invariant rules kept missing fresh wording
 (v9.18 fresh set o: 492/600 caught, 38/600 false, gate failed both).
@@ -33,8 +35,19 @@ from pathlib import Path
 from .canonicalize import canonical_text
 
 LEARNED_THRESHOLD = 3.0
+# v9.20 two-band global calibration (Antigravity/Grok/Da Vinci-Claude
+# matched structure): high band lifts to warn; overlap band needs
+# secondary corroboration to warn, else watch; low band demotes a
+# rule-only warn to watch. Freeze requires high confidence: a
+# rule freeze below LEARNED_FREEZE_MIN without a hard-danger family
+# (seed/secret/code/...) caps to warn (owner decides). One global
+# band set (no per-style calibrator: unseen style has none).
+# Values chosen on cross-style dev only, frozen before fresh holdout.
+LEARNED_LOW = 3.0
+LEARNED_HIGH = 15.0
+LEARNED_FREEZE_MIN = 12.0
 LEARNED_ALPHA = 0.1
-LEARNED_TRAIN_SETS = "realpattern b-o (14x1200 synthetic, burned)"
+LEARNED_TRAIN_SETS = "burned b-p + cross-style q + dev-abcd x5 (synthetic)"
 _MODEL_PATH = Path(__file__).with_name("learned_model.json.gz")
 
 

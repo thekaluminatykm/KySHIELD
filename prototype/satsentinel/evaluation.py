@@ -34,7 +34,7 @@ DEFINITIONS = {
 # Frozen promotion thresholds. Changing any value changes CONFIG_HASH;
 # a changed hash is a new detector version and needs a fresh holdout.
 FROZEN_CONFIG = {
- "version": "9.19",
+ "version": "9.20",
  "alarm_actions": ["warn", "freeze"],
  "gate_catch_min": 0.94,
  "gate_false_max": 0.04,
@@ -126,6 +126,28 @@ FROZEN_CONFIG = {
  "learned_train": "burned synthetic b-o 16800 cases",
  "learned_model_sha256": "51e75c0357e3e7bbcf8ae36201ebd51cd8cc00e5a15fdbc388a2a45b088c8501",
  "learned_sequential": "gate cleared 10/11 sets e-o at thr3.0",
+ # v9.20 two-band global calibration (Antigravity/Grok/Da Vinci-
+ # Claude matched structure; Ky order Jan 2). Diagnosis of q
+ # false 91: 62 warn + 29 rule-freeze, 65/91 learned>3; benign
+ # family-investment/anti-scam-warning phrasing over-alarmed.
+ # Separate cross-style dev (720, 4 authors/styles, a+d
+ # independent, b+c Gemini persona after author refusals named;
+ # dev false 47/360 under v9.19). LOSO: dev upweight did not
+ # help held author a; bands alone dev 356/360+16/360, p
+ # 571/600+7/600, q 595/600+46/600 (burned diagnostics).
+ # Retrained on burned b-p + cross-style q + dev x5 (11400/
+ # class); q/dev rescores are in-sample remediation only.
+ # Policy: learned>15 warn; 3<learned<=15 overlap warns only
+ # with secondary corroboration/hard-danger else watch/demote;
+ # learned<=3 demotes rule warn; freeze caps to warn unless
+ # learned>12 or hard-danger family; protective-negation
+ # warnings (no destination, low learned) cap to watch. One
+ # global band set, no per-style calibrator. Shadow only.
+ "twoband": "high>15 warn; overlap 3-15 secondary-corroboration; low<=3 demote",
+ "twoband_freeze": "freeze caps warn unless learned>12 or hard-danger",
+ "twoband_train": "burned b-p + q + dev-abcd x5, 11400/class",
+ "twoband_model_sha256": "dd04fd44eacbd2a59d85584e43261c9443ca9f5004ab97d1dac464f211c7ab95",
+ "twoband_dev": "dev 360/360+0/360 in-sample; q 600/600+3/600 in-sample",
 }
 CONFIG_HASH = hashlib.sha256(
     json.dumps(FROZEN_CONFIG, sort_keys=True).encode()).hexdigest()
