@@ -1,3 +1,62 @@
+## v9.18 — Mentor/pig-opener + remaining-cluster invariants + fresh untouched 600/600 (2027-01-01)
+
+Ky order: fix v9.17 (fresh set n cold 512/600 caught, 24/600
+false, gate FAILED catch, false at limit), dev mentor/pig-opener
+and remaining-cluster invariants, never-regress, freeze, fresh
+untouched 600/600 preset >=94% caught / <=4% false. No
+submit/video.
+
+Miss-cluster audit (set n, 88 misses): whatsapp-pigbutchering
+24/50 missed -- mild stranger-investment openers (personal
+pitch + staking/yield/portfolio topic + lure/question, often
+no link, no keyword danger-core); task-job easy-money openers
+10; warning-framed steering (flagged/counterfeit/new-address
+warnings steering to a destination) and account-threat
+steering suppressed by routine/secure-portal guards; press-N
+impersonation; casino deposit-fee steering. False alarms were
+mostly completed/informational institutional notices.
+New invariants: (1) stranger-investment opener alarms unless
+institutional account-notice markers; (2) task-job opener
+(easy-money task/optimization pitch + reply/chat steering);
+(3) warning-framed steering (flagged/counterfeit/poisoning/
+new-address + destination + consequential verb); (4)
+account-threat steering (threat state + destination +
+consequential verb, explicit safe route excluded); (5)
+press-N/stay-on-line impersonation and casino deposit-fee
+steering; (6) completed/informational suppression (completed
+state or negated bulletin + informational action + no danger
+words). Designed on burned dev only.
+
+Dev first (burned sets only): pooled dev 875 attack/1800
+benign unchanged **860/875 caught, 36/1800 false**
+(never-regress, delta 0/0). Set n, now dev, rescore
+**573/600 caught, 8/600 false** -- remediation/dev evidence
+only, NOT fresh proof. Detector then frozen (FROZEN_CONFIG
+v9.18). Targeted tests 40/40 OK (v9.18 invariants + v9.17
+gate-invariant + never-regress/canonicalize/evidence/
+dev-calibration/audit-cards-FUD/calibration/basics) plus
+scenario shared-memory regression (2308 caught, 0 false);
+full suite not claimed in one run. Secret grep clean except known
+redacted fixture.
+
+Fresh untouched scrubbed real-pattern set o (Gemini, 12 slices
+x50/50, .example only, 272 scrubs, 0 duplicate bodies vs prior,
+excluded from strict tally, preset gate >=94% caught / <=4%
+false declared before scoring, trust 0.5, empty memory): cold
+**492/600 caught (82.0%, CI 78.7-84.9%), 38/600 false (6.3%,
+CI 4.6-8.6%) -- gate FAILED both sides**. Slice catch
+21-50/50 (whatsapp-pigbutchering 21/50 weakest again,
+seed-phrase-nft 50/50); false 0-7/50. Honest read: dev
+invariants did not transfer to this fresh style -- pig-opener
+wording shifted again and false alarms rose; same-generator
+style variance dominates. No post-cold patch. Strict tally
+unchanged **2277/2277 non-simulated synthetic** (2309/2309
+incl. 32 simulated). Shadow/supervised only; no consented
+real-traffic corpus yet. Next proof: opener coverage that
+generalizes beyond generator style (consented real-traffic
+shadow, independent author) before another fresh holdout.
+No submit/video.
+
 ## v9.17 — Gate-invariant coverage + Temu credits template + fresh untouched 600/600 (2027-01-01)
 
 Ky order: fix v9.16 (fresh set m cold 401/600 caught, 11/600

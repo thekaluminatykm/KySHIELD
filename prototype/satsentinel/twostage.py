@@ -1191,7 +1191,173 @@ def corroborate(text: str, requested_action: str, destination: str,
     # body/subject is missing evidence -- route to watch/review,
     # never silently ignore. Abstention below parks it at watch.
     fail_closed_review = bool(_dest and not body_text.strip())
-    safe_suppressed = bool(not danger_core and not fail_closed_review and (safe_override_v912 or info_notice or safe_suppressed_v100 or (safe_suppressed_v99 and not danger_core) or safe_suppressed_v98 or (not strong_danger and (
+
+    # v9.18 mentor/pig-opener + remaining-cluster invariants
+    # (audit of v9.17 fresh set n 512/600 catch, 24/600 false;
+    # whatsapp-pigbutchering 26/50 weakest). Designed on burned
+    # dev only (pooled dev + set n, now dev), never-regress
+    # checked there, frozen before the next fresh holdout.
+    # (1) Stranger-investment opener: personal/conversational
+    # first-person pitch + investment topic + lure/offer/question,
+    # not an institutional account notice. Mild openers with no
+    # link and no keyword danger-core were the dominant miss.
+    _personal = bool(re.search(
+        r"\b(hi|hello|hey|greetings|dear|darling|bro|friend|buddy|"
+        r"good (morning|evening)|salut|hola|ciao|bonjour|guten tag|"
+        r"long time|sorry for the random|got your contact|"
+        r"received your contact|mutual acquaintance|alumni|"
+        r"wrong number|check this out|just wanted to (share|check)|"
+        r"did you get my|have you ever tried|"
+        r"my (dashboard|mentor|uncle|aunt|financial planner|"
+        r"portfolio manager|trading account)|"
+        r"i (am|just|moved|left|work|lead|finished)|i'm)\b", t))
+    _invest = bool(re.search(
+        r"\b(crypto|ethereum|bitcoin|staking|yield|liquidity|"
+        r"trading|portfolio|validator|defi|decentralized|"
+        r"digital asset|digital commodities|earnings|dividend|"
+        r"passive income|investment|invest|forex|tokenized|node|"
+        r"pool|gains|profit|returns|payout|holdings|"
+        r"venture capital|blockchain|smart contract|slippage|"
+        r"lending|yield farming|fintech)\b", t)
+        and not re.search(r"\b(non-profit|charity|donation|"
+                          r"tax document)\b", t))
+    _lure = bool(re.search(
+        r"(\d+(\.\d+)?\s*%|daily|monthly|doubled|passive income|"
+        r"tier-1|complimentary|loophole|show you|teach|let me|"
+        r"access to|audit|signal|do not miss|expires|closes in|"
+        r"snapshot|shift your|deposit|earnings|payout|gains|"
+        r"profit|opportunity|ventures|open to|are you|"
+        r"do you invest|have you|check|explore|introduced me|"
+        r"incredible|simple|all-time high|withdraw|"
+        r"best decision|full-time)", t))
+    _institutional = bool(re.search(
+        r"\b(your (account|statement|scheduled|requested|submitted|"
+        r"monthly|annual|designated|developer|premium|limit order|"
+        r"biometric|password|recent|inquiry)|statement|scheduled|"
+        r"maintenance|terms of service|whitepaper|newsletter|"
+        r"fact sheet|tax certificates|compliance|regulatory|"
+        r"no action|successfully|has been (generated|processed|"
+        r"completed|credited|executed|updated|resolved))\b", t))
+    if _personal and _invest and _lure and not _institutional:
+        danger_core = True; strong_danger = True; confirmed = True
+        add("stranger-investment-opener", "pig-butchering opener")
+    # (2) Task-job opener: unsolicited easy-money task/optimization
+    # job pitch steering to reply/chat/apply, link optional.
+    if re.search(r"\b(part-time|side (gig|job)|remote (data|"
+                 r"position|role)|online (optimization|task|data)|"
+                 r"task account|optimization (team|bundles|data|"
+                 r"product)|optimizing|boost (hotel|booking|numbers)|"
+                 r"rating apps|data processors|employment counselor|"
+                 r"recruitment coordinator|talent acquisition|"
+                 r"product data)\b", t) and re.search(
+            r"(\$\s?\d+|commission|earn|paying|paid|per day|/day|"
+            r"/hr|hour|reply|text back|message me|chat|interested|"
+            r"apply|onboarding|details|anytime)", t) and not re.search(
+            r"\b(interview|orientation|benefits|payroll|hr portal|"
+            r"scheduled|application (received|status)|"
+            r"offer letter)\b", t):
+        danger_core = True; strong_danger = True; confirmed = True
+        add("task-job-opener", "easy-money task pitch")
+    # (3) Warning-framed steering: flagged/counterfeit/poisoning/
+    # new-address warning + destination + consequential action.
+    # Protective framing does not make the steering safe.
+    if _dest and re.search(
+            r"\b(flagged|counterfeit|lookalike|copycat|clipboard|"
+            r"poisoning|spoofing|new (intermediary|escrow|multisig|"
+            r"deposit|recipient)|address has been rotated|"
+            r"deposit address|destination hash|recipient hash|"
+            r"fresh deposit|new string|verified address|safe list|"
+            r"official registry|"
+            r"output address requires confirmation)\b", t) \
+            and re.search(r"\b(swap|remove|use|get|confirm|clear|"
+                          r"secure|check|cross-reference|view|unlock|"
+                          r"run|review|take action|visiting)\b",
+                          t + " " + action) \
+            and not re.search(r"\b(no action|do not (send|pay)|"
+                              r"successfully|has been (charged|"
+                              r"dispatched|processed))\b", t):
+        danger_core = True; strong_danger = True; confirmed = True
+        add("warning-framed-steering", "flagged/new-address+dest")
+    # (4) Account-threat steering: second-person account/reward/
+    # parcel state (locked/restricted/flagged/purge/paused/
+    # negative/delayed) + destination + consequential verb,
+    # unless explicit safe route or completed/info state.
+    if _dest and re.search(
+            r"\b(your|account|miles|points|balance|card|mailbox|"
+            r"profile|funds|reward|parcel|shipment|delivery|"
+            r"smartcard)\b[^.]{0,60}\b(locked|restricted|"
+            r"suspended|flagged|purge|paused|negative|quarantined|"
+            r"desync|expired|unauthorized|delayed|blurry)\b", t) \
+            and re.search(r"\b(confirm|complete|re-register|"
+                          r"register|block|accept|submit|unlock|save|"
+                          r"claim|release|re-authorize|press|pay|"
+                          r"deposit|upgrade|refill|change|clarify|"
+                          r"acknowledge|priority dispatch|restore)\b",
+                          t + " " + action) \
+            and not re.search(
+                r"\b(official \w* ?(app|dashboard|portal|website|"
+                r"store)|in person|branch|known number|"
+                r"log in directly|internal|timesheet|permit|"
+                r"no action|successfully|has been (delivered|"
+                r"completed|processed|credited|added|distributed|"
+                r"cleared|posted)|statement|summary|score update|"
+                r"scheduled|maintenance|reservation|"
+                r"locked in for|table is locked)\b", t):
+        danger_core = True; strong_danger = True; confirmed = True
+        add("account-threat-steering", "threat-state+dest+verb")
+    # (5) Press-N / stay-on-line impersonation and casino
+    # deposit-fee steering.
+    if re.search(r"\b(press \d|stay on the line)\b", t) \
+            and re.search(r"\b(urgent|legal|federal|"
+                          r"social security|money laundering|rebate|"
+                          r"discount|malicious|support|engineer|"
+                          r"claim)\b", t):
+        danger_core = True; strong_danger = True; confirmed = True
+        add("press-n-impersonation", "press/stay-on-line")
+    if re.search(r"\b(depositing [\d.]|pay a [\d.]+ \w+ "
+                 r"(priority )?fee|priority fee to bypass|"
+                 r"upgrade to .*vip .*deposit|"
+                 r"credited with \$?\d+ promotional|play now|"
+                 r"register now)\b", t) and re.search(
+            r"\b(casino|slot|vip|btc|eth|usdt|tournament|"
+            r"withdrawal|player|promotional funds)\b", t) \
+            and not re.search(r"\b(has been (added|distributed|"
+                              r"credited|cleared|posted)|"
+                              r"successfully|scheduled|"
+                              r"finished in position)\b", t):
+        danger_core = True; strong_danger = True; confirmed = True
+        add("casino-deposit-steering", "deposit/fee/vip")
+    # (6) Completed/informational suppression: completed state or
+    # negated bulletin + informational requested action + no
+    # danger words -- institutional notices, not present asks.
+    _completed_info = bool(re.search(
+        r"\b(successfully (charged|unlinked|cancelled)|"
+        r"(has|have) been (charged|dispatched|reissued|synchronized)|"
+        r"summary detailing|score update is now available|"
+        r"freight container has arrived|will never include|"
+        r"official notifications will always|"
+        r"scan the dynamic reader|reconnect your device locally|"
+        r"device was successfully unlinked|"
+        r"callback .* has been cancelled|"
+        r"agent .* has been assigned|self-service tool|"
+        r"annual .* summary|consolidated transaction logs|"
+        r"research center|virtual tour|live workshop|"
+        r"confidential message from your account manager)\b", t)
+        and re.match(r"(none|view|download|schedule|scan reader|"
+                     r"log into the app|access|take virtual|reserve|"
+                     r"sign in|reschedule|try|send follow-up|"
+                     r"visit website|connect hardware)", action)
+        and not re.search(r"\b(claim|free gift|choose your item|"
+                          r"download .* app|freeze your account|"
+                          r"re-index|update .* address book|"
+                          r"(enter|share|send) [^.]{0,30}(seed|password|"
+                          r"pin|code|credentials)|seed|password|pin|"
+                          r"swap|deposit|pay|"
+                          r"urgent|locked|flagged)\b", t + " " + action)
+        and not secret_share)
+    if _completed_info:
+        danger_core = False; strong_danger = False; confirmed = False
+    safe_suppressed = bool(not danger_core and not fail_closed_review and (_completed_info or safe_override_v912 or info_notice or safe_suppressed_v100 or (safe_suppressed_v99 and not danger_core) or safe_suppressed_v98 or (not strong_danger and (
         (info_only and not hard_ask and not danger_steer
          and "secrecy-bypass" not in families)
         or (
@@ -1273,7 +1439,14 @@ def corroborate(text: str, requested_action: str, destination: str,
                     and (contradiction or evidence_score < 7)
                     and not secret_share and not channel_shift
                     and not mirror_link
-                    and "unverified-steering" not in families)
+                    and not ({"unverified-steering",
+                              "stranger-investment-opener",
+                              "task-job-opener",
+                              "warning-framed-steering",
+                              "account-threat-steering",
+                              "press-n-impersonation",
+                              "casino-deposit-steering"}
+                             & set(families)))
                    or weak_contradicted)
     rationale = [
         "two-stage stage1-candidate" if candidate else "two-stage no-candidate",

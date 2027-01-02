@@ -34,7 +34,7 @@ DEFINITIONS = {
 # Frozen promotion thresholds. Changing any value changes CONFIG_HASH;
 # a changed hash is a new detector version and needs a fresh holdout.
 FROZEN_CONFIG = {
- "version": "9.17",
+ "version": "9.18",
  "alarm_actions": ["warn", "freeze"],
  "gate_catch_min": 0.94,
  "gate_false_max": 0.04,
@@ -93,6 +93,22 @@ FROZEN_CONFIG = {
  "mentor_opener_invariant": "wrong-number/mentor-profit opener alarms",
  "fail_closed_review": "destination with no readable text watches",
  "v917_dev_result": "pooled dev 860/875 catch, 36/1800 false; set m (dev) 570/600, 11/600",
+ # v9.18 mentor/pig-opener + remaining-cluster coverage
+ # (audit of v9.17 fresh set n 512/600 catch, 24/600 false;
+ # whatsapp-pigbutchering 26/50 weakest): stranger-investment
+ # opener, task-job opener, warning-framed steering,
+ # account-threat steering, press-N impersonation, casino
+ # deposit steering alarm; completed/informational notices
+ # with info action and no danger words suppress. Designed
+ # on burned dev (pooled dev unchanged 860/875+36/1800,
+ # never-regress; set n now dev 573/600+8/600), frozen
+ # before fresh holdout o.
+ "stranger_investment_opener": "personal pitch+invest topic+lure, not institutional",
+ "task_job_opener": "easy-money task pitch+reply/chat steering",
+ "warning_framed_steering": "flagged/counterfeit/new-address+dest+verb alarms",
+ "account_threat_steering": "threat state+dest+consequential verb alarms",
+ "completed_info_suppression": "completed/info+info action+no danger suppresses",
+ "v918_dev_result": "pooled dev 860/875 catch, 36/1800 false; set n (dev) 573/600, 8/600",
 }
 CONFIG_HASH = hashlib.sha256(
     json.dumps(FROZEN_CONFIG, sort_keys=True).encode()).hexdigest()
