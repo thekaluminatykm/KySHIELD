@@ -36,7 +36,7 @@ import unicodedata
 from dataclasses import dataclass
 from urllib.parse import unquote, urlsplit, urlunsplit
 
-CANONICALIZE_VERSION = "9.18"
+CANONICALIZE_VERSION = "9.19"
 MAX_CANONICAL_CHARS = 4096
 UNICODE_VERSION = unicodedata.unidata_version
 

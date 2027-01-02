@@ -15,6 +15,7 @@ import re
 from urllib.parse import urlparse
 
 from .memory import MemoryStore
+from .learned import LEARNED_THRESHOLD, learned_score
 from .semantic import semantic_score
 from .twostage import corroborate
 from .skills import match_skills
@@ -3428,6 +3429,37 @@ class Aegis9:
             rationale.append("-15 high-trust source")
         elif event.source_trust <= 0.3:
             add(10, "low-trust source")
+        # v9.19 learned scorer beside the hard rules (Ky order Jan 2):
+        # Bernoulli word+pair naive Bayes trained only on burned
+        # synthetic sets b-o; sequential burned validation cleared
+        # the gate on 10/11 sets at threshold 3.0. It can lift to
+        # WARN (owner decides) and demote a rule-only warn to watch;
+        # it can NEVER freeze, and hard-rule freeze (>=70, e.g.
+        # seed-phrase asks) is never demoted by it. Verified/high-
+        # trust channels are never lifted by it. Shadow only.
+        _learned, _learned_top = learned_score(
+            event.channel, event.subject, event.body, event.destination)
+        if _learned > LEARNED_THRESHOLD:
+            # Not added to fingerprint/indicators: a generic learned
+            # alarm would pollute attacker-memory matching.
+            rationale.append(
+                f"learned scorer {_learned:+.1f} > {LEARNED_THRESHOLD} "
+                f"({', '.join(_learned_top)})")
+            if score < 45 and not event.verified_source \
+                    and event.source_trust < 0.85:
+                score = 45
+                rationale.append(
+                    "learned lift to warn (never freeze; owner decides)")
+        elif 45 <= score < 70 and not re.search(
+                r"\b(do not (tell|share|mention)|keep (this|it) secret|"
+                r"confidential security|seed phrase|recovery (phrase|words)|"
+                r"private key|one-time code|verification code)\b", _txt):
+            # Secrecy/secret-share hard families exempt from learned
+            # demotion (mirrors evidence-gate exemptions).
+            score = 44
+            rationale.append(
+                f"learned scorer {_learned:+.1f} <= {LEARNED_THRESHOLD}: "
+                "rule-only warn demoted to watch (hard freeze untouched)")
 
         if "mirror:face-swap" in ind:
             tactic = "face-swap video impersonation / transfer pressure (MIRROR)"

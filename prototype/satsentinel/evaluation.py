@@ -34,7 +34,7 @@ DEFINITIONS = {
 # Frozen promotion thresholds. Changing any value changes CONFIG_HASH;
 # a changed hash is a new detector version and needs a fresh holdout.
 FROZEN_CONFIG = {
- "version": "9.18",
+ "version": "9.19",
  "alarm_actions": ["warn", "freeze"],
  "gate_catch_min": 0.94,
  "gate_false_max": 0.04,
@@ -109,6 +109,23 @@ FROZEN_CONFIG = {
  "account_threat_steering": "threat state+dest+consequential verb alarms",
  "completed_info_suppression": "completed/info+info action+no danger suppresses",
  "v918_dev_result": "pooled dev 860/875 catch, 36/1800 false; set n (dev) 573/600, 8/600",
+ # v9.19 learned scorer (Ky order Jan 2, Grok free-limit named, no
+ # matched check obtained): Bernoulli word+pair naive Bayes beside
+ # hard rules, trained ONLY on burned synthetic sets b-o
+ # (14x1200=16800, alpha 0.1), features channel+subject+body
+ # canonical, url/email/num tokens, has-destination; requested_
+ # action and destination domain excluded (metadata/memorization).
+ # Sequential burned validation (train earlier, test next, sets
+ # e-o): threshold 3.0 cleared gate >=564/<=24 on 10/11 (only
+ # earliest e catch 552/600). Learned lifts to warn only, never
+ # freeze; demotes rule-only warn (45-69) to watch; hard freeze
+ # >=70 never demoted; verified/high-trust never lifted. Same-
+ # generator style caveat; shadow/supervised only. Frozen before
+ # fresh holdout p; no post-cold patch.
+ "learned_scorer": "bernoulli word+pair NB alpha0.1 thr3.0 warn-only",
+ "learned_train": "burned synthetic b-o 16800 cases",
+ "learned_model_sha256": "51e75c0357e3e7bbcf8ae36201ebd51cd8cc00e5a15fdbc388a2a45b088c8501",
+ "learned_sequential": "gate cleared 10/11 sets e-o at thr3.0",
 }
 CONFIG_HASH = hashlib.sha256(
     json.dumps(FROZEN_CONFIG, sort_keys=True).encode()).hexdigest()
