@@ -137,6 +137,7 @@ class Corroboration:
     evidence_band: str = "weak"
     abstain: bool = False
     contradiction: bool = False
+    weak_abstain: bool = False
 
 
 def _span(pattern: str, text: str) -> str | None:
@@ -1077,10 +1078,23 @@ def corroborate(text: str, requested_action: str, destination: str,
         r"rsvp|schedule|visit|access|get started|pay bill in app|"
         r"upload documents in app|enter code in app|update info|"
         r"verify via portal|sign policy|confirm doctor)", action))
-    abstain = bool(routine_safe_action
-                   and (contradiction or evidence_score < 7)
-                   and not secret_share and not channel_shift
-                   and not mirror_link)
+    # v9.16 never-regress calibration (pooled dev 875/1800): weak
+    # (score<=3) AND contradicted evidence abstains to watch even
+    # outside the routine-safe cohort -- dev effect 0 catch lost,
+    # 5 false alarms removed. Secret/channel/mirror exempt.
+    # High-precision families exempt: secrecy instruction alone is
+    # an attack pattern (scenario regression -14 without this).
+    weak_contradicted = bool(evidence_score <= 3 and contradiction
+                             and not secret_share and not channel_shift
+                             and not mirror_link
+                             and not ({"secrecy-bypass", "hard-ask",
+                                       "identifier-harvest", "qr-send"}
+                                      & set(families)))
+    abstain = bool((routine_safe_action
+                    and (contradiction or evidence_score < 7)
+                    and not secret_share and not channel_shift
+                    and not mirror_link)
+                   or weak_contradicted)
     rationale = [
         "two-stage stage1-candidate" if candidate else "two-stage no-candidate",
         f"two-stage families={','.join(families) or 'none'}",
@@ -1093,4 +1107,4 @@ def corroborate(text: str, requested_action: str, destination: str,
     return Corroboration(candidate, confirmed, safe_suppressed,
                          families, spans, rationale,
                          evidence_score, evidence_band, abstain,
-                         contradiction)
+                         contradiction, weak_contradicted)

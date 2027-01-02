@@ -1,3 +1,57 @@
+## v9.16 — Never-regress calibrated threshold (Grok/Da Vinci matched) + fresh untouched 600/600 (2027-01-01)
+
+Ky order: Grok Build and Da Vinci step-by-step matched design.
+Both converged on the identical rule: frozen labeled scores only,
+feasible iff catch >= baseline AND false <= baseline, choose
+minimum false alarms, tie-break maximum catch, then highest
+threshold; infeasible = rollback to v9.14, missing scores = HOLD,
+no invented threshold and no semantic-recall widening. Implemented
+as `select_never_regress_threshold` + `never_regress_gate_check`
+in `calibration.py` with order-independent score checksum.
+
+Dev first (pooled 875 attack / 1800 benign, v9.15 baseline
+846/875 caught, 37/1800 false): two dev-only invariants --
+(1) sender-destination mismatch + consequential requested action
++ evidence >=6 + uncontradicted alarms even when safe-state
+wording / routine-safe abstention suppressed it (+6 catch,
++1 false on dev); (2) weak (evidence <=3) AND contradicted
+evidence abstains to watch (0 catch lost, -3 false on dev; secrecy/hard-ask/identifier/qr-send exempt).
+Calibrated dev: **852/875 caught (97.4%), 35/1800 false (1.9%)**,
+delta +6/-2 vs baseline. Threshold sweep on the frozen dev score
+vector (checksum 219b9656...): feasible minimum-false point is
+**t=45** (852/35); t=25 would catch 856 but false rises to 47,
+violating never-regress. Detector then frozen (FROZEN_CONFIG
+v9.16, alarm_threshold 45). A requested_action="none" demotion
+was examined and REJECTED: dev attacks never carry "none"
+(generator metadata leak; scenario attacks often do).
+
+Fresh untouched scrubbed real-pattern set m (Gemini, 12 slices
+x50/50, .example only, 1 scrub, 0 duplicate bodies vs prior,
+excluded from strict tally, preset gate >=94% caught / <=4%
+false declared before scoring, trust 0.5, empty memory): cold
+**401/600 caught (66.8%, CI 63.0-70.5%), 11/600 false (1.8%,
+CI 1.0-3.3%) -- gate FAILED catch side, false side passed**.
+Slice catch 22-47/50 (flagged-lookalike-token 22/50 weakest,
+qr-trap 47/50); false 0-4/50 per slice (seed-phrase-nft 4/50).
+Intermediate fresh sets j (445/600, 10/600 false), k (440/600,
+12/600 false), and l (430/600, 14/600 false) were scored with
+pre-final detectors; targeted tests caught scenario regressions
+from weak-contradicted abstention (secrecy instruction, hunter-
+memory margin), exemptions and park-at-44 demotion were added,
+dev was rescored/refrozen (852/35, checksum 219b9656...),
+scenario regression restored (2307 caught, 0 false), and set m
+was generated fresh for the shipped detector -- j/k/l disclosed,
+not the headline. Honest read: never-regress calibration +
+mismatch invariant improved dev both sides and fresh false is
+now well inside gate, but fresh-style catch remains far below
+94% -- gate confirmation coverage, not threshold, is the
+blocker. No post-cold patch. Strict tally unchanged
+**2277/2277 non-simulated synthetic** (2309/2309 incl. 32
+simulated). Shadow/supervised only; no consented real-traffic
+corpus yet. Next proof: gate-invariant coverage designed on dev
++ consented real-traffic shadow, then another fresh untouched
+holdout. No submit/video.
+
 ## v9.15 — Canonicalize-then-gate (Grok/Da Vinci) + fresh untouched 600/600 (2027-01-01)
 
 Ky order: implement the Grok Build / Da Vinci canonicalize-gate

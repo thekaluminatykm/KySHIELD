@@ -3359,13 +3359,52 @@ class Aegis9:
                             event.source_trust)
         rationale.extend(_corr.rationale)
         rationale.extend(f"evidence {s}" for s in _corr.spans)
-        if _corr.safe_suppressed:
+        # v9.16 mismatch invariant (dev-calibrated, never-regress):
+        # sender-destination mismatch + consequential requested
+        # action + medium-or-better uncontradicted evidence alarms
+        # even when safe-state wording / routine-safe abstention
+        # suppressed it. Dev effect: +6 catch, +1 false, offset by
+        # weak-contradicted abstention (-5 false, 0 catch lost).
+        _cons_req = bool(re.search(
+            r"\b(connect|sign|pay|claim|enter|send|scan|join|deposit|"
+            r"transfer|wire|approve|submit|upload|download|register|"
+            r"migrate|verify|update|click|redeem|buy|purchase|"
+            r"authorize|settle|import|share|provide|confirm)\b",
+            event.requested_action.lower()))
+        _safe_req = bool(re.search(
+            r"\b(in app|official|branch|in person|view|check|review|"
+            r"track|read|confirm appointment|pay bill in app|"
+            r"sign policy|get started|submit expenses|review benefits)\b",
+            event.requested_action.lower()))
+        _mismatch_promote = bool(
+            _corr.evidence_score >= 6 and event.destination
+            and "sender-destination-mismatch" in _corr.families
+            and not _corr.contradiction and _cons_req and not _safe_req)
+        if _mismatch_promote:
+            score = max(score, 72 if _corr.evidence_band == "strong" else 45)
+            rationale.append(
+                "mismatch invariant: sender-destination mismatch + "
+                "consequential action + uncontradicted evidence")
+        elif _corr.safe_suppressed:
             score = min(score, 15)
         elif _corr.abstain:
+            # Weak-contradicted abstention demotes warn-range
+            # alarms to watch only; freeze-range hard-rule evidence
+            # still freezes and sub-warn scores keep hunter-memory
+            # lift for repeat attackers (scenario regression guard),
+            # but confirmed lift must not re-alarm weak evidence.
             # v9.13 evidence-quality gate: routine-safe cohort with
             # contradicted or sub-strong evidence abstains to watch
             # (observe, human decides) instead of alarming.
-            score = min(score, 25)
+            if _corr.weak_abstain:
+                # Park just below alarm threshold (44): empty-memory
+                # weak/contradicted evidence watches, hunter-memory
+                # lift still catches repeat attackers, freeze-range
+                # hard-rule evidence unchanged.
+                if score < 70:
+                    score = 44
+            else:
+                score = min(score, 25)
             rationale.append("evidence-gate abstain: watch, weak/contradicted evidence in routine-safe cohort")
         elif _corr.confirmed:
             # Strong evidence freezes; medium corroboration warns.

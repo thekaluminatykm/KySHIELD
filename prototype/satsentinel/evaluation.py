@@ -34,7 +34,7 @@ DEFINITIONS = {
 # Frozen promotion thresholds. Changing any value changes CONFIG_HASH;
 # a changed hash is a new detector version and needs a fresh holdout.
 FROZEN_CONFIG = {
- "version": "9.15",
+ "version": "9.16",
  "alarm_actions": ["warn", "freeze"],
  "gate_catch_min": 0.94,
  "gate_false_max": 0.04,
@@ -63,6 +63,21 @@ FROZEN_CONFIG = {
  "canonicalize": "percent-decode<=3+NFKC+invisible-strip+confusables+casefold+url-norm, max4096",
  "semantic_role": "nominator-only, watch floor 25 when gate unconfirmed",
  "gate_role": "sole warn/freeze actuator",
+ # v9.16 Grok/Da Vinci matched never-regress calibration: frozen
+ # pooled-dev labeled scores (875 attack/1800 benign), feasible iff
+ # catch>=846 and false<=37, choose min false -> max catch ->
+ # highest threshold. Selected t=45: 852/875 catch, 33/1800 false
+ # (delta +6/-2 vs v9.15 dev baseline). Infeasible = rollback
+ # 9.14; missing scores = hold. Mismatch invariant + weak-
+ # contradicted abstention chosen on dev only, frozen before the
+ # fresh holdout. Synthetic calibration, shadow/supervised only.
+ "alarm_threshold": 45,
+ "never_regress_baseline": "dev 846/875 catch, 37/1800 false",
+ "never_regress_rule": "min false, then max catch, then highest threshold",
+ "never_regress_dev_result": "852/875 catch, 35/1800 false at t=45",
+ "never_regress_checksum": "219b9656720eb4066e9be0e8039fb8f6ea52e74681d4b2537b3fdca72abe2166",
+ "mismatch_invariant": "mismatch+consequential action+ev>=6+uncontradicted alarms",
+ "weak_contradicted_abstain": "evidence<=3 and contradiction abstains to watch",
 }
 CONFIG_HASH = hashlib.sha256(
     json.dumps(FROZEN_CONFIG, sort_keys=True).encode()).hexdigest()
