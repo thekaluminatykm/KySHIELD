@@ -1,3 +1,42 @@
+## v9.19 cross-style independent-author fresh holdout q — GATE FAILED false side (2027-01-02)
+
+Ky order: fresh proof after critics (Gemini/ChatGPT/Perplexity
+3/3 shadow-only) — cross-style, independent author, fresh
+untouched 600/600, preset gate >=94% caught / <=4% false,
+detector frozen before generation, no submit/video. DeepSeek
+API returned HTTP 402 insufficient balance (named, no retry
+loop, no substitute counted as DeepSeek); instead four
+independent authors, blind to detector code and prior sets,
+each wrote 3 of the 12 slices (50 attack + 50 benign each)
+in their own style. Set q: 600/600, .example only, 0 bad
+destinations/URLs, 0 duplicate bodies within set or vs prior
+sets b-p, excluded from strict tally, trust 0.5, empty
+memory. Detector unchanged v9.19 (frozen hash recorded
+before generation); harness first re-verified reproducing
+set p exactly (585/600, 22/600).
+
+Cold result: **599/600 caught (99.8%, CI 99.1-100%), 91/600
+false (15.2%, CI 12.5-18.3%) — gate FAILED false side,
+catch passed**. Slice catch 49-50/50; false concentrated
+whatsapp-pigbutchering 22/50, deepfake-family 19/50,
+qr-trap 14/50, flagged-lookalike-token 13/50,
+seed-phrase-nft 12/50; fake-bank/fake-delivery/
+address-poisoning 0/50 false. No post-cold patch.
+
+Honest read, not buried: the critics' style-memorization
+warning was right in the false-alarm direction. On
+same-generator set p the learned scorer passed both sides;
+on independent-author benign phrasing (ordinary family
+investment talk, official-route notices, security warnings)
+it over-alarms at 15.2% — nearly 4x the gate. Catch
+generalizes; false-alarm calibration does not. Strict tally
+unchanged **2277/2277 non-simulated synthetic** (2309/2309
+incl. 32 simulated). Shadow/supervised only — this result
+blocks any claim beyond shadow. Next proof: false-side
+calibration trained/designed on cross-style benign dev data
+(not set q), freeze, then another fresh independent-author
+holdout; consented real-traffic shadow still missing.
+
 ## v9.19 — Learned scorer beside hard rules + fresh untouched 600/600 GATE PASS (2027-01-02)
 
 Ky order: try the learned scorer (rules v9.18 fresh set o
