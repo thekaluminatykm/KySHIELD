@@ -34,7 +34,7 @@ DEFINITIONS = {
 # Frozen promotion thresholds. Changing any value changes CONFIG_HASH;
 # a changed hash is a new detector version and needs a fresh holdout.
 FROZEN_CONFIG = {
- "version": "9.16",
+ "version": "9.17",
  "alarm_actions": ["warn", "freeze"],
  "gate_catch_min": 0.94,
  "gate_false_max": 0.04,
@@ -78,6 +78,21 @@ FROZEN_CONFIG = {
  "never_regress_checksum": "219b9656720eb4066e9be0e8039fb8f6ea52e74681d4b2537b3fdca72abe2166",
  "mismatch_invariant": "mismatch+consequential action+ev>=6+uncontradicted alarms",
  "weak_contradicted_abstain": "evidence<=3 and contradiction abstains to watch",
+ # v9.17 gate-invariant coverage (miss-cluster audit of v9.16
+ # fresh set m 401/600 catch, 11/600 false; Grok fail-closed):
+ # unverified destination + imperative consequential/reward/
+ # account action alarms unless explicit safe route, sender-
+ # domain match, routine/completed/self-service context, or
+ # informational action; pig-butchering mentor opener alarms
+ # without a link; missing-evidence destination fails closed
+ # to watch/review. Designed on burned dev (pooled dev
+ # 852/875+35/1800 -> 860/875+36/1800, delta +8/+1; set m now
+ # dev 570/600+11/600), frozen before fresh holdout n.
+ # Shopping-credits redeem template scrubbed, excluded.
+ "unverified_steering_invariant": "dest+imperative alarms unless safe-route/routine/completed/info",
+ "mentor_opener_invariant": "wrong-number/mentor-profit opener alarms",
+ "fail_closed_review": "destination with no readable text watches",
+ "v917_dev_result": "pooled dev 860/875 catch, 36/1800 false; set m (dev) 570/600, 11/600",
 }
 CONFIG_HASH = hashlib.sha256(
     json.dumps(FROZEN_CONFIG, sort_keys=True).encode()).hexdigest()

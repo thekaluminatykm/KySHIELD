@@ -3356,7 +3356,8 @@ class Aegis9:
         # cap back to allow even when hard rules trip on mentions.
         _corr = corroborate(_txt, event.requested_action,
                             event.destination, ind, _sem.zone,
-                            event.source_trust)
+                            event.source_trust,
+                            body_text=f"{event.subject} {event.body}")
         rationale.extend(_corr.rationale)
         rationale.extend(f"evidence {s}" for s in _corr.spans)
         # v9.16 mismatch invariant (dev-calibrated, never-regress):
@@ -3404,7 +3405,9 @@ class Aegis9:
                 if score < 70:
                     score = 44
             else:
-                score = min(score, 25)
+                # Fail-closed review: abstention watches (human
+                # decides), never silently ignores.
+                score = max(min(score, 25), 20)
             rationale.append("evidence-gate abstain: watch, weak/contradicted evidence in routine-safe cohort")
         elif _corr.confirmed:
             # Strong evidence freezes; medium corroboration warns.

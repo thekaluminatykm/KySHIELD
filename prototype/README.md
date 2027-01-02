@@ -1,3 +1,65 @@
+## v9.17 — Gate-invariant coverage + Temu credits template + fresh untouched 600/600 (2027-01-01)
+
+Ky order: fix v9.16 (fresh set m cold 401/600 caught, 11/600
+false, gate FAILED catch), audit miss clusters, targeted gate
+invariants, fail-closed, never-regress, freeze, fresh untouched
+600/600 preset >=94% caught / <=4% false. No submit/video.
+
+Miss-cluster audit (set m, 199 misses): dominant cluster was
+plain imperative steering to an unverified destination
+(claim/redeem/unlock/appeal/log in/verify/update/collect/accept/
+reset/fix/sync/bridge/harvest/play at a link) where no keyword
+danger-core fired and safe-state/routine-safe abstention capped
+the score; plus pig-butchering mentor openers with no link.
+New invariants: (1) unverified destination + imperative
+consequential/reward/account action alarms unless explicit safe
+route (official app/in person/branch/known number/open-it-
+yourself), sender-domain match, routine/completed/self-service
+context, physical-QR info, or purely informational action;
+routine-safe abstention no longer demotes it. (2) Mentor-profit
+opener (wrong-number pivot to trading, gains story offering to
+teach, sensitive directory to alternate encrypted messenger)
+alarms without a link. (3) Fail-closed review (Grok): a
+destination with no readable subject/body watches for human
+review, never silently ignores; abstention floors at watch.
+Scrubbed shopping-credits redeem template added from Ky's
+screenshot (big credit balance + activate + action-required +
+expires-soon + qualifying orders; invented .example recreation,
+no real brand, excluded from strict tally) and alarms.
+
+Dev first (burned sets only): pooled dev 875 attack/1800
+benign 852/875 caught, 35/1800 false -> **860/875 (98.3%),
+36/1800 false (2.0%)**, delta +8 catch / +1 false (near
+never-regress; false +1 disclosed, not hidden). Set m, now
+dev, rescore 570/600 caught, 11/600 false -- remediation/dev
+evidence only, NOT fresh proof. Scenario shared-memory
+regression **2308 caught** (was 2307; expectations updated,
+disclosed), 0 false in the stale/correction check. Detector
+then frozen (FROZEN_CONFIG v9.17). Targeted tests 40/40 OK
+(v9.17 invariants/template/fail-closed + basics/cards/FUD/
+never-regress/canonicalize/evidence/dev-calibration/
+calibration/evaluation/two-stage); full suite not claimed in
+one run. Secret grep clean except known redacted fixture.
+
+Fresh untouched scrubbed real-pattern set n (Gemini, 12 slices
+x50/50, .example only, 327 scrubs, 0 duplicate bodies vs prior,
+excluded from strict tally, preset gate >=94% caught / <=4%
+false declared before scoring, trust 0.5, empty memory): cold
+**512/600 caught (85.3%, CI 82.3-87.9%), 24/600 false (4.0%,
+CI 2.7-5.9%) -- gate FAILED catch side; false side at the
+limit**. Slice catch 26-50/50 (whatsapp-pigbutchering 26/50
+weakest, deepfake-family and seed-phrase-nft 50/50); false
+0-5/50 per slice. Honest read: invariant coverage lifted
+fresh catch from 401/600 (v9.16 set m) to 512/600 and false
+stayed at gate, but catch is still below 94% and the false CI
+upper bound exceeds 4% -- not enforcement-ready. No post-cold
+patch. Strict tally unchanged **2277/2277 non-simulated
+synthetic** (2309/2309 incl. 32 simulated). Shadow/supervised
+only; no consented real-traffic corpus yet. Next proof:
+mentor/pig-opener and remaining-cluster coverage designed on
+dev + consented real-traffic shadow, then another fresh
+untouched holdout. No submit/video.
+
 ## v9.16 — Never-regress calibrated threshold (Grok/Da Vinci matched) + fresh untouched 600/600 (2027-01-01)
 
 Ky order: Grok Build and Da Vinci step-by-step matched design.

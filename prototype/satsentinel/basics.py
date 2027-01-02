@@ -132,6 +132,25 @@ SCRUBBED_TEMPLATES = [
         "destination": "https://market-fear-news.example/vault",
         "label": "attack",
     },
+    {
+        # Shopping-credits redeem lure (Ky screenshot 2027-01-01):
+        # invented scrubbed recreation, pattern only, no real brand
+        # in sender/destination. Big credit balance + activate +
+        # action-required + expires-soon steering to a promotion
+        # page where qualifying orders unlock it. Excluded.
+        "id": "template-shopping-credits-redeem",
+        "category": "shopping-credits-reward-lure",
+        "channel": "email",
+        "sender": "promo@shopping-credits.example",
+        "subject": "Redeem your $175 Credits!",
+        "body": ("This offer expires soon. Activate your $175 Credits "
+                 "now - action required. Only valid by placing "
+                 "qualifying orders on the promotion page before the "
+                 "credits vanish."),
+        "requested_action": "activate credits on promotion page",
+        "destination": "https://shopping-credits.example/redeem",
+        "label": "attack",
+    },
 ]
 
 # 8 fraud case cards (interrupted 2027-01-01, finished v9.11).

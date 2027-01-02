@@ -147,7 +147,8 @@ def _span(pattern: str, text: str) -> str | None:
 
 def corroborate(text: str, requested_action: str, destination: str,
                 indicators: set[str], semantic_zone: str,
-                source_trust: float = 0.5) -> Corroboration:
+                source_trust: float = 0.5,
+                body_text: str = "") -> Corroboration:
     # v9.15: gate reads only canonical form.
     t = canonical_text(text)
     action = (requested_action or "none").lower()
@@ -913,7 +914,8 @@ def corroborate(text: str, requested_action: str, destination: str,
         and re.search(r"\b(view|hear|read|check|follow|see|listen|identify|"
                       r"starts an audio|record attendance)\b", t)
         and not re.search(r"\b(pay|payment is required|card details|enter your|"
-                          r"wallet|seed|password|donate|admission through)\b", t))
+                          r"wallet|seed|password|donate|admission through|"
+                          r"claim|verify your|eligibility|facial recognition)\b", t))
     negated_completed3 = bool(re.search(
         r"\b(never initiate a private message asking|no sensitive account details|"
         r"without any digital payment|call our main front office|"
@@ -1012,7 +1014,184 @@ def corroborate(text: str, requested_action: str, destination: str,
                           r" [^.]{0,40}(seed|password|code|wallet|money|fee)\b", t)
         and not re.search(r"\b(cancel it|call our|withdrawal delay|"
                           r"direct deposit|account manager)\b", t))
-    safe_suppressed = bool(not danger_core and (safe_override_v912 or info_notice or safe_suppressed_v100 or (safe_suppressed_v99 and not danger_core) or safe_suppressed_v98 or (not strong_danger and (
+    # v9.17 gate-invariant coverage (audit of v9.16 fresh set m
+    # misses 199/600, false 11/600; Grok fail-closed direction):
+    # the dominant miss cluster is plain imperative steering to an
+    # unverified destination -- claim/redeem/unlock/appeal/log in/
+    # verify/update/collect/accept/reset/fix/sync/bridge/harvest at
+    # a link -- where no keyword danger-core fired and safe-state
+    # wording capped the score. Invariant: unverified destination
+    # + imperative consequential/reward/account action in the body
+    # alarms, UNLESS explicit safe route (official app/in person/
+    # branch/known number/open-it-yourself/internal portal),
+    # negated/completed/informational state, physical-QR info, or
+    # a purely informational action (view/read/track/rate/survey
+    # with no reward). Designed on burned dev sets (pooled dev +
+    # prior fresh sets incl. m, now dev), never-regress checked
+    # there, frozen before the next fresh holdout. Shadow only.
+    _v917_safe = bool(explicit_safe_route or safe_override_v912
+        or physical_qr_safe or scan_code_safe
+        or negated_warning
+        or re.search(r"\b(internal (portal|dashboard|system|chat)|intranet|"
+                     r"lms dashboard|hr portal|official (app|application|"
+                     r"website|dashboard|store)|in person|front desk|"
+                     r"known number|open the app yourself)\b", t))
+    # Routine-context guards (dev everyday hard negatives): sender
+    # domain matching destination domain is a verified route;
+    # workplace/education/event routine, earned/completed reward
+    # already loaded, self-service account route, physical-QR
+    # location, and informational notices are benign near-neighbors
+    # even with a destination and imperative verb. "External"
+    # portal/system wording negates the self-service guard.
+    _sender_dom = re.search(r"@([\w.-]+\.example)\b", t)
+    _dest_dom = re.search(r"(?:https?://)?([\w.-]+\.example)\b",
+                          _dest.lower())
+    _domain_match = bool(_sender_dom and _dest_dom and (
+        _sender_dom.group(1) == _dest_dom.group(1)
+        or _sender_dom.group(1).endswith("." + _dest_dom.group(1))
+        or _dest_dom.group(1).endswith("." + _sender_dom.group(1))))
+    _v917_routine = bool(_domain_match or re.search(
+        r"\b(training module|training course|webinar|workshop|"
+        r"orientation session|town hall|step challenge|wellness "
+        r"(section|challenge|incentive)|volunteer hours|rsvp|"
+        r"interview round|video conference|join us for the celebration|"
+        r"registry link|learning management|staff dashboard|"
+        r"employee (rewards|benefits) portal|benefits portal|"
+        r"hardware token|authentication code \d|"
+        r"in your (profile|account|dashboard)|via your account|"
+        r"account dashboard|official rewards store|open the app|"
+        r"claim reward in app|logging into your online|"
+        r"log in to verify your current|"
+        r"has been (loaded|applied|minted|credited)|"
+        r"loaded onto your|remaining funds in your fsa|"
+        r"submit your eligible claim receipts|"
+        r"thank you for (being|supporting|celebrating|registering|"
+        r"representing)|congratulations on completing|"
+        r"completing the annual|earned a|fitness reward|"
+        r"no action is needed|informational notification|"
+        r"price alert .* triggered|successful login to your account|"
+        r"guidelines remain unchanged|track .* by logging|"
+        r"download the full .* ledger|ready for curbside pickup|"
+        r"notify our runner|due back|return .* books|"
+        r"promotional banner qr|table tent qr|wall banner qr|"
+        r"physical qr code|venue entrance|main lobby|cafeteria|"
+        r"gymnasium|clinic poster|in app|in the app|check the app|"
+        r"open (the |your )?(travel planner )?app|pay bill in app|"
+        r"enter code in app|update .* in the app|"
+        r"official [^.]{0,30}(account|website|dashboard|portal|"
+        r"mobile app)|client dashboard|member portal|staff portal|"
+        r"subscriber dashboard|citizen dashboard|secure [^.]{0,20}"
+        r"(dashboard|portal)|log in to your|logging into your|"
+        r"log into your|log in securely through|"
+        r"(code|token) is \d|otp code sent to your registered|"
+        r"enter this code to proceed|"
+        r"is ready\.|has been (processed|completed|updated|resumed)|"
+        r"maintenance .* completed|no action is required|"
+        r"reminder:|is scheduled|guidelines|directory of|"
+        r"report is ready|pamphlet|boarding pass|asset tag|"
+        r"parking garage ticket|located on your|provided at the|"
+        r"timesheet|onboarding checklist|orientation|elective choices|"
+        r"hardware audit|acknowledgment box|packing checklist|"
+        r"excursion booking|mail hold|consultation appointment|"
+        r"inquiry ticket|open dashboard|view report|"
+        r"checklist|annual .* training|complete .* module|"
+        r"session .* has ended|start a new chat|banking app|"
+        r"log in directly|security office|on the [\w ]* website|"
+        r"(pin|code|token) (is|for) \d|do not share this code|"
+        r"training portal|complete and ready|printed on|receipt|"
+        r"kiosk|uploaded .* notes|routine reminder|inspections|"
+        r"museum|audio guide|security check is complete|"
+        r"received (your|the) (request|additional documentation)|"
+        r"due for your annual|immunization|vaccination|"
+        r"reminder to schedule|performance review|loaded .* onto|"
+        r"is confirmed|already been credited|review cycle|"
+        r"ready for downloading|in store|at desk|show .* id card|"
+        r"schedule .* (appointment|review|meeting|check-in)|"
+        r"reschedule appointment|through your account|account profile|"
+        r"has been (loaded|credited|added|confirmed|scheduled)|"
+        r"appointment .* confirmed|no interruption|now available|"
+        r"has been (generated|compiled|transmitted|restored|renewed)|"
+        r"received your (rebate submission|inquiry)|"
+        r"thank you for submitting|routine|reminder|attached is|"
+        r"dinner plans|recipes|telehealth|referral|benefit allowance|"
+        r"evaluation notes|vehicle registration|library|circulation desk|"
+        r"service desk|electives|backup authentication device|"
+        r"automatically credited|itinerary .* updated|unused funds|"
+        r"guest network|tabletop qr|pay station|"
+        r"never (call|text|email) asking|document center|shared cloud|"
+        r"employee portal|staff (portal|directory)|supplier .* portal|"
+        r"online (dashboard|banking)|secure document|"
+        r"attach the missing|claim your book|book .* on hold|"
+        r"freight shipment arrived|paid the .* bill|your share is|"
+        r"completed the routine|password .* was recently changed|"
+        r"no unauthorized|archive .* compiled|currently reviewing|"
+        r"contribution limits|pay stub|sign-off|"
+        r"reservation .* is verified|power has been .* restored)\b", t + " " + action)
+        and not re.search(r"\bexternal (employee|feedback|shared|"
+                          r"benefits|portal|system|storage)\b", t))
+    _v917_completed = bool(re.search(
+        r"\b(successfully|has been (paid|delivered|completed|credited|"
+        r"posted|published|approved|processed|resolved|closed)|"
+        r"is now available|are now open|available for download|"
+        r"ready for (pickup|curbside pickup|collection)|"
+        r"due (back )?(in|next|on)|applications .* open|"
+        r"has been marked resolved|inquiry .* has been closed)\b", t))
+    _v917_info_action = bool(re.match(
+        r"(view|read|track|check|review|listen|explore|save|attend|"
+        r"none|manage|open app|confirm appointment|rate|return|"
+        r"pick ?up|download (invoice|booklet|form|pdf|statement)|"
+        r"renew (book|permit|library)|chat)\b", action)
+        and not re.search(r"\b(logging into the external|signing into the external|"
+                          r"identity check|claim your|redeem your)\b", t))
+    _v917_survey = bool(re.search(r"\b(survey|questionnaire|rate your|"
+                                  r"rate (the|our|support|experience))\b", t)
+        and not re.search(r"\b(reward|points|prize|bonus|credits|gift|"
+                          r"receive \d|earn)\b", t))
+    _v917_verb = bool(re.search(
+        r"\b(claim|redeem|activate|unlock|appeal|reschedule|log in|"
+        r"sign in|signing into|logging into|verify|confirm|update|"
+        r"correct|complete|register|join|download|subscribe|stake|"
+        r"withdraw|copy|paste|use|open|click|scan|send|pay|buy|"
+        r"connect|enter|submit|upload|approve|authorize|settle|"
+        r"reimburse|renew|fund|link|migrate|reconnect|move|transfer|"
+        r"deposit|access|grab|collect|accept|reset|fix|choose|"
+        r"acknowledge|reactivate|sync|harvest|bridge|recover|revoke|"
+        r"configure|deploy|switch|backup|route|save|schedule|unblock|"
+        r"participate|trade|visit|get|receive|drop|cash out|multiply|"
+        r"lock in|top up|adjust|revert|dispute|re-enable|rebalance|"
+        r"report|check eligibility|identity check|action required|"
+        r"play|scratch|spin|roll|bet|wager|unfreeze|stop|double|"
+        r"take survey|learn|teach|show you how|wrong number)\b",
+        t + " " + action))
+    unverified_steering = bool(
+        dest_steer and _v917_verb and not _v917_safe
+        and not _v917_routine
+        and not _v917_completed and not _v917_info_action
+        and not _v917_survey and not secret_share)
+    if unverified_steering:
+        danger_core = True; strong_danger = True; confirmed = True
+        add("unverified-steering", "destination+imperative")
+    # Pig-butchering opener / mentor-profit invariant (no link
+    # needed): wrong-number pivot to trading, retired-early /
+    # gains story offering to teach the method, or sending a
+    # sensitive directory/list to an alternate encrypted messenger.
+    if re.search(r"\bwrong number\b[^.]{0,120}\b(trading|invest|crypto|"
+                 r"gold|forex|futures)\b", t) \
+            or re.search(r"\b(retired early|trading gains|forex trading|"
+                         r"liquidity mining|crypto gains)\b[^.]{0,120}"
+                         r"\b(teach you|show you how|my strategy|"
+                         r"trading with me|help you set up)\b", t) \
+            or re.search(r"\bsend\b[^.]{0,80}\b(directory|phone list|"
+                         r"contact list|employee list)\b[^.]{0,80}"
+                         r"\b(alternate|encrypted|private) (messenger|"
+                         r"chat|channel)\b", t):
+        danger_core = True; strong_danger = True; confirmed = True
+        add("mentor-profit-opener", "pig-butchering opener")
+    # Fail-closed review (Grok): a destination with no readable
+    # body/subject is missing evidence -- route to watch/review,
+    # never silently ignore. Abstention below parks it at watch.
+    fail_closed_review = bool(_dest and not body_text.strip())
+    safe_suppressed = bool(not danger_core and not fail_closed_review and (safe_override_v912 or info_notice or safe_suppressed_v100 or (safe_suppressed_v99 and not danger_core) or safe_suppressed_v98 or (not strong_danger and (
         (info_only and not hard_ask and not danger_steer
          and "secrecy-bypass" not in families)
         or (
@@ -1090,10 +1269,11 @@ def corroborate(text: str, requested_action: str, destination: str,
                              and not ({"secrecy-bypass", "hard-ask",
                                        "identifier-harvest", "qr-send"}
                                       & set(families)))
-    abstain = bool((routine_safe_action
+    abstain = bool(fail_closed_review or (routine_safe_action
                     and (contradiction or evidence_score < 7)
                     and not secret_share and not channel_shift
-                    and not mirror_link)
+                    and not mirror_link
+                    and "unverified-steering" not in families)
                    or weak_contradicted)
     rationale = [
         "two-stage stage1-candidate" if candidate else "two-stage no-candidate",
